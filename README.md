@@ -288,8 +288,8 @@ pick **To: Xbox Series X|S** and press **Send to Xbox**.
 
 For anything with a PS5, the app needs your PS5 save **decrypted**, as Garlic Save Manager exports it. Here's how to get the right zip:
 
-> **No jailbroken PS5?** Decrypt your save on [garlicsaves.com](https://garlicsaves.com/decrypt) instead (see
-> [Normal PS5: garlicsaves.com](#normal-ps5-no-jailbreak-garlicsavescom)). Its zips work too, including the ones that keep
+> **No jailbroken PS5?** Copy your save to your PC and decrypt it with [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/releases/latest) instead (see
+> [Normal PS5](#normal-ps5-no-jailbreak-garlicsavescom)). Its zips and garlicsaves.com's work too, including the ones that keep
 > the original save inside a `chives.dat` next to a decrypted copy.
 
 1. Open **Garlic Save Manager** for your PS5 and go to the **BROWSE** tab.
@@ -428,8 +428,14 @@ What's in each save folder, compared with your PS5 save:
 [garlicsaves.com](https://garlicsaves.com/) (by earthonion, who also made Garlic Save Manager) decrypts and encrypts PS5 saves online,
 for **your PS5 account ID**, so you don't need a jailbroken PS5.
 
-**1. Get your decrypted PS5 save:** on [garlicsaves.com › Decrypt](https://garlicsaves.com/decrypt), upload your encrypted save and download the decrypted zip.
-   That zip is your template.
+**1. Get your decrypted PS5 save** with [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/releases/latest), a free app by the same maker that copies saves from a PS5 to your PC.
+   It's experimental, and it needs the latest PS5 firmware, a garlicsaves.com account, and your PS5 and PC on the same network.
+   - In **Settings**, press **Authorize this installation** and approve it with your garlicsaves.com account.
+   - In **Console**, press **Find PlayStations** and choose your PS5.
+   - In **Download**, press **Browse Console Saves**, tick your GTA VI saves and press **Download selected**.
+   - In **Library**, open the save and choose **More ▾ › Decrypt and export**. That zip is your template.
+
+   Already have the encrypted save on your PC? You can also upload it on [garlicsaves.com › Decrypt](https://garlicsaves.com/decrypt) and download the decrypted zip:
 
 ![garlicsaves.com Decrypt page](docs/images/garlicsaves-decrypt.png)
 

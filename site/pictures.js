@@ -33,6 +33,7 @@ const PIC = (() => {
   const cross = (x, y) => `<circle cx="${x}" cy="${y}" r="10" fill="${BAD}"/><path d="M${x - 4} ${y - 4}l8 8m0-8l-8 8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>`;
   const drop = (x, y, w, h, s = "Drop it here") => box(x, y, w, h, "#2e1249", { r: 10, line: "#ff9cc9", lw: 2, dash: "7 5" }) +
     `<path d="M${x + w / 2} ${y + h / 2 + 2}v-22m-9 8l9-9 9 9" fill="none" stroke="#ff9cc9" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>` + text(x + w / 2, y + h / 2 + 24, s, { size: 13, bold: 1, at: "middle", fill: "#fff" });
+  const transferMenu = (on) => ["Console", "Download", "Library", "Settings"].map((s, i) => text(22, 60 + i * 30, s, s === on ? { fill: "#fff", bold: 1 } : { fill: "#99a" })).join("") + `<path d="M100 33v168" stroke="#2b2f4a"/>`;
   const short = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 
   return {
@@ -42,11 +43,16 @@ const PIC = (() => {
         box(22, 78, 316, 36, "#1c2033", { line: "#3b4063" }) + text(34, 101, "Grand Theft Auto VI", { fill: "#fff", bold: 1 }) + text(318, 102, "⋮", { fill: "#fff", bold: 1, size: 20, at: "middle" }) +
         box(150, 122, 172, 68, "#fff", { line: "#b9a8cb" }) + text(162, 144, "Export All Saves", { fill: "#8b8296" }) + text(162, 175, "Export All Decrypted", { bold: 1 }), { dark: 1 }) +
       cross(306, 140) + ring(153, 157, 166, 28) + tick(306, 171) + arrow(88, 146, 148, 171, [-12, 14]) + ring(19, 39, 84, 32) + num(104, 40, 1) + `<circle cx="318" cy="96" r="15" fill="none" stroke="${PINK}" stroke-width="3"/>` + num(292, 96, 2) + num(84, 142, 3)),
-    garlicDecrypt: () => svg("garlicsaves.com: open Decrypt, drop your save in the box and press Start Decrypt",
-      win(8, 8, 344, 194, "garlicsaves.com/decrypt",
-        text(22, 56, "Decrypt", { fill: "#a9b4ff", bold: 1 }) + text(22, 82, "Encrypt", { fill: "#778" }) + `<path d="M96 33v168" stroke="#2b2f4a"/>` +
-        box(116, 48, 218, 88, "#171b29", { line: "#4b4f73", dash: "5 4" }) + text(225, 98, "Drop files here", { fill: "#dde", at: "middle", bold: 1 }) + button(116, 154, 218, "Start Decrypt", { h: 32, size: 14 }), { dark: 1 }) +
-      ring(15, 39, 72, 26) + num(87, 40, 1) + num(118, 50, 2) + arrow(60, 160, 112, 169, [0, 8]) + num(48, 156, 3)),
+    transferGet: () => svg("GarlicTransfer: open Download, tick your GTA VI saves and press Download selected",
+      win(8, 8, 344, 194, "GarlicTransfer", transferMenu("Download") +
+        box(116, 46, 222, 34, "#1c2033", { line: "#3b4063" }) + box(126, 55, 16, 16, GOOD, { r: 3 }) + `<path d="M129.5 63l3.2 3.6 6-7" fill="none" stroke="#fff" stroke-width="2.4"/>` + text(152, 68, "Grand Theft Auto VI", { fill: "#fff", bold: 1 }) +
+        box(116, 86, 222, 34, "#1c2033", { line: "#3b4063" }) + box(126, 95, 16, 16, "none", { r: 3, line: "#778" }) + text(152, 108, "Another game", { fill: "#99a" }) + button(116, 148, 222, "Download selected", { h: 34, size: 14 }), { dark: 1 }) +
+      ring(15, 75, 76, 24) + num(95, 71, 1) + ring(121, 50, 26, 26) + num(116, 46, 2) + arrow(62, 176, 111, 166, [0, 8]) + num(50, 176, 3)),
+    transferUnlock: () => svg("GarlicTransfer: open Library, pick the save, press More, then Decrypt and export",
+      win(8, 8, 344, 194, "GarlicTransfer", transferMenu("Library") +
+        text(116, 62, "Grand Theft Auto VI", { fill: "#fff", bold: 1 }) + button(252, 76, 84, "More ▾", { fill: "#343952" }) +
+        box(160, 110, 176, 82, "#fff", { line: "#b9a8cb" }) + text(172, 134, "Decrypt and export", { bold: 1 }) + text(172, 160, "Export", { fill: GREY }) + text(172, 183, "Replace", { fill: GREY }), { dark: 1 }) +
+      ring(15, 105, 76, 24) + num(91, 105, 1) + ring(248, 72, 92, 34) + num(248, 72, 2) + ring(164, 117, 168, 26) + num(164, 117, 3)),
     garlicZip: () => svg("The right file is PPSA38500_saves_dec.zip, with dec in its name",
       win(8, 8, 344, 194, "Downloads", zip(52, 62, "PPSA38500_saves_dec", { s: 1.25, sel: 0 }) + zip(236, 62, "PPSA38500_saves", { s: 1.25, fill: GREY }) +
         text(81, 148, "has “dec” in it", { at: "middle", bold: 1, fill: GOOD }) + text(265, 148, "still locked", { at: "middle", bold: 1, fill: BAD }) + text(180, 184, "Don't unzip it.", { at: "middle", fill: GREY })) + tick(122, 64) + cross(306, 64)),

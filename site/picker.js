@@ -114,9 +114,10 @@
   function getPs5(box, hint) {
     const ask = { h: "Is your PS5 jailbroken?", p: [`<span class="choice" role="group" aria-label="Is your PS5 jailbroken?"><button type="button" data-jail="1" aria-pressed="${jail}">Yes</button><button type="button" data-jail="0" aria-pressed="${!jail}">No, or I don't know</button></span>`] };
     const get = jail
-      ? { h: "Get your save from the PS5", p: ["Open <b>Garlic Save Manager</b> and press <b>BROWSE</b>.", "Find <b>Grand Theft Auto VI</b> and press the <b>⋮</b> next to it.", "Press <b>Export All Decrypted</b>, then <b>Download</b>."], pic: PIC.garlicExport() }
-      : { h: "Unlock your PS5 save", p: ['Open <a href="https://garlicsaves.com/decrypt" target="_blank" rel="noopener">garlicsaves.com</a> and press <b>Decrypt</b>.', "Put the save from your PS5 in the box there.", "Press <b>Start Decrypt</b> and download the zip."], pic: PIC.garlicDecrypt() };
-    return [ask, get, { h: hint || "Put the zip in this box", p: [jail ? "The right zip has <b>dec</b> in its name. Don't unzip it." : "Use the zip you just downloaded. Don't unzip it."], box, pic: jail ? PIC.garlicZip() : PIC.zipIn("your save.zip") }];
+      ? [{ h: "Get your save from the PS5", p: ["Open <b>Garlic Save Manager</b> and press <b>BROWSE</b>.", "Find <b>Grand Theft Auto VI</b> and press the <b>⋮</b> next to it.", "Press <b>Export All Decrypted</b>, then <b>Download</b>."], pic: PIC.garlicExport() }]
+      : [{ h: "Copy your save to your PC", p: ['Install <a href="https://github.com/earthonion/GarlicTransfer/releases/latest" target="_blank" rel="noopener">GarlicTransfer</a>. In <b>Settings</b>, press <b>Authorize this installation</b>.', "In <b>Console</b>, press <b>Find PlayStations</b> and choose your PS5.", "In <b>Download</b>, press <b>Browse Console Saves</b>. Tick your GTA VI saves and press <b>Download selected</b>.", '<span class="soft">It\'s free but experimental. You need the latest PS5 firmware, a garlicsaves.com account, and your PS5 and PC on the same network.</span>'], pic: PIC.transferGet() },
+        { h: "Unlock your PS5 save", p: ["In GarlicTransfer, open <b>Library</b> and pick the save.", "Press <b>More ▾</b>, then <b>Decrypt and export</b>. You get a zip.", '<span class="soft">Already have the locked save on your PC? You can also unlock it on <a href="https://garlicsaves.com/decrypt" target="_blank" rel="noopener">garlicsaves.com</a>.</span>'], pic: PIC.transferUnlock() }];
+    return [ask, ...get, { h: hint || "Put the zip in this box", p: [jail ? "The right zip has <b>dec</b> in its name. Don't unzip it." : "Use the zip you just downloaded. Don't unzip it."], box, pic: jail ? PIC.garlicZip() : PIC.zipIn("your save.zip") }];
   }
   function getEmu(k, box) {
     if (k === "victory") return [{ h: "Get your saves from Victory", p: ["In the game press <kbd>F1</kbd>.", "Press <b>EXPORT SAVE</b>. Victory puts a zip in the <code>Saves</code> folder next to your game."], pic: PIC.victoryExport() },
@@ -159,9 +160,9 @@
     const [f, t] = last, file = done?.file || `${f === "ps5" ? "PS5" : name(f).replace(/ \(.*/, "")} save.zip`;
     const list = isPs5(f) ? getPs5("in") : getEmu(f, "in");
     if (isPs5(t)) {
-      const [q, get, put] = getPs5("ps5", "Put your PS5 zip in this box");
+      const [q, get, ...rest] = getPs5("ps5", "Put your PS5 zip in this box"), put = rest[rest.length - 1];
       put.p.push("<b>Keep this zip.</b> If something goes wrong, it's your way back.");
-      list.push(q, { ...get, h: "Now get a fresh save from your PS5", p: [...get.p, `<span class="soft">Why? It has files only your PS5 can make. The new saves go inside them.</span>`] }, put);
+      list.push(q, { ...get, h: "Now get a fresh save from your PS5", p: [...get.p, `<span class="soft">Why? It has files only your PS5 can make. The new saves go inside them.</span>`] }, ...rest);
     }
     const keep = imports(t) ? `<details class="keep"${chosen.keep ? " open" : ""}><summary>Keep your ${name(t).replace(/ \(.*/, "")} profile (you can skip this)</summary><p>${t === "victory" ? "In the game press <b>F1</b>, then <b>EXPORT SAVE</b>," : "In the Leonida launcher press <b>Saves</b>, then <b>Back up</b>,"} and drop that zip here. If you skip this, the game makes a new profile. The story saves you convert are the same either way.</p><div data-slot="keep">${boxHtml("keep")}</div></details>` : "";
     list.push({ id: "go", h: "Convert!", p: [], html: `${keep}<div id="goslot"></div>` }, ...putIn(f, t, file));
@@ -211,7 +212,7 @@
     const wanted = list.filter(([p]) => !p.includes("/") || /(^|\/)(saves|v\d+|sdimg_[^/]*)\//i.test(p) || /\.zip$/i.test(p) || /(^|\/)(SARC\d+|memory\.dat)$/i.test(p));
     const size = wanted.reduce((n, [, f]) => n + f.size, 0);
     if (size > 1.5e9) return fail("That's too big to be a GTA VI save. Choose the save zip.");
-    const nothing = ps5 ? (jail ? "There are no readable saves in it. It's probably still locked. In Garlic Save Manager press Export All Decrypted, not Export All Saves." : "There are no readable saves in it. It's probably still locked. Use the zip you get from garlicsaves.com after Decrypt.")
+    const nothing = ps5 ? (jail ? "There are no readable saves in it. It's probably still locked. In Garlic Save Manager press Export All Decrypted, not Export All Saves." : "There are no readable saves in it. It's probably still locked. Use the zip you get after Decrypt.")
       : id === "keep" || imports(last[0]) ? "There are no GTA VI saves in it. Choose the zip you just made." : "There are no GTA VI saves in it. Choose the folder named 7952987A.";
     if (!wanted.length) return fail(nothing);
     const paths = {}, tops = new Set(wanted.map(([p]) => p.split("/")[0]));
