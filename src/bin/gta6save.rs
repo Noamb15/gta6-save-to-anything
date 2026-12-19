@@ -8,7 +8,7 @@
 
 use gta6save::cli::{self, Side};
 use gta6save::victory::Emu;
-use gta6save::victory_to_ps5::{Console, Options};
+use gta6save::victory_to_ps5::{Console, Edition, Options};
 use gta6save::xbox::{self, SignIn};
 use gta6save::Error;
 use std::io::{BufRead, Write};
@@ -110,7 +110,7 @@ fn pick_side(question: &str, not: Option<Side>) -> Option<Side> {
     loop {
         let a = ask(&format!("Type 1 to {} and press Enter: ", all.len()))?;
         match a.parse::<usize>().ok().filter(|n| (1..=all.len()).contains(n)).map(|n| all[n - 1]) {
-            Some(s) if Some(s) == not && s != Side::Pc(Emu::Other) => println!("  Pick a different one than the first."),
+            Some(s) if Some(s) == not && s != Side::Pc(Emu::Other) && s != Side::Ps5 => println!("  Pick a different one than the first."),
             Some(s) => return Some(s),
             None => println!("  Please type a number from 1 to {}.", all.len()),
         }
@@ -241,6 +241,20 @@ fn interactive() -> i32 {
             }
         };
         opts = Options::for_console(console);
+        if from == Side::Ps5 {
+            println!("\nWhich edition of the game do you have now?");
+            for (i, e) in Edition::ALL.iter().enumerate() {
+                println!("  {}) {} ({})", i + 1, e.place(), e.id());
+            }
+            println!();
+            opts.edition = loop {
+                let Some(a) = ask("Type 1, 2 or 3 and press Enter: ") else { return 2 };
+                match a.parse::<usize>().ok().and_then(|n| Edition::ALL.get(n.wrapping_sub(1))) {
+                    Some(e) => break Some(*e),
+                    None => println!("  Please type 1, 2 or 3."),
+                }
+            };
+        }
     }
     println!("\nGTA VI  {} save -> {}\n", from.display(), to.display());
     let r = cli::convert(from, to, ps5.as_deref(), source.as_deref(), &target, opts, how, &mut log).map(|(_, _, _, next)| next);

@@ -1,7 +1,7 @@
 """Uses the finished Linux app the way a person would: opens its window, finds saves, converts them, and moves them
 from and to a pretend Xbox cloud. Only made-up saves (make_samples in src/inspect.rs), in a home folder of its own.
 usage: try.py <folder of the app> <samples> <folder for pictures>"""
-import glob, json, os, shutil, subprocess, sys, tempfile, time, uuid, zipfile
+import glob, json, os, shutil, struct, subprocess, sys, tempfile, time, uuid, zipfile
 
 APP, SAMPLES, SHOTS = (os.path.abspath(p) for p in sys.argv[1:4])
 GUI, CLI = os.path.join(APP, "GTA6-Save-to-Anything"), os.path.join(APP, "gta6save")
@@ -96,6 +96,14 @@ fresh()
 p = subprocess.run([CLI, "ps5", "vodka", PS5], env=env(), capture_output=True, text=True)
 report("gta6save: PS5 to VODKA", [] if p.returncode == 0 and len(slots(VODKA)) == 5 else [p.stdout[-600:] + p.stderr, str(slots(VODKA))])
 
+AU = os.path.join(T, "au.zip")  # the samples with a param.sfo, which says which edition a save is for
+shutil.copy(PS5, AU)
+SFO = b"\0PSF\x01\x01\0\0" + struct.pack("<III", 36, 48, 1) + struct.pack("<HHIII", 0, 0x0204, 10, 12, 0) + b"TITLE_ID\0\0\0\0" + b"PPSA38500\0\0\0"
+with zipfile.ZipFile(AU, "a") as z:
+    for d in sorted({os.path.dirname(n) for n in z.namelist() if not n.endswith("icon0.png")}):
+        z.writestr(d + "/sce_sys/param.sfo", SFO)
+p = subprocess.run([CLI, "ps5", "ps5", AU, os.path.join(T, "us.zip"), "--edition=PPSA01547"], env=env(), capture_output=True, text=True)
+report("gta6save: PS5 to another PS5 edition", [] if p.returncode == 0 and all(n.startswith(("PPSA01547/", "HOW TO")) for n in zipfile.ZipFile(os.path.join(T, "us.zip")).namelist()) else [p.stdout[-600:] + p.stderr])
 os.makedirs(os.path.join(PENGVIN, "7952987A", "saves"))
 p = subprocess.run([CLI, "vodka", "pengvin"], env=env(), capture_output=True, text=True)
 report("gta6save: VODKA to PengVIn", [] if p.returncode == 0 and slots(PENGVIN) == slots(VODKA) else [p.stdout[-600:] + p.stderr, str(slots(PENGVIN))])

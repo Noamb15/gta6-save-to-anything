@@ -39,17 +39,8 @@ pub fn next_steps(emu: Emu) -> String {
     }
 }
 
-/// Every PS5 story save, wherever it is: {slot: [(label, raw), ...]} with the best copy first, and notes
-/// about files that look like GTA VI saves but can't be used.
-///   - manual saves:  sdimg_SAVEDATASARCnnnn/SARCnnnn
-///   - the autosave:  sdimg_sce_sdmemory/memory.dat  (a 2 MB file; the save is at its start)
-///   - backup copies: sdimg_sce_bu_* (used only if the main copy is missing or damaged)
 /// The encrypted save inside a "SLAYER1" file (chives.dat), if it is one:
 /// "SLAYER1\0", u32 version, then entries of (u32 name length, name, u64 size, data).
-pub fn unwrap_slayer(data: &[u8]) -> Option<Vec<u8>> {
-    slayer_asav(data).map(|(_, body)| body.to_vec())
-}
-
 pub(crate) fn slayer_asav(data: &[u8]) -> Option<(&[u8], &[u8])> {
     if !data.starts_with(b"SLAYER1\0") {
         return None;
@@ -68,22 +59,105 @@ pub(crate) fn slayer_asav(data: &[u8]) -> Option<(&[u8], &[u8])> {
     None
 }
 
+/// A save inside a chives.dat, and the readable copy Garlic puts beside it ("SARC0000" or "memory.dat").
+pub(crate) struct Wrapped {
+    pub sidecar: usize,
+    pub beside: Option<usize>,
+    /// the save to use: the one inside or, when the readable copy was edited, that one packed again.
+    /// An error when the edited copy can't be used: the old save must never be used without saying so.
+    pub save: Result<Vec<u8>>,
+    /// the file beside it is an encrypted save itself, so the one inside is only a spare
+    pub spare: bool,
+}
+
+/// Every chives.dat save in `files` (name, bytes), with the copy beside it. When a zip holds two sets of saves
+/// under the same names, each chives.dat goes with the copy of its own set.
+pub(crate) fn wrapped_saves(files: &[(&str, &[u8])]) -> Vec<Wrapped> {
+    let mut out = Vec::new();
+    for (i, (path, data)) in files.iter().enumerate() {
+        let Some((name, body)) = slayer_asav(data) else { continue };
+        let folder = &path[..path.rfind(['/', '\\', '!']).map(|p| p + 1).unwrap_or(0)];
+        let target = format!("{}{}", folder, String::from_utf8_lossy(name));
+        let set = files[..i].iter().filter(|f| f.0 == *path).count();
+        let same: Vec<usize> = (0..files.len()).filter(|&k| k != i && files[k].0 == target).collect();
+        let beside = same.get(set).or(same.last()).copied();
+        let copy = beside.map(|k| files[k].1).unwrap_or(&[]);
+        let save = with_edits(body, copy).map_err(|why| {
+            Error::user(format!(
+                "{} was changed after it left your PS5, and the changed save can't be used:\n{}.\n\nThe save inside chives.dat is still the old one, so nothing was converted. Undo the change,\nor export the save again.",
+                target.replace('\\', "/").rsplit(['/', '!']).take(2).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join("/"),
+                why
+            ))
+        });
+        out.push(Wrapped { sidecar: i, beside, save, spare: copy.starts_with(b"ASAV") });
+    }
+    out
+}
+
+/// `original` as it is, or with the game data of the readable `copy` when that was edited.
+fn with_edits(original: &[u8], copy: &[u8]) -> Result<Vec<u8>> {
+    let keep = || Ok(original.to_vec());
+    let json = strip_start(copy).starts_with(JSON_START);
+    if !copy.starts_with(b"JSAV") && !json {
+        return keep();
+    }
+    let Some(old) = asav::decrypt_save(&params::SAVE, original).ok().filter(|r| r.ok) else {
+        return keep(); // damaged: the conversion says so
+    };
+    if json {
+        let start = old.jsav.windows(JSON_START.len()).position(|w| w == JSON_START).unwrap_or(0);
+        let read = |b: &[u8]| serde_json::from_slice::<serde_json::Value>(strip_end(b)).ok();
+        return match (read(&old.jsav[start..]), read(strip_start(copy))) {
+            (Some(a), Some(b)) if a == b => keep(),
+            _ => Err(Error::other("It is plain JSON now, without the index the game needs")),
+        };
+    }
+    // a copy can be padded with zeros (memory.dat): only the data counts
+    let (data, before) = (strip_end(copy), strip_end(&old.jsav));
+    if data == before {
+        return keep();
+    }
+    let mut jsav = data.to_vec();
+    jsav.resize(data.len() + old.jsav.len() - before.len(), 0);
+    asav::rebuild(&params::SAVE, original, &jsav)
+}
+
+const JSON_START: &[u8] = b"{\"CodeSaveBlocks\":[";
+
+fn strip_start(b: &[u8]) -> &[u8] {
+    &b[b.iter().take_while(|c| [0xEF, 0xBB, 0xBF, b' ', b'\r', b'\n', b'\t'].contains(c)).count()..]
+}
+
+fn strip_end(b: &[u8]) -> &[u8] {
+    &b[..b.iter().rposition(|&c| c != 0).map(|p| p + 1).unwrap_or(0)]
+}
+
+/// Every PS5 story save, wherever it is: {slot: [(label, raw), ...]} with the best copy first, and notes
+/// about files that look like GTA VI saves but can't be used.
+///   - manual saves:  sdimg_SAVEDATASARCnnnn/SARCnnnn
+///   - the autosave:  sdimg_sce_sdmemory/memory.dat  (a 2 MB file; the save is at its start)
+///   - backup copies: sdimg_sce_bu_* (used only if the main copy is missing or damaged)
 pub fn read_ps5_saves(path: &Path) -> Result<(BTreeMap<String, Vec<(String, Vec<u8>)>>, Vec<String>)> {
-    let mut found: BTreeMap<String, Vec<((bool, u64), String, Vec<u8>)>> = BTreeMap::new();
+    let mut found: BTreeMap<String, Vec<((bool, bool, u64), String, Vec<u8>)>> = BTreeMap::new();
     let mut notes: Vec<String> = Vec::new();
-    for (name, data) in files::iter_files(path)? {
-        // Some PS5 save tools keep the original encrypted save inside chives.dat ("SLAYER1" format), next to
-        // a fully decrypted copy: use the original from inside.
-        let data = match unwrap_slayer(&data) {
-            Some(inner) => inner,
-            None => data,
-        };
+    let files = files::iter_files(path)?;
+    // Some PS5 save tools keep the original encrypted save inside chives.dat ("SLAYER1" format), next to a
+    // fully decrypted copy: use the original from inside, with the copy's changes if it was edited.
+    let mut inside: BTreeMap<usize, (Vec<u8>, bool)> = BTreeMap::new();
+    let mut copies = std::collections::HashSet::new();
+    for w in wrapped_saves(&files.iter().map(|(n, d)| (n.as_str(), d.as_slice())).collect::<Vec<_>>()) {
+        if !w.spare {
+            copies.extend(w.beside);
+        }
+        inside.insert(w.sidecar, (w.save?, w.spare));
+    }
+    for (i, (name, data)) in files.into_iter().enumerate() {
+        if copies.contains(&i) {
+            continue;
+        }
+        let (data, spare) = inside.remove(&i).unwrap_or((data, false));
         let short = files::short_name(&name);
-        let stripped: &[u8] = {
-            let skip = data.iter().take_while(|b| [0xEF, 0xBB, 0xBF, b' ', b'\r', b'\n', b'\t'].contains(b)).count();
-            &data[skip..]
-        };
-        if data.starts_with(b"JSAV") || stripped.starts_with(b"{\"CodeSaveBlocks\":[") {
+        if data.starts_with(b"JSAV") || strip_start(&data).starts_with(JSON_START) {
             notes.push(format!(
                 "{} is save data that was already fully decrypted (JSAV/JSON). This tool needs the\n    zip straight from your PS5 save tool (for example Garlic Save Manager).",
                 short
@@ -117,7 +191,7 @@ pub fn read_ps5_saves(path: &Path) -> Result<(BTreeMap<String, Vec<(String, Vec<
         }
         let is_backup = name.replace('\\', "/").contains("sce_bu"); // PS5 backup copies live in sdimg_sce_bu_*
         let label = format!("{}{}", short, if is_backup { " (PS5 backup copy)" } else { "" });
-        found.entry(hdr.slot.clone()).or_default().push(((!is_backup, hdr.timestamp), label, data));
+        found.entry(hdr.slot.clone()).or_default().push(((!is_backup, !spare, hdr.timestamp), label, data));
     }
     notes.sort();
     notes.dedup();

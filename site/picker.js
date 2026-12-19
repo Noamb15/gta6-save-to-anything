@@ -13,6 +13,9 @@
   const from = $("from"), to = $("to");
   const name = (k) => k === "ps5" ? "PS5" : k === "xbox" ? "Xbox" : EMU[k][0];
   const choice = (k) => k === "xbox" ? "Xbox Series X|S" : k === "other" ? "Another emulator" : name(k);   // as the app calls it
+  const guide = (p) => p.page.includes(".") ? p.page : p.page + ".html";
+  const EDITIONS = [["PPSA01547", "US / Europe"], ["PPSA38500", "Australia / NZ"], ["PPSA29660", "Japan"]];
+  const another = (f, t) => f === "ps5" && t === "ps5";      // the same saves for another edition of the game
   const open = (f, t) => `Open the app and pick <b>From: ${choice(f)}</b> and <b>To: ${choice(t)}</b>.`;
 
   function into(t) {
@@ -27,6 +30,11 @@
 
   const SIGNIN = `Choose how to sign in. <b>Xbox app (recommended):</b> sign in to it on this PC. <b>Code from Microsoft (riskier, the only way on Linux):</b> the app shows a code to type at microsoft.com/link. Microsoft will show "Minecraft for Android". This isn't official and your account could be at risk, but we found no reports of anyone getting banned for it so far.`;
   function plan(f, t) {
+    if (another(f, t)) return { page: "faq.html#editions", steps: [
+      "Export the saves of the game you had <b>decrypted</b> with Garlic Save Manager or garlicsaves.com.",
+      `Get the <a href="https://github.com/Noamb15/gta6-save-to-anything/releases/tag/v3.8.0-beta">v3.8.0 beta</a> of the app: older versions don't have this. ${open(f, t)} Choose the game you have now and that zip, then press <b>Convert</b>.`,
+      "Import the result with Garlic Save Manager, or encrypt it on garlicsaves.com for a normal PS5."],
+      warn: "<b>Experimental.</b> We don't know yet if it works in the game: nobody has loaded one of these saves on a real PS5. Only the game's ID changes. Keep your original zip." };
     if (f === "ps5" && t === "xbox") return { page: "xbox", steps: [
       "Export your PS5 save <b>decrypted</b> with Garlic Save Manager or garlicsaves.com.",
       "On your Xbox, quit GTA VI. It needs a save in each slot you bring over.",
@@ -91,7 +99,7 @@
   const onlyApp = (f, t) => f === "xbox" || t === "xbox" ? "Xbox works only in the app, because Microsoft blocks websites from the Xbox sign-in and saves."
     : t === "other" ? "This one works only in the app, because it first checks how your emulator keeps its saves." : "";
   const chosen = {};                          // box id -> { paths: {"/in/...": File}, root, saves }
-  let jail = true, done = null;
+  let jail = true, edition = EDITIONS[0][0], done = null;
 
   let worker, calls = new Map(), nextId = 0;
   function ask(args, files) {
@@ -128,14 +136,15 @@
     return [pathSteps(k), { h: `Drag ${DRAG} into this box`, p: ["You only copy it here. Nothing in the folder changes."], box, pic: PIC.dragIn() }];
   }
   function putIn(f, t, file) {
+    const top = done?.top || (another(f, t) ? edition : "PPSA38500");
     const load = { h: "Play!", p: [`Start the game${t === "ps5" ? " on your PS5" : ` in ${name(t)}`} and load your save.`], pic: PIC.play() };
     if (t === "victory") return [{ h: "Move the zip to your game", p: ["Open the folder your game is in.", "Drag the new zip into the <code>Saves</code> folder there."], pic: PIC.victoryFolder(file) },
       { h: "Import it", p: ["In the game press <kbd>F1</kbd>.", "Press <b>IMPORT SAVE</b> and pick the new zip.", "The new saves replace the ones in Victory. It makes a zip of your old ones first."], pic: PIC.victoryImport() }, { ...load, p: ["Close the game, start it again and load your save."] }];
     if (t === "mandy") return [{ h: "Close the game", p: [], pic: PIC.close("GTA VI") },
       { h: "Put the saves in", p: ["Open the Leonida launcher and press <b>Saves</b>.", "Press <b>Restore</b> and pick the new zip.", "Mandy backs up your old saves first."], pic: PIC.mandyRestore() }, load];
     if (t === "ps5") return jail ? [
-      { h: "Unzip it", p: ["Right-click the new zip and press <b>Extract All</b>.", "Open the new folder, then open <code>PPSA38500</code>."], pic: PIC.unzip(file) },
-      { h: "Send it to your PS5", p: ["Press <kbd>Ctrl</kbd> + <kbd>A</kbd> to pick every folder in there.", "Open <b>IMPORT</b> in Garlic Save Manager and drag them all onto it.", "Don't drag the <code>PPSA38500</code> folder itself."], pic: PIC.garlicImport() }, load] : [
+      { h: "Unzip it", p: ["Right-click the new zip and press <b>Extract All</b>.", `Open the new folder, then open <code>${top}</code>.`], pic: PIC.unzip(file) },
+      { h: "Send it to your PS5", p: ["Press <kbd>Ctrl</kbd> + <kbd>A</kbd> to pick every folder in there.", "Open <b>IMPORT</b> in Garlic Save Manager and drag them all onto it.", `Don't drag the <code>${top}</code> folder itself.`], pic: PIC.garlicImport(top) }, load] : [
       { h: "Unzip it", p: ["Right-click the new zip and press <b>Extract All</b>.", "Inside is one small zip for each save. Leave those zipped."], pic: PIC.unzip(file) },
       { h: "Lock each save for your PS5", p: ['Open <a href="https://garlicsaves.com/encrypt" target="_blank" rel="noopener">garlicsaves.com</a> and press <b>Encrypt</b>.', "Pick your own PS5 profile.", "Put in <b>one</b> small zip.", "Press <b>Encrypt</b> and download it. Do the same for each small zip."], pic: PIC.garlicEncrypt() },
       { ...load, p: ["Put the saves on your PS5 the way garlicsaves.com shows you.", "Start the game and load your save."] }];
@@ -159,7 +168,9 @@
   function web() {
     const [f, t] = last, file = done?.file || `${f === "ps5" ? "PS5" : name(f).replace(/ \(.*/, "")} save.zip`;
     const list = isPs5(f) ? getPs5("in") : getEmu(f, "in");
-    if (isPs5(t)) {
+    if (another(f, t)) {
+      list.push({ h: "Which game do you have now?", p: [`<span class="choice" role="group" aria-label="Which game do you have now?">${EDITIONS.map(([id, place]) => `<button type="button" data-edition="${id}" aria-pressed="${id === edition}">${place}<br><small>${id}</small></button>`).join("")}</span>`, "The ID is in Garlic Save Manager, next to GTA VI.", `<span class="soft">Each edition only sees saves with its own ID. This changes the ID and nothing else. The new game doesn't need a save first.</span>`] });
+    } else if (isPs5(t)) {
       const [q, get, ...rest] = getPs5("ps5", "Put your PS5 zip in this box"), put = rest[rest.length - 1];
       put.p.push("<b>Keep this zip.</b> If something goes wrong, it's your way back.");
       list.push(q, { ...get, h: "Now get a fresh save from your PS5", p: [...get.p, `<span class="soft">Why? It has files only your PS5 can make. The new saves go inside them.</span>`] }, ...rest);
@@ -167,16 +178,18 @@
     const keep = imports(t) ? `<details class="keep"${chosen.keep ? " open" : ""}><summary>Keep your ${name(t).replace(/ \(.*/, "")} profile (you can skip this)</summary><p>${t === "victory" ? "In the game press <b>F1</b>, then <b>EXPORT SAVE</b>," : "In the Leonida launcher press <b>Saves</b>, then <b>Back up</b>,"} and drop that zip here. If you skip this, the game makes a new profile. The story saves you convert are the same either way.</p><div data-slot="keep">${boxHtml("keep")}</div></details>` : "";
     list.push({ id: "go", h: "Convert!", p: [], html: `${keep}<div id="goslot"></div>` }, ...putIn(f, t, file));
     const same = DATA[f]?.[0] && DATA[f][0] === DATA[t]?.[0] ? `<p class="only">${name(f)} and ${name(t)} can use the same folder. Start the game in ${name(t)} first: your saves may already be there.</p>` : "";
-    $("web").innerHTML = `<p class="safe">Your saves stay on this computer. This page uploads nothing.</p>${same}<ol class="steps big">${list.map(stepHtml).join("")}</ol>
-      <p class="state">${DATA[t] ? "<b>Same save files as the app.</b> Every save is checked before you download it." : plan(f, t).ok} <a href="${plan(f, t).page}.html">Full guide</a></p>`;
+    const beta = another(f, t) ? `<div class="warnbox"><strong>PS5 to PS5 is experimental</strong>We don't know yet if it works in the game: nobody has loaded one of these saves on a real PS5. Keep your original zip, and <a href="https://github.com/Noamb15/gta6-save-to-anything/issues/new/choose">tell us if it worked</a>.</div>` : "";
+    $("web").innerHTML = `<p class="safe">Your saves stay on this computer. This page uploads nothing.</p>${beta}${same}<ol class="steps big">${list.map(stepHtml).join("")}</ol>
+      <p class="state">${beta ? "Only the game's ID changes. Your story progress stays the same, byte for byte." : DATA[t] ? "<b>Same save files as the app.</b> Every save is checked before you download it." : plan(f, t).ok} <a href="${guide(plan(f, t))}">Full guide</a></p>`;
     go();
   }
-  const ready = () => ["in", ...(isPs5(last[1]) ? ["ps5"] : [])].every((id) => chosen[id]?.saves) && !(imports(last[1]) && chosen.keep && !chosen.keep.saves);
+  const template = () => isPs5(last[1]) && !another(...last);   // going to the PS5 from elsewhere needs a save from it
+  const ready = () => ["in", ...(template() ? ["ps5"] : [])].every((id) => chosen[id]?.saves) && !(imports(last[1]) && chosen.keep && !chosen.keep.saves);
   function go() {
     const el = $("goslot");
     if (!el) return;
     if (!done) {
-      const missing = !chosen.in?.saves ? "First put your save in the box above." : isPs5(last[1]) && !chosen.ps5?.saves ? "First put your PS5 zip in the box above." : !ready() ? "Choose another profile zip, or wait until it's read." : "";
+      const missing = !chosen.in?.saves ? "First put your save in the box above." : template() && !chosen.ps5?.saves ? "First put your PS5 zip in the box above." : !ready() ? "Choose another profile zip, or wait until it's read." : "";
       el.innerHTML = `<button type="button" class="btn" data-go ${ready() ? "" : "disabled"}>Convert to ${name(last[1]).replace(/ \(.*/, "")}</button>${missing ? `<p class="soft">${missing}</p>` : ""}`;
     } else if (done.busy) el.innerHTML = `<button type="button" class="btn" disabled>Converting…</button>`;
     else {
@@ -193,9 +206,9 @@
   async function convert() {
     const [f, t] = last, mine = done = { busy: true };
     go();
-    const files = { ...chosen.in.paths, ...(isPs5(t) ? chosen.ps5.paths : {}), ...(imports(t) && chosen.keep ? chosen.keep.paths : {}) };
+    const files = { ...chosen.in.paths, ...(template() ? chosen.ps5.paths : {}), ...(imports(t) && chosen.keep ? chosen.keep.paths : {}) };
     const key = (k) => (k === "larpamd" ? "larp-amd" : k);
-    const args = ["convert", key(f), key(t), chosen.in.root, ...(isPs5(t) ? ["--ps5", chosen.ps5.root] : []), ...(imports(t) && chosen.keep ? ["--keep", chosen.keep.root] : []), ...(isPs5(t) && !jail ? ["--normal-ps5"] : [])];
+    const args = ["convert", key(f), key(t), chosen.in.root, ...(template() ? ["--ps5", chosen.ps5.root] : []), ...(another(f, t) ? ["--edition", edition] : []), ...(imports(t) && chosen.keep ? ["--keep", chosen.keep.root] : []), ...(isPs5(t) && !jail ? ["--normal-ps5"] : [])];
     const { result, log } = await ask(args, files);
     if (done !== mine) return;                // another route was picked meanwhile
     done = { ...result, log: log.trim(), url: result.zip && URL.createObjectURL(result.zip) };
@@ -257,6 +270,7 @@
     if (d.pick) pick(d.pick); else if (d.pickdir) pick(d.pickdir, true);
     else if ("go" in d) convert();
     else if (d.jail) { jail = d.jail === "1"; reset(); web(); panel.querySelector(`[data-jail="${d.jail}"]`).focus(); }
+    else if (d.edition) { edition = d.edition; reset(); web(); panel.querySelector(`[data-edition="${edition}"]`).focus(); }
     else if (d.copy) navigator.clipboard.writeText(d.copy).then(() => { b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy"; }, 1500); });
   });
   for (const type of ["dragover", "dragleave", "drop"]) document.addEventListener(type, (e) => {
@@ -285,7 +299,7 @@
 
   let last = [from.value, to.value];
   function show(changed) {
-    if (from.value === to.value) {           // the same on both sides: the other side takes the old value
+    if (from.value === to.value && from.value !== "ps5") {   // the same on both sides: the other side takes the old value
       const other = changed === from ? to : from;
       other.value = changed === from ? last[0] : last[1];
     }
@@ -297,7 +311,7 @@
     $("title").textContent = `${name(last[0])} to ${name(last[1])}`;
     $("steps").innerHTML = p.steps.map((s) => `<li>${s}</li>`).join("");
     $("state").className = p.warn ? "state warn" : "state";
-    $("state").innerHTML = `${p.warn || p.ok} <a href="${p.page}.html">Full guide</a>`;
+    $("state").innerHTML = `${p.warn || p.ok} <a href="${guide(p)}">Full guide</a>`;
     if (!onlyApp(...last)) web();
     tabs();
   }
@@ -306,6 +320,6 @@
   $("swap").addEventListener("click", () => { [from.value, to.value] = [to.value, from.value]; show(); });
   // a link can name the route: ./#ps5-vodka
   const [hf, ht] = location.hash.slice(1).split("-"), has = (s, v) => [...s.options].some((o) => o.value === v);
-  if (hf !== ht && has(from, hf) && has(to, ht)) { from.value = hf; to.value = ht; }
+  if ((hf !== ht || hf === "ps5") && has(from, hf) && has(to, ht)) { from.value = hf; to.value = ht; }
   show();
 })();

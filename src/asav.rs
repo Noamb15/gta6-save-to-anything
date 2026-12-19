@@ -203,6 +203,102 @@ pub fn lz4_decompress(s: &[u8]) -> Result<Vec<u8>> {
     Ok(o)
 }
 
+/// Raw LZ4 block encoder (hash chains). Follows the format's end rules: the last match starts 12 or more bytes
+/// before the end, and the last 5 bytes are literals.
+pub fn lz4_compress(s: &[u8]) -> Vec<u8> {
+    const MIN: usize = 4;
+    const TRIES: usize = 256;
+    fn length(o: &mut Vec<u8>, mut n: usize) {
+        while n >= 255 {
+            o.push(255);
+            n -= 255;
+        }
+        o.push(n as u8);
+    }
+    fn sequence(o: &mut Vec<u8>, lit: &[u8], m: Option<(usize, usize)>) {
+        let ml = m.map(|(_, len)| len - MIN).unwrap_or(0);
+        o.push(((lit.len().min(15) << 4) | ml.min(15)) as u8);
+        if lit.len() >= 15 {
+            length(o, lit.len() - 15);
+        }
+        o.extend_from_slice(lit);
+        if let Some((off, _)) = m {
+            o.extend_from_slice(&(off as u16).to_le_bytes());
+            if ml >= 15 {
+                length(o, ml - 15);
+            }
+        }
+    }
+    let hash = |i: usize| (u32_at(s, i).wrapping_mul(2_654_435_761) >> 16) as usize;
+    let none = usize::MAX;
+    let (mut head, mut prev) = (vec![none; 1 << 16], vec![none; s.len()]);
+    let mut o = Vec::with_capacity(s.len() / 4 + 16);
+    let (last_start, last_end) = (s.len().saturating_sub(12), s.len().saturating_sub(5));
+    let (mut i, mut lit) = (0usize, 0usize);
+    while s.len() > 12 && i <= last_start {
+        let (mut best, mut at) = ((0usize, 0usize), head[hash(i)]);
+        for _ in 0..TRIES {
+            if at == none || i - at > 0xFFFF {
+                break;
+            }
+            let len = s[at..].iter().zip(&s[i..last_end]).take_while(|(a, b)| a == b).count();
+            if len > best.1 {
+                best = (i - at, len);
+            }
+            at = prev[at];
+        }
+        let step = if best.1 >= MIN { best.1 } else { 1 };
+        if step > 1 {
+            sequence(&mut o, &s[lit..i], Some(best));
+        }
+        for k in i..(i + step).min(last_start + 1) {
+            let h = hash(k);
+            prev[k] = head[h];
+            head[h] = k;
+        }
+        i += step;
+        if step > 1 {
+            lit = i;
+        }
+    }
+    sequence(&mut o, &s[lit..], None);
+    o
+}
+
+/// A save with other game data in it: `raw`'s header with `jsav` packed and encrypted the way the game does it.
+/// The result is decrypted again and must hold exactly `jsav`. A file with room after the save (memory.dat)
+/// keeps its size.
+pub fn rebuild(p: &Params, raw: &[u8], jsav: &[u8]) -> Result<Vec<u8>> {
+    let hdr = parse_header(raw)?;
+    if hdr.flags != 0x180 {
+        return Err(Error::other(format!("unusual save flags 0x{:X}", hdr.flags)));
+    }
+    let mut body = lz4_compress(jsav);
+    let clear = HDR + body.len();
+    let pad = 16 - body.len() % 16;
+    body.resize(body.len() + pad, pad as u8);
+    let mut f = raw[..HDR].to_vec();
+    put_u32(&mut f, 0x18, clear as u32);
+    put_u32(&mut f, 0x1C, (HDR + jsav.len()) as u32);
+    put_u32(&mut f, 0x168, (HDR + body.len() + TAG) as u32);
+    let c = header_checksum(&f);
+    put_u32(&mut f, OFF_CHECKSUM, c);
+    f.extend_from_slice(&ctr_crypt(p, &body));
+    let tag = save_tag(p, &f);
+    f.extend_from_slice(&tag);
+    let after = decrypt_save(p, &f)?;
+    if !after.ok || after.jsav != jsav {
+        return Err(Error::other("the changed data doesn't pass the save's checks"));
+    }
+    if raw.len() > hdr.stored as usize {
+        if f.len() > raw.len() {
+            return Err(Error::other("the changed data is too big for this file"));
+        }
+        f.extend_from_slice(&raw[f.len()..]);
+    }
+    Ok(f)
+}
+
 pub struct JsavInfo {
     pub code: u32,
     pub script: u32,
@@ -340,4 +436,23 @@ pub fn convert(p: &Params, raw: &[u8], from: u32, to: u32) -> Result<(Vec<u8>, H
         return Err(Error::other(format!("{}: converted save failed verification", hdr.slot)));
     }
     Ok((f, hdr))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lz4_round_trip() {
+        let mut x = 1u32;
+        let mut noise = |n: usize, m: u32| -> Vec<u8> {
+            (0..n).map(|_| { x = x.wrapping_mul(1_103_515_245).wrapping_add(12_345); ((x >> 16) % m) as u8 }).collect()
+        };
+        for n in [0, 1, 4, 11, 12, 13, 14, 15, 16, 17, 19, 31, 255, 270, 271, 5000, 70_000, 200_000] {
+            for data in [vec![7u8; n], noise(n, 256), noise(n, 3), (0..n).map(|i| (i % 251) as u8).collect()] {
+                assert_eq!(lz4_decompress(&lz4_compress(&data)).unwrap(), data, "{n}");
+            }
+        }
+        assert!(lz4_compress(&vec![7u8; 200_000]).len() < 1000);
+    }
 }

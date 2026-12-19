@@ -10,7 +10,7 @@
 use crate::asav::{self, HDR};
 use crate::files::{self, free_name};
 use crate::params;
-use crate::ps5_to_victory::{pad, slayer_asav};
+use crate::ps5_to_victory::{pad, slayer_asav, wrapped_saves};
 use crate::victory;
 use crate::{Error, Log, Result};
 use std::collections::{BTreeMap, HashSet};
@@ -40,27 +40,60 @@ pub enum Pack {
     PerSave,
 }
 
+/// The PS5 editions of GTA VI: the same game and the same saves, but each edition only sees saves with its own ID.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Edition {
+    Us,
+    Australia,
+    Japan,
+}
+
+impl Edition {
+    pub const ALL: [Edition; 3] = [Edition::Us, Edition::Australia, Edition::Japan];
+    pub fn id(self) -> &'static str {
+        match self {
+            Edition::Us => "PPSA01547",
+            Edition::Australia => "PPSA38500",
+            Edition::Japan => "PPSA29660",
+        }
+    }
+    pub fn place(self) -> &'static str {
+        match self {
+            Edition::Us => "US / Europe",
+            Edition::Australia => "Australia / NZ",
+            Edition::Japan => "Japan",
+        }
+    }
+    pub fn from_id(id: &str) -> Option<Edition> {
+        Edition::ALL.into_iter().find(|e| e.id().eq_ignore_ascii_case(id.trim()))
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Options {
     pub console: Console,
     pub pack: Pack,
+    /// PS5 to PS5 only: the edition the saves go to
+    pub edition: Option<Edition>,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Options { console: Console::Jailbroken, pack: Pack::AllInOne }
+        Options::for_console(Console::Jailbroken)
     }
 }
 
 impl Options {
     /// The usual way for each PS5: all in one for Garlic's IMPORT, one zip per save for garlicsaves.com.
     pub fn for_console(console: Console) -> Self {
-        Options { console, pack: if console == Console::Jailbroken { Pack::AllInOne } else { Pack::PerSave } }
+        Options { console, pack: if console == Console::Jailbroken { Pack::AllInOne } else { Pack::PerSave }, edition: None }
     }
-    pub fn out_name(&self) -> &'static str {
-        match self.console {
-            Console::Jailbroken => OUT_NAME,
-            Console::Normal => OUT_NAME_NORMAL,
+    pub fn out_name(&self) -> String {
+        match (self.edition, self.console) {
+            (None, Console::Jailbroken) => OUT_NAME.to_string(),
+            (None, Console::Normal) => OUT_NAME_NORMAL.to_string(),
+            (Some(e), Console::Jailbroken) => format!("PS5 save for {} (Garlic import).zip", e.id()),
+            (Some(e), Console::Normal) => format!("PS5 save for {} (garlicsaves.com).zip", e.id()),
         }
     }
     fn how_to_name(&self) -> &'static str {
@@ -71,13 +104,20 @@ impl Options {
     }
 }
 
-/// What to do next: (the main step, the details). `n` = number of saves.
-pub fn next_steps(o: Options, n: usize) -> (String, String) {
+/// The folder the saves are in, inside a zip made here: the game's ID.
+pub fn top_folder(made: &Path) -> String {
+    let first = std::fs::read(made).ok().and_then(|d| files::read_zip(&d).ok()).and_then(|e| e.into_iter().next());
+    first.and_then(|e| e.name.split_once('/').map(|x| x.0.to_string())).unwrap_or_else(|| Edition::Australia.id().to_string())
+}
+
+/// What to do next: (the main step, the details). `n` = number of saves; `made` = the zip or folder made here.
+pub fn next_steps(o: Options, n: usize, made: &Path) -> (String, String) {
+    let top = if o.pack == Pack::AllInOne { top_folder(made) } else { String::new() };
     let s = if n == 1 { "" } else { "s" };
     match (o.console, o.pack) {
         (Console::Jailbroken, Pack::AllInOne) => (
-            format!("Next: unzip it and open the folder inside (PPSA38500). Select all {} folder{} in it (Ctrl+A) and drag them together onto Garlic Save Manager's IMPORT page.", n, s),
-            "Don't drag the PPSA38500 folder itself. The how-to file in the zip says which save each folder is. Keep a copy of your original PS5 save.".to_string(),
+            format!("Next: unzip it and open the folder inside ({}). Select all {} folder{} in it (Ctrl+A) and drag them together onto Garlic Save Manager's IMPORT page.", top, n, s),
+            format!("Don't drag the {} folder itself. The how-to file in the zip says which save each folder is. Keep a copy of your original PS5 save.", top),
         ),
         (Console::Jailbroken, Pack::PerSave) => (
             format!("Next: in this folder, unzip all {} zip{} (select them, right-click, Extract). Then drag all the sdimg_ folders together onto Garlic Save Manager's IMPORT page.", n, s),
@@ -88,7 +128,7 @@ pub fn next_steps(o: Options, n: usize) -> (String, String) {
             "Each zip holds one save, as garlicsaves.com wants. Keep a copy of your original PS5 save.".to_string(),
         ),
         (Console::Normal, Pack::AllInOne) => (
-            format!("Next: garlicsaves.com › Encrypt takes one save at a time. Unzip this zip, open the PPSA38500 folder, and upload its {} sdimg_ folder{} one by one with \"browse folder\".", n, s),
+            format!("Next: garlicsaves.com › Encrypt takes one save at a time. Unzip this zip, open the {} folder, and upload its {} sdimg_ folder{} one by one with \"browse folder\".", top, n, s),
             "Tip: choose \"One zip per save\" to get ready-to-upload zips instead. Keep a copy of your original PS5 save.".to_string(),
         ),
     }
@@ -102,10 +142,16 @@ fn how_to(o: Options, top: &str, import: &[(String, String, String, String)]) ->
         t.push_str("\r\n");
     };
     let n = import.len();
+    let what = match o.edition {
+        None => "your Victory saves".to_string(),
+        Some(e) => format!("your PS5 saves, now for {} ({})", e.id(), e.place()),
+    };
+    let heading = |t: &mut String, x: String| {
+        t.push_str(&format!("{}\r\n{}\r\n", x, "=".repeat(x.len())));
+    };
     match o.console {
         Console::Jailbroken => {
-            line(&mut t, "GTA VI: your Victory saves, ready to import into your JAILBROKEN PS5 with Garlic Save Manager");
-            line(&mut t, "===============================================================================================");
+            heading(&mut t, format!("GTA VI: {what}, ready to import into your JAILBROKEN PS5 with Garlic Save Manager"));
             line(&mut t, "");
             line(&mut t, "Before you start: keep a copy of your original PS5 save (the zip Garlic gave you when you decrypted it).");
             line(&mut t, "");
@@ -122,8 +168,7 @@ fn how_to(o: Options, top: &str, import: &[(String, String, String, String)]) ->
             line(&mut t, "4. Start the game and load your save.");
         }
         Console::Normal => {
-            line(&mut t, "GTA VI: your Victory saves, ready to encrypt on garlicsaves.com for a NORMAL (not jailbroken) PS5");
-            line(&mut t, "=================================================================================================");
+            heading(&mut t, format!("GTA VI: {what}, ready to encrypt on garlicsaves.com for a NORMAL (not jailbroken) PS5"));
             line(&mut t, "");
             line(&mut t, "Before you start: keep a copy of your original PS5 save.");
             line(&mut t, "");
@@ -147,6 +192,16 @@ fn how_to(o: Options, top: &str, import: &[(String, String, String, String)]) ->
         line(&mut t, &format!("  {}  ->  {} ({}, {})", name, title, what, slot));
     }
     line(&mut t, "");
+    if o.edition.is_some() {
+        line(&mut t, "EXPERIMENTAL: nobody has loaded one of these saves on a real PS5 yet, so we don't know if it works in the game.");
+        line(&mut t, "Keep your original zip.");
+        line(&mut t, "");
+        line(&mut t, "Only the game's ID was changed. Your story progress is the same, byte for byte.");
+        line(&mut t, "Not included, on purpose: your PS5 profile and settings. The game makes its own.");
+        line(&mut t, "");
+        line(&mut t, "Made with https://github.com/Noamb15/gta6-save-to-anything");
+        return t;
+    }
     line(&mut t, "Not included, on purpose (they stay as they are on your PS5, and you don't need them):");
     line(&mut t, "  sdimg_SAVEDATAPlayer                   your PS5 profile, not story progress. Victory's profile is laid out");
     line(&mut t, "                                         differently (the PS5 one has extra PS5-only fields), so your PS5 keeps its own.");
@@ -297,6 +352,26 @@ pub struct Entry {
 /// All entries of the decrypted PS5 save, in order. Accepts the Garlic zip (also a zip inside a zip) or
 /// an unzipped folder.
 pub fn read_template(path: &Path) -> Result<Vec<Entry>> {
+    Ok(restore_wrapped_saves(read_entries(path)?))
+}
+
+/// The same, where the saves themselves are what counts: a readable copy that was edited is used, with its changes.
+fn read_with_edits(path: &Path) -> Result<Vec<Entry>> {
+    let mut entries = read_entries(path)?;
+    let found = wrapped_saves(&entries.iter().map(|e| (e.name.as_str(), e.data.as_slice())).collect::<Vec<_>>());
+    let mut drop_: HashSet<usize> = HashSet::new();
+    for w in found {
+        drop_.insert(w.sidecar); // what the save was before: not for the new one
+        if let (Some(i), false) = (w.beside, w.spare) {
+            entries[i].data = w.save?;
+        }
+    }
+    let mut i = 0;
+    entries.retain(|_| (!drop_.contains(&i), i += 1).0);
+    Ok(entries)
+}
+
+fn read_entries(path: &Path) -> Result<Vec<Entry>> {
     if path.is_dir() {
         // Same layout as the Garlic zip ("PPSA38500/sdimg_.../..."): when the chosen folder holds the
         // sdimg_* folders itself, its name is the first part of every path.
@@ -304,7 +379,7 @@ pub fn read_template(path: &Path) -> Result<Vec<Entry>> {
         let base = if holds_sdimg { path.parent().unwrap_or(path).to_path_buf() } else { path.to_path_buf() };
         let mut out = Vec::new();
         collect(path, &base, &mut out)?;
-        return Ok(restore_wrapped_saves(out));
+        return Ok(out);
     }
     let data = std::fs::read(path)?;
     if !files::is_zip(&data) {
@@ -320,7 +395,7 @@ pub fn read_template(path: &Path) -> Result<Vec<Entry>> {
     } else {
         entries
     };
-    Ok(restore_wrapped_saves(src.into_iter().map(|e| Entry { name: e.name, is_dir: e.is_dir, method: e.method, modified: e.modified, data: e.data }).collect()))
+    Ok(src.into_iter().map(|e| Entry { name: e.name, is_dir: e.is_dir, method: e.method, modified: e.modified, data: e.data }).collect())
 }
 
 /// GarlicTransfer can export a decoded JSAV beside the original game file in chives.dat.
@@ -354,13 +429,21 @@ fn restore_wrapped_saves(mut entries: Vec<Entry>) -> Vec<Entry> {
     entries
 }
 
-fn flat_template_title(entries: &[Entry], folder: &str) -> Option<String> {
+fn is_title(t: &str) -> bool {
+    t.strip_prefix("PPSA").is_some_and(|n| n.len() == 5 && n.bytes().all(|b| b.is_ascii_digit()))
+}
+
+/// The game ID of a save folder: param.sfo's, as the PS5 reads it. chives.json can still name the edition the
+/// save was first made in.
+fn folder_title(entries: &[Entry], folder: &str) -> Option<String> {
+    let sfo = format!("{folder}/sce_sys/param.sfo");
+    if let Some(t) = entries.iter().find(|e| e.name == sfo).and_then(|e| sfo_string(&e.data, "TITLE_ID")).filter(|t| is_title(t)) {
+        return Some(t);
+    }
     let name = format!("{folder}/chives.json");
     let metadata = entries.iter().find(|entry| entry.name == name)?;
     let metadata: serde_json::Value = serde_json::from_slice(&metadata.data).ok()?;
-    let title = metadata.get("title_id")?.as_str()?;
-    let number = title.strip_prefix("PPSA")?;
-    (number.len() == 5 && number.bytes().all(|b| b.is_ascii_digit())).then(|| title.to_owned())
+    metadata.get("title_id")?.as_str().filter(|t| is_title(t)).map(str::to_owned)
 }
 
 fn collect(dir: &Path, base: &Path, out: &mut Vec<Entry>) -> Result<()> {
@@ -469,6 +552,21 @@ pub fn list_param(save: &[u8]) -> Option<[u8; 4]> {
     save.get(0x154..0x158)?.try_into().ok()
 }
 
+/// param.sfo with another game ID: TITLE_ID, and the copies of it the PS5 keeps in PARAMS. Returns the old ID too.
+fn set_title(sfo: &[u8], id: &str) -> Option<(Vec<u8>, String)> {
+    let old = sfo_string(sfo, "TITLE_ID").filter(|t| is_title(t))?;
+    let mut out = set_sfo_string(sfo, "TITLE_ID", id)?;
+    if let Some((_, _, len, _, start)) = sfo_fields(sfo)?.into_iter().find(|f| f.0 == "PARAMS") {
+        let params = out.get_mut(start..start + len as usize)?;
+        for at in 0..params.len().saturating_sub(id.len() - 1) {
+            if &params[at..at + id.len()] == old.as_bytes() {
+                params[at..at + id.len()].copy_from_slice(id.as_bytes());
+            }
+        }
+    }
+    Some((out, old))
+}
+
 pub fn sfo_string(sfo: &[u8], key: &str) -> Option<String> {
     for (name, _fmt, len, _max, start) in sfo_fields(sfo)? {
         if name == key {
@@ -497,6 +595,18 @@ pub struct Outcome {
     pub skipped: Vec<String>,
 }
 
+fn no_ps5_saves(entries: &[Entry]) -> Error {
+    if entries.iter().any(|e| e.name.replace('\\', "/").starts_with("saves/") || (e.data.starts_with(b"ASAV") && e.data.get(4..8) == Some(&[2, 0, 0, 0][..])))
+    {
+        return Error::user(
+            "The zip you chose as your PS5 save is a Victory save (made by F1 > EXPORT SAVE),\nnot your PS5 save.\n\nFor your PS5 save, choose the zip from Garlic Save Manager\n(for example PPSA38500_saves_dec.zip, usually in your Downloads).",
+        );
+    }
+    Error::user(
+        "No PS5 GTA VI story saves were found in the PS5 save you chose.\nIt has to be your PS5 save AFTER decrypting it.\n\nGet the decrypted one in Garlic Save Manager: BROWSE > the dots next to GTA VI >\nExport All Decrypted. That gives PPSA38500_saves_dec.zip, with folders like\n'sdimg_SAVEDATASARC0000' that have a file called 'SARC0000' inside.\n(Export All Saves gives PPSA38500_saves.zip, which is still encrypted.)",
+    )
+}
+
 /// The whole conversion. source None = this PC's Victory saves.
 pub fn run(ps5_template: &Path, source: Option<&Path>, target: &Path, opts: Options, log: Log) -> Result<Outcome> {
     let xbox = read_victory_saves(source, log)?;
@@ -506,20 +616,12 @@ pub fn run(ps5_template: &Path, source: Option<&Path>, target: &Path, opts: Opti
     let entries = read_template(ps5_template)?;
     let where_ = ps5_slot_files(&entries);
     if where_.is_empty() {
-        if entries.iter().any(|e| e.name.replace('\\', "/").starts_with("saves/") || (e.data.starts_with(b"ASAV") && e.data.get(4..8) == Some(&[2, 0, 0, 0][..])))
-        {
-            return Err(Error::user(
-                "The zip you chose as your PS5 save is a Victory save (made by F1 > EXPORT SAVE),\nnot your PS5 save.\n\nFor your PS5 save, choose the zip from Garlic Save Manager\n(for example PPSA38500_saves_dec.zip, usually in your Downloads).",
-            ));
-        }
-        return Err(Error::user(
-            "No PS5 GTA VI story saves were found in the PS5 save you chose.\nIt has to be your PS5 save AFTER decrypting it.\n\nGet the decrypted one in Garlic Save Manager: BROWSE > the dots next to GTA VI >\nExport All Decrypted. That gives PPSA38500_saves_dec.zip, with folders like\n'sdimg_SAVEDATASARC0000' that have a file called 'SARC0000' inside.\n(Export All Saves gives PPSA38500_saves.zip, which is still encrypted.)",
-        ));
+        return Err(no_ps5_saves(&entries));
     }
     log(&format!("  it has these story save slots: {}\n", where_.keys().cloned().collect::<Vec<_>>().join(", ")));
 
     let mut new: BTreeMap<usize, Vec<u8>> = BTreeMap::new();
-    let mut import: Vec<(String, String, String)> = Vec::new(); // (slot, folder in the template, title)
+    let mut import: Vec<Import> = Vec::new();
     let (mut done, mut skipped) = (0usize, Vec::new());
     log("Converting:");
     for (slot, (desc, raw)) in &xbox {
@@ -591,7 +693,7 @@ pub fn run(ps5_template: &Path, source: Option<&Path>, target: &Path, opts: Opti
         let folders: Vec<&str> = idxs.iter().map(|&i| parent(&entries[i].name)).collect();
         let is_bu = |f: &&str| f.rsplit('/').next().unwrap_or("").starts_with("sdimg_sce_bu_");
         let folder = folders.iter().find(|f| !is_bu(f)).or(folders.first()).copied().unwrap_or("").to_string();
-        import.push((slot.clone(), folder, hdr.title.clone()));
+        import.push(Import { slot: slot.clone(), folder, title: hdr.title.clone(), set: 0 });
         log(&format!("  {}  {}  {}  OK  (from {})", slot, files::local_time(hdr.timestamp), pad(&hdr.title, 32), desc));
         done += 1;
     }
@@ -603,27 +705,49 @@ pub fn run(ps5_template: &Path, source: Option<&Path>, target: &Path, opts: Opti
         log(&format!("\nKept as they were on your PS5 (no Victory save for them): {}", untouched.join(", ")));
     }
 
+    let top = import.first().and_then(|i| folder_title(&entries, &i.folder)).or_else(|| {
+        import.first().and_then(|i| parent(&i.folder).rsplit('/').next()).filter(|t| !t.is_empty()).map(str::to_string)
+    });
+    pack(&entries, &new, &import, &top.unwrap_or_else(|| Edition::Australia.id().to_string()), target, opts, skipped, log)
+}
+
+/// One save folder to pack: the slot, its folder in the PS5 save, its title, and which set of files it is when a
+/// zip holds more than one under the same names (0 = the first).
+struct Import {
+    slot: String,
+    folder: String,
+    title: String,
+    set: usize,
+}
+
+/// Writes the zip (or the folder with one zip per save): only the save folders in `import`, with the changed files
+/// from `new`, under the top folder `top` (the game's ID), and the how-to file.
+#[allow(clippy::too_many_arguments)]
+fn pack(entries: &[Entry], new: &BTreeMap<usize, Vec<u8>>, import: &[Import], top: &str, target: &Path, opts: Options, skipped: Vec<String>, log: Log) -> Result<Outcome> {
+    let done = import.len();
     let out = output_path(target, opts)?;
     let now = files::zip_now();
-    // Only the save folders to import, from the PS5 save's own top folder (e.g. "PPSA38500").
-    let top_in = parent(import.first().map(|x| x.1.as_str()).unwrap_or("")).to_string();
-    let top = match top_in.rsplit('/').next() {
-        Some(t) if !t.is_empty() => t.to_string(),
-        _ => import.first().and_then(|(_, folder, _)| flat_template_title(&entries, folder))
-            .unwrap_or_else(|| "PPSA38500".to_string()),
-    };
+    let top_in = parent(import.first().map(|x| x.folder.as_str()).unwrap_or("")).to_string();
     let inner = |name: &str| -> String {
         if top_in.is_empty() { name.to_string() } else { name.strip_prefix(&format!("{}/", top_in)).unwrap_or(name).to_string() }
     };
     // the files of one save folder, once each (some PS5 save zips hold every file twice)
-    let folder_files = |f: &str| -> Vec<(String, bool, zip::CompressionMethod, zip::DateTime, &[u8])> {
-        let mut seen = HashSet::new();
-        let mut v = Vec::new();
+    let folder_files = |one: &Import| -> Vec<(String, bool, zip::CompressionMethod, zip::DateTime, &[u8])> {
+        let f = one.folder.as_str();
+        let mut sets: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
         for (i, e) in entries.iter().enumerate() {
             let name = e.name.trim_end_matches('/');
-            if !(name == f || name.starts_with(&format!("{}/", f))) || !seen.insert(e.name.clone()) {
-                continue;
+            // a chives.dat holds the save as it was before
+            if (name == f || name.starts_with(&format!("{}/", f))) && !e.data.starts_with(b"SLAYER1\0") {
+                sets.entry(&e.name).or_default().push(i);
             }
+        }
+        let mut picked: Vec<usize> = sets.values().map(|v| v[one.set.min(v.len() - 1)]).collect();
+        picked.sort();
+        let mut v = Vec::new();
+        for i in picked {
+            let e = &entries[i];
+            let name = e.name.trim_end_matches('/');
             let data: &[u8] = new.get(&i).map(|v| v.as_slice()).unwrap_or(&e.data);
             let method = if e.is_dir { zip::CompressionMethod::Stored } else { e.method };
             let mut n = inner(name);
@@ -646,15 +770,15 @@ pub fn run(ps5_template: &Path, source: Option<&Path>, target: &Path, opts: Opti
     };
     let shown: Vec<(String, String, String, String)> = import
         .iter()
-        .map(|(s, f, t)| (s.clone(), f.rsplit('/').next().unwrap_or(f).to_string(), t.clone(), zip_name(s, t)))
+        .map(|i| (i.slot.clone(), i.folder.rsplit('/').next().unwrap_or(&i.folder).to_string(), i.title.clone(), zip_name(&i.slot, &i.title)))
         .collect();
-    let text = how_to(opts, &top, &shown);
+    let text = how_to(opts, top, &shown);
     let result = match opts.pack {
         Pack::AllInOne => {
             let mut list: Vec<(String, bool, zip::CompressionMethod, zip::DateTime, &[u8])> = Vec::new();
             list.push((format!("{}/", top), true, zip::CompressionMethod::Stored, now, &[]));
-            for (_, f, _) in &import {
-                for (n, d, m, w, data) in folder_files(f) {
+            for one in import {
+                for (n, d, m, w, data) in folder_files(one) {
                     list.push((format!("{}/{}", top, n), d, m, w, data));
                 }
             }
@@ -666,8 +790,8 @@ pub fn run(ps5_template: &Path, source: Option<&Path>, target: &Path, opts: Opti
             // a folder named like the zip would be, with one zip per save in it
             let dir = free_dir(&out.with_extension(""));
             std::fs::create_dir_all(&dir)?;
-            for ((_, f, _), (_, _, _, zname)) in import.iter().zip(&shown) {
-                files::write_zip(&dir.join(zname), &folder_files(f))?;
+            for (one, (_, _, _, zname)) in import.iter().zip(&shown) {
+                files::write_zip(&dir.join(zname), &folder_files(one))?;
             }
             std::fs::write(dir.join(opts.how_to_name()), text.as_bytes())?;
             dir
@@ -686,6 +810,75 @@ pub fn run(ps5_template: &Path, source: Option<&Path>, target: &Path, opts: Opti
     }
     log("");
     Ok(Outcome { zip: result, converted: done, skipped })
+}
+
+/// PS5 to PS5: every story save of one edition, made ready for `edition`. The saves themselves stay as they are;
+/// only the game ID in param.sfo changes (and in chives.json, if there is one). Nothing from the new game is needed.
+pub fn change_edition(ps5: &Path, edition: Edition, target: &Path, opts: Options, log: Log) -> Result<Outcome> {
+    let opts = Options { edition: Some(edition), ..opts };
+    log("EXPERIMENTAL: nobody has loaded one of these saves on a real PS5 yet. Keep your original zip.\n");
+    log(&format!("Reading your decrypted PS5 save: {}", ps5.to_string_lossy()));
+    let entries = read_with_edits(ps5)?;
+    let where_ = ps5_slot_files(&entries);
+    if where_.is_empty() {
+        return Err(no_ps5_saves(&entries));
+    }
+    log(&format!("  found {} story save(s)\n", where_.len()));
+    let set_of = |i: usize| entries[..i].iter().filter(|e| e.name == entries[i].name).count();
+    // a file of the same folder, from the same set
+    let beside = |i: usize, file: &str| -> Option<usize> {
+        let name = format!("{}/{}", parent(&entries[i].name), file);
+        let all: Vec<usize> = (0..entries.len()).filter(|&k| entries[k].name == name).collect();
+        all.get(set_of(i)).or(all.last()).copied()
+    };
+    let is_bu = |i: usize| parent(&entries[i].name).rsplit('/').next().unwrap_or("").starts_with("sdimg_sce_bu_");
+    let time = |i: usize| asav::parse_header(&entries[i].data).map(|h| h.timestamp).unwrap_or(0);
+
+    let mut new: BTreeMap<usize, Vec<u8>> = BTreeMap::new();
+    let (mut import, mut skipped, mut same) = (Vec::new(), Vec::new(), 0);
+    log(&format!("Changing the game ID to {} ({}):", edition.id(), edition.place()));
+    for (slot, mut idxs) in where_ {
+        idxs.sort_by_key(|&i| (is_bu(i), std::cmp::Reverse(time(i)))); // main copy first, then newest
+        let mut why = "no undamaged copy of this save was found";
+        let mut found = false;
+        for i in idxs {
+            let Some(r) = asav::decrypt_save(&params::SAVE, &entries[i].data).ok().filter(|r| r.ok && r.header.flags == 0x180) else {
+                log(&format!("  {}  {} is damaged, trying the next copy...", slot, entries[i].name));
+                continue;
+            };
+            let Some((j, (sfo, old))) = beside(i, "sce_sys/param.sfo").and_then(|j| set_title(&entries[j].data, edition.id()).map(|x| (j, x))) else {
+                why = "its sce_sys/param.sfo is missing or unusual. Export All Decrypted puts it in the zip";
+                continue;
+            };
+            same += (old == edition.id()) as usize;
+            new.insert(j, sfo);
+            if let Some(k) = beside(i, "chives.json") {
+                if let Some(json) = std::str::from_utf8(&entries[k].data).ok().filter(|t| t.contains("\"title_id\"")) {
+                    let json = Edition::ALL.iter().fold(json.to_string(), |t, e| t.replace(&format!("\"{}\"", e.id()), &format!("\"{}\"", edition.id())));
+                    new.insert(k, json.replace(&format!("\"{}\"", old), &format!("\"{}\"", edition.id())).into_bytes());
+                }
+            }
+            log(&format!("  {}  {}  {}  OK  ({} -> {})", slot, files::local_time(r.header.timestamp), pad(&r.header.title, 32), old, edition.id()));
+            import.push(Import { slot: slot.clone(), folder: parent(&entries[i].name).to_string(), title: r.header.title, set: set_of(i) });
+            found = true;
+            break;
+        }
+        if !found {
+            log(&format!("  {}  SKIPPED: {}", slot, why));
+            skipped.push(slot);
+        }
+    }
+    if import.is_empty() {
+        return Err(Error::user("None of the PS5 saves could be used, so no zip was made."));
+    }
+    if same == import.len() {
+        return Err(Error::user(format!(
+            "These saves are already for {} ({}).\nPick the edition you want to move them to.",
+            edition.id(),
+            edition.place()
+        )));
+    }
+    pack(&entries, &new, &import, edition.id(), target, opts, skipped, log)
 }
 
 #[cfg(test)]
@@ -738,7 +931,7 @@ mod tests {
         assert_eq!(slots["SARC0000"], [0]);
         assert_eq!(slots[AUTOSAVE], [1]);
         assert_eq!(slots["SARC0001"], [2]);
-        assert_eq!(flat_template_title(&entries, "sdimg_SAVEDATASARC0000").as_deref(), Some("PPSA12345"));
+        assert_eq!(folder_title(&entries, "sdimg_SAVEDATASARC0000").as_deref(), Some("PPSA12345"));
     }
 
     #[test]
@@ -752,6 +945,113 @@ mod tests {
                 entry("slot/chives.dat", sidecar),
             ]);
             assert!(ps5_slot_files(&entries).is_empty());
+        }
+    }
+
+    fn sfo(title: &str) -> Vec<u8> {
+        let mut params = vec![0u8; 0x60];
+        params[0x30..0x39].copy_from_slice(title.as_bytes());
+        params[0x40..0x49].copy_from_slice(title.as_bytes());
+        let mut id = title.as_bytes().to_vec();
+        id.resize(12, 0);
+        let keys = b"PARAMS\0TITLE_ID\0\0\0\0";
+        let mut v = b"\0PSF\x01\x01\0\0".to_vec();
+        for n in [52u32, 52 + keys.len() as u32, 2] {
+            v.extend(n.to_le_bytes());
+        }
+        for (key, fmt, len, max, at) in [(0u16, 4u16, 0x60u32, 0x60u32, 0u32), (7, 0x0204, 10, 12, 0x60)] {
+            v.extend(key.to_le_bytes());
+            v.extend(fmt.to_le_bytes());
+            for n in [len, max, at] {
+                v.extend(n.to_le_bytes());
+            }
+        }
+        v.extend(keys);
+        v.extend(params);
+        v.extend(id);
+        v
+    }
+
+    /// A whole save with `value` as its game data, and that data.
+    fn real(slot: &str, value: u32) -> (Vec<u8>, Vec<u8>) {
+        let blocks = [format!("{{\"A\":{{\"$0x00000001\":{value}}}}}"), "{\"B\":{\"$0x00000002\":2}}".to_string()];
+        let body = format!("{{\"CodeSaveBlocks\":[{}],\"ScriptSaveBlocks\":[{}]}}", blocks[0], blocks[1]);
+        let mut jsav = b"JSAV".to_vec();
+        for n in [3u32, 1, 1] {
+            jsav.extend(n.to_le_bytes());
+        }
+        for (k, b) in blocks.iter().enumerate() {
+            for n in [k as u32 + 1, 1, 0, 56 + body.find(b.as_str()).unwrap() as u32, b.len() as u32] {
+                jsav.extend(n.to_le_bytes());
+            }
+        }
+        jsav.extend(body.as_bytes());
+        let mut header = asav(slot, HDR);
+        asav::put_u32(&mut header, 0x10, 0x180);
+        asav::put_u32(&mut header, 0x168, HDR as u32);
+        (asav::rebuild(&params::SAVE, &header, &jsav).unwrap(), jsav)
+    }
+
+    fn zip_of(name: &str, files: &[(&str, Vec<u8>)]) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("gta6save-edition-{}-{}", std::process::id(), name));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let list: Vec<_> = files.iter().map(|(n, d)| (n.to_string(), false, zip::CompressionMethod::Deflated, files::zip_now(), d.as_slice())).collect();
+        let p = dir.join("PPSA38500_saves_dec.zip");
+        files::write_zip(&p, &list).unwrap();
+        p
+    }
+
+    #[test]
+    fn another_edition_changes_only_the_id() {
+        let save = real("SARC0000", 7).0;
+        let src = zip_of("id", &[
+            ("PPSA38500/sdimg_SAVEDATASARC0000/SARC0000", save.clone()),
+            ("PPSA38500/sdimg_SAVEDATASARC0000/sce_sys/param.sfo", sfo("PPSA38500")),
+            ("PPSA38500/sdimg_SAVEDATASARC0000/sce_sys/keystone", b"key".to_vec()),
+            ("PPSA38500/sdimg_SAVEDATASARC0000/chives.json", br#"{"title_id":"PPSA38500"}"#.to_vec()),
+            ("PPSA38500/sdimg_sce_bu_SAVEDATASARC0000/SARC0000", save.clone()),
+            ("PPSA38500/sdimg_SAVEDATAPlayer/Player", b"profile".to_vec()),
+        ]);
+        let mut log = |_: &str| {};
+        let o = change_edition(&src, Edition::Us, src.parent().unwrap(), Options::default(), &mut log).unwrap();
+        assert_eq!(o.zip.file_name().unwrap(), "PS5 save for PPSA01547 (Garlic import).zip");
+        assert_eq!((o.converted, top_folder(&o.zip).as_str()), (1, "PPSA01547"));
+        let got: BTreeMap<String, Vec<u8>> = files::read_zip(&std::fs::read(&o.zip).unwrap()).unwrap().into_iter().filter(|e| !e.is_dir).map(|e| (e.name, e.data)).collect();
+        let f = "PPSA01547/sdimg_SAVEDATASARC0000";
+        assert_eq!(got[&format!("{f}/SARC0000")], save);
+        assert_eq!(got[&format!("{f}/sce_sys/param.sfo")], sfo("PPSA01547"));
+        assert_eq!(got[&format!("{f}/sce_sys/keystone")], b"key");
+        assert_eq!(got[&format!("{f}/chives.json")], br#"{"title_id":"PPSA01547"}"#);
+        assert_eq!(got.len(), 5); // and the how-to
+        assert!(change_edition(&src, Edition::Australia, src.parent().unwrap(), Options::default(), &mut log).is_err());
+        let _ = std::fs::remove_dir_all(src.parent().unwrap());
+    }
+
+    #[test]
+    fn an_edited_copy_beside_chives_dat_is_used() {
+        let ((old, jsav), (_, edited)) = (real("SARC0000", 7), real("SARC0000", 9));
+        let files = |copy: Vec<u8>| {
+            vec![
+                ("sdimg_SAVEDATASARC0000/SARC0000", copy),
+                ("sdimg_SAVEDATASARC0000/chives.dat", wrapped("SARC0000", &old)),
+                ("sdimg_SAVEDATASARC0000/sce_sys/param.sfo", sfo("PPSA38500")),
+            ]
+        };
+        let data = |p: &Path| crate::ps5_to_victory::read_ps5_saves(p).map(|x| asav::decrypt_save(&params::SAVE, &x.0["SARC0000"][0].1).unwrap().jsav);
+        let same = zip_of("same", &files(jsav.clone()));
+        assert_eq!(data(&same).unwrap(), jsav);
+        let p = zip_of("edited", &files(edited.clone()));
+        assert_eq!(data(&p).unwrap(), edited);
+        let o = change_edition(&p, Edition::Japan, p.parent().unwrap(), Options::default(), &mut |_: &str| {}).unwrap();
+        assert_eq!(data(&o.zip).unwrap(), edited);
+        assert_eq!(top_folder(&o.zip), "PPSA29660");
+        let mut broken = edited.clone();
+        broken.truncate(edited.len() - 3);
+        let b = zip_of("broken", &files(broken));
+        assert!(data(&b).unwrap_err().to_string().contains("SARC0000 was changed"));
+        for p in [same, p, b] {
+            let _ = std::fs::remove_dir_all(p.parent().unwrap());
         }
     }
 }

@@ -8,6 +8,8 @@ Move your **GTA VI story saves** anywhere, with **one app**. Website with step-b
   Darner, ReVIctory, ReVictory-RDNA3, kestrel-next, victory-rx580, Leila, ReVive, vodka-rdna, DarlingLucia,
   Gimmzy, Kelvaroq, yotikz, clancy-larp, PengVIn, larp-more-better or Palmline.
 - **PC ➜ PS5:** take your PC progress back to your PS5.
+- **PS5 ➜ PS5 (experimental):** move your saves to another edition of the game, for example from Australia (PPSA38500) to
+  US / Europe (PPSA01547). We don't know yet if it works in the game. See [PS5 ➜ PS5](#ps5--ps5-another-edition-of-the-game-experimental).
 - **PC ➜ PC:** move your saves from one emulator to another (for example VODKA ➜ LarpCity, or Mandy ➜ Victory).
 - **Xbox ⇄ anything (BETA: Xbox ➜ PC and PC ➜ Xbox both work in the game):** Xbox Series X|S ⇄ PS5, and Xbox ⇄ every
   emulator, through the Xbox cloud. See [Xbox Series X|S (BETA)](#xbox-series-xs-beta).
@@ -130,6 +132,7 @@ share their saves, and the app tells you so. (DelusionFix and bandaid aren't in 
 |---|---|
 | **PS5 ➜ PC** | your decrypted PS5 save, then where the saves go (found by itself for most emulators) |
 | **PC ➜ PS5** | your PC saves (found by themselves), your decrypted PS5 save, and where to save the new PS5 zip |
+| **PS5 ➜ PS5** (experimental, v3.8.0-beta) | which game you have now, your decrypted PS5 save, and where to save the new PS5 zip |
 | **PC ➜ PC** | your PC saves (found by themselves), then where they go (found by itself for most emulators) |
 | **Xbox ➜ PC or PS5** (BETA) | the folder for the backup of your Xbox cloud saves (filled in), then as above |
 | **PC or PS5 ➜ Xbox** (BETA) | your PC saves or decrypted PS5 save, then the folder for the backup of your Xbox cloud saves (filled in) |
@@ -453,6 +456,28 @@ for **your PS5 account ID**, so you don't need a jailbroken PS5.
 
 **4. Put them on your PS5** the way garlicsaves.com shows, start the game and load your save.
 
+## PS5 ➜ PS5: another edition of the game (experimental)
+
+> [!WARNING]
+> **We don't know yet if this works in the game.** Nobody has loaded one of these saves on a real PS5. Keep your original zip,
+> and please [tell me](https://github.com/Noamb15/gta6-save-to-anything/issues/new/choose) if it worked or not.
+
+GTA VI has a different ID in each part of the world, and each edition only sees saves with its own ID:
+
+| Edition | ID |
+|---|---|
+| US / Europe | `PPSA01547` |
+| Australia / New Zealand | `PPSA38500` |
+| Japan | `PPSA29660` |
+
+1. Get the **[v3.8.0 beta](https://github.com/Noamb15/gta6-save-to-anything/releases/tag/v3.8.0-beta)** of the app, or use the [website](https://noamb15.github.io/gta6-save-to-anything/#ps5-ps5).
+2. Pick **PS5** under **From** and **To**, and choose the game you have now.
+3. Choose the decrypted zip with the saves of the game you had, and press **Convert**. The new game doesn't need a save first.
+4. Import the result like in [PC ➜ PS5](#pc--ps5-take-your-save-back).
+
+Only the ID is changed. Your story progress stays the same, byte for byte, and your PS5 profile and settings aren't moved.
+The changed ID file was compared with the one in a real PPSA01547 save: it's identical.
+
 ## Command line (optional)
 
 `gta6save.exe` (on the [Releases](https://github.com/Noamb15/gta6-save-to-anything/releases) page) does the same in a console window.
@@ -468,6 +493,7 @@ gta6save <from> <to> ...
 
 gta6save ps5 <emulator> <decrypted PS5 save> [where to save]
 gta6save <emulator> ps5 <decrypted PS5 save zip> [its saves, or -] [where to save] [--normal-ps5] [--per-save | --all-in-one]
+gta6save ps5 ps5 <decrypted PS5 save> [where to save] --edition=PPSA01547      (experimental, v3.8.0-beta)
 gta6save <emulator> <emulator> [its saves, or -] [where to save]
 gta6save xbox <emulator> [backup folder, or -] [where to save]
 gta6save xbox ps5 <decrypted PS5 save zip> [backup folder, or -] [where to save]
