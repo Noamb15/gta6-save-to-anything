@@ -176,8 +176,15 @@ pub fn inspect(path: &Path, decrypt: bool) -> Result<Inspection> {
     // every story save, grouped by slot: (rank, info)
     type Rank = (bool, bool, u64, u64);
     let mut slots: BTreeMap<String, Vec<(Rank, SaveInfo)>> = BTreeMap::new();
-    for (name, data) in &all {
-        let data = ps5_to_victory::unwrap_slayer(data).unwrap_or_else(|| data.clone());
+    let mut inside: BTreeMap<usize, Vec<u8>> = BTreeMap::new();
+    for w in ps5_to_victory::wrapped_saves(&all.iter().map(|(n, d)| (n.as_str(), d.as_slice())).collect::<Vec<_>>()) {
+        match w.save {
+            Ok(save) => drop(inside.insert(w.sidecar, save)),
+            Err(e) => notes.push(e.to_string()),
+        }
+    }
+    for (i, (name, data)) in all.iter().enumerate() {
+        let data = inside.remove(&i).unwrap_or_else(|| data.clone());
         if !data.starts_with(b"ASAV") || data.len() < HDR {
             continue;
         }

@@ -7,13 +7,13 @@
 //!
 //! Commands:
 //!   inspect <saves>                                   what's in the saves (for the page's list)
-//!   convert <from> <to> <saves> [--ps5 <PS5 save>] [--keep <saves>] [--normal-ps5]
+//!   convert <from> <to> <saves> [--ps5 <PS5 save>] [--keep <saves>] [--normal-ps5] [--edition <ID>]
 //! The messages go to stdout and the result to /out/result.json.
 
 use crate::files;
 use crate::ps5_to_victory::{self, build_slot_files};
 use crate::victory::{self, Emu};
-use crate::victory_to_ps5::{self, Console, Options};
+use crate::victory_to_ps5::{self, Console, Edition, Options};
 use crate::{emu_to_emu, inspect, Error, Log, Result};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -25,6 +25,8 @@ pub struct Made {
     pub file: String,
     pub converted: usize,
     pub skipped: Vec<String>,
+    /// going to the PS5: the folder in the zip that holds the saves
+    pub top: Option<String>,
 }
 
 pub fn main(args: &[String]) {
@@ -68,9 +70,10 @@ fn run(args: &[String], out: &Path, log: Log) -> Result<Value> {
         }
         Some("convert") => {
             let (from, to) = (args.get(1).map(String::as_str).unwrap_or(""), args.get(2).map(String::as_str).unwrap_or(""));
-            let opts = Options::for_console(if args.iter().any(|a| a == "--normal-ps5") { Console::Normal } else { Console::Jailbroken });
+            let mut opts = Options::for_console(if args.iter().any(|a| a == "--normal-ps5") { Console::Normal } else { Console::Jailbroken });
+            opts.edition = flag("--edition").and_then(|e| Edition::from_id(&e.to_string_lossy()));
             let m = convert(from, to, &path(3)?, flag("--ps5").as_deref(), flag("--keep").as_deref(), opts, out, log)?;
-            Ok(json!({ "file": m.file, "converted": m.converted, "skipped": m.skipped }))
+            Ok(json!({ "file": m.file, "converted": m.converted, "skipped": m.skipped, "top": m.top }))
         }
         _ => Err(Error::other("unknown command")),
     }
@@ -82,12 +85,18 @@ fn run(args: &[String], out: &Path, log: Log) -> Result<Value> {
 pub fn convert(from: &str, to: &str, saves: &Path, ps5: Option<&Path>, keep: Option<&Path>, opts: Options, out: &Path, log: Log) -> Result<Made> {
     let emu = |k: &str| Emu::from_key(k).ok_or_else(|| Error::user(format!("This page can't convert \"{}\". Use the app.", k)));
     if to == "ps5" {
-        emu(from)?;
-        let ps5 = ps5.ok_or_else(|| Error::user("Choose your decrypted PS5 save zip (from YOUR PS5)."))?;
-        let o = victory_to_ps5::run(ps5, Some(saves), out, opts, log)?;
+        let o = if from == "ps5" {
+            let edition = opts.edition.ok_or_else(|| Error::user("Choose which game is on your PS5 now."))?;
+            victory_to_ps5::change_edition(saves, edition, out, opts, log)?
+        } else {
+            emu(from)?;
+            let ps5 = ps5.ok_or_else(|| Error::user("Choose your decrypted PS5 save zip (from YOUR PS5)."))?;
+            victory_to_ps5::run(ps5, Some(saves), out, opts, log)?
+        };
+        let top = (!o.zip.is_dir()).then(|| victory_to_ps5::top_folder(&o.zip));
         // one zip per save: the page gives them as one download, to be unzipped first
         let zip = if o.zip.is_dir() { zip_folder(&o.zip)? } else { o.zip };
-        return Ok(Made { file: name_of(&zip), converted: o.converted, skipped: o.skipped });
+        return Ok(Made { file: name_of(&zip), converted: o.converted, skipped: o.skipped, top });
     }
     let to = emu(to)?;
     if to == Emu::Other {
@@ -117,7 +126,7 @@ pub fn convert(from: &str, to: &str, saves: &Path, ps5: Option<&Path>, keep: Opt
         zip
     };
     log(&format!("{} save(s) converted.", slots.len()));
-    Ok(Made { file: name_of(&zip), converted: slots.len(), skipped })
+    Ok(Made { file: name_of(&zip), converted: slots.len(), skipped, top: None })
 }
 
 fn name_of(p: &Path) -> String {

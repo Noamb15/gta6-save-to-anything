@@ -29,7 +29,7 @@ use gta6save::cli::{self, Side};
 use gta6save::victory::Emu;
 use gta6save::xbox::{self, SignIn};
 use gta6save::xbox_code;
-use gta6save::victory_to_ps5::{self, Console, Options, Pack};
+use gta6save::victory_to_ps5::{self, Console, Edition, Options, Pack};
 use std::path::{Path, PathBuf};
 use ui::{Converter, Dialogs, Done, Job, Look, Settings};
 
@@ -37,6 +37,7 @@ const XBOX_READ_WARNING: &str = "Xbox to PC works in game, for Xbox Series X and
 const XBOX_SEND_WARNING: &str = "Sending PC saves to a real Xbox worked for two testers so far. It uses Xbox Live in a way Microsoft doesn't officially support. Sending REPLACES saves on your Xbox, and if something goes wrong your Xbox may not load them. All your Xbox cloud saves are backed up first: keep that zip. Use it at your own risk.";
 const XBOX_CODE_WARNING: &str = "Much more experimental than the Xbox app's sign-in. Microsoft will show \"Minecraft for Android\". This isn't official and your account could be at risk, but we found no reports of anyone getting banned for it so far. It only downloads: it never changes anything on your Xbox.";
 const XBOX_CODE_SEND_WARNING: &str = "Sending REPLACES saves on your Xbox, so it is riskier than downloading, and the code sign-in is much more experimental than the Xbox app. Microsoft will show \"Minecraft for Android\". This isn't official and your account could be at risk, but we found no reports of anyone getting banned for it so far. All your Xbox cloud saves are backed up first: keep that zip.";
+const EDITION_WARNING: &str = "We don't know yet if it works in the game: nobody has loaded one of these saves on a real PS5. The files were checked against a real save from the US / Europe edition. Keep your original zip, and please tell us on GitHub if it worked.";
 const APP_NAME: &str = "GTA VI Save to Anything";
 const NOT_A_SAVE: &str = "That doesn't look like a GTA VI save from a PC emulator, or a decrypted PS5 save.";
 
@@ -64,6 +65,8 @@ struct App {
     dest: String,
     xbox: String,
     opts: Options,
+    /// PS5 to PS5: the edition the saves go to
+    edition: Edition,
     how: SignIn,
     settings: Settings,
 }
@@ -71,6 +74,7 @@ struct App {
 /// The choice cards, in the order they are shown.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Card {
+    Edition,
     Console,
     Files,
     SignIn,
@@ -108,6 +112,9 @@ fn opts_from(settings: &Settings) -> Options {
 impl App {
     fn cards(&self) -> Vec<Card> {
         let mut v = Vec::new();
+        if self.new_edition() {
+            v.push(Card::Edition);
+        }
         if self.to == Side::Ps5 {
             v.extend([Card::Console, Card::Files]);
         }
@@ -117,6 +124,20 @@ impl App {
         }
         v
     }
+    /// PS5 to PS5: the same saves for another edition of the game.
+    fn new_edition(&self) -> bool {
+        self.from == Side::Ps5 && self.to == Side::Ps5
+    }
+    /// The PS5 options of this route.
+    fn options(&self) -> Options {
+        Options { edition: self.new_edition().then_some(self.edition), ..self.opts }
+    }
+    /// After a choice changed: a "Save as" name that is still the old default name follows it.
+    fn rename_out(&mut self, old_name: &str) {
+        if Path::new(&self.out).file_name().is_some_and(|n| n.to_string_lossy() == old_name) {
+            self.out = Path::new(&self.out).with_file_name(self.options().out_name()).to_string_lossy().to_string();
+        }
+    }
     /// True when this run signs in to the Xbox with a code.
     fn with_code(&self) -> bool {
         (self.from == Side::Xbox) != (self.to == Side::Xbox) && self.how == SignIn::Code
@@ -124,7 +145,8 @@ impl App {
 
     fn steps(&self) -> Vec<Step> {
         match (self.from, self.to) {
-            (Side::Ps5, Side::Ps5) | (Side::Xbox, Side::Xbox) => vec![],
+            (Side::Xbox, Side::Xbox) => vec![],
+            (Side::Ps5, Side::Ps5) => vec![Step::Ps5, Step::SaveAs],
             (Side::Ps5, Side::Pc(_)) => vec![Step::Ps5, Step::PcDest],
             (Side::Pc(_), Side::Ps5) => vec![Step::PcSaves, Step::Ps5, Step::SaveAs],
             (Side::Pc(_), Side::Pc(_)) => vec![Step::PcSaves, Step::PcDest],
@@ -291,7 +313,7 @@ impl App {
                 _ => ui::downloads(),
             }
         };
-        let Some(p) = d.save_zip(&format!("{}save the new PS5 save as...", self.step_of(Step::SaveAs)), &start, self.opts.out_name()) else {
+        let Some(p) = d.save_zip(&format!("{}save the new PS5 save as...", self.step_of(Step::SaveAs)), &start, &self.options().out_name()) else {
             return false;
         };
         self.settings.set("dest_dir", &ui::dir_of(&p));
@@ -357,6 +379,10 @@ impl App {
                 "Send to your Xbox".into(),
                 "Uses the Xbox app's account on this PC. Quit GTA VI on the Xbox first. The saves replace the same slots there, so your Xbox needs a save in each slot you bring over. Your Xbox cloud saves are backed up to this folder first.".into(),
             ),
+            (Step::Ps5, Side::Ps5, Side::Ps5) => (
+                "Your decrypted PS5 save".into(),
+                "The zip with the saves of the game you had, from Garlic Save Manager: BROWSE › ⋮ next to GTA VI › Export All Decrypted. No need to unzip it, and the new game doesn't need a save. You can also drop it on this window.".into(),
+            ),
             (Step::Ps5, Side::Ps5, _) => (
                 "Your decrypted PS5 save".into(),
                 "PPSA38500_saves_dec.zip, from Garlic Save Manager: BROWSE › ⋮ next to GTA VI › Export All Decrypted. No need to unzip it. You can also drop it on this window.".into(),
@@ -415,6 +441,11 @@ impl Converter for App {
             .cards()
             .into_iter()
             .map(|c| match c {
+                Card::Edition => (
+                    "Which game do you have now?",
+                    "Pick the new game, the one the saves go to. Its ID is in Garlic Save Manager, next to GTA VI. The app reads the old ID from your zip.",
+                    vec!["US / Europe (PPSA01547)", "Australia / NZ (PPSA38500)", "Japan (PPSA29660)"],
+                ),
                 Card::Console => (
                     "Your PS5",
                     "Decides the steps you get for putting the saves on your PS5.",
@@ -443,19 +474,26 @@ impl Converter for App {
                 Some(("Xbox support is experimental (BETA), but it works", XBOX_SEND_WARNING, true))
             } else if self.with_code() {
                 Some(("Signing in with a code is riskier", XBOX_CODE_WARNING, true))
+            } else if self.new_edition() {
+                Some(("PS5 to PS5 is experimental", EDITION_WARNING, true))
             } else if self.from == Side::Xbox {
                 Some(("Xbox support is BETA: experimental", XBOX_READ_WARNING, true))
             } else {
                 None
             },
             go_text: match self.to {
+                Side::Ps5 if self.new_edition() => "Convert",
                 Side::Ps5 => "Convert to PS5",
                 Side::Xbox => "Send to Xbox",
                 Side::Pc(_) => "Convert",
             },
             route: Some((
                 "Move saves",
-                "The PC emulators run the Xbox Series build, so an Xbox and all of them keep the same save files.",
+                if self.new_edition() {
+                    "PS5 to PS5 moves your saves to another edition of the game. Example: you played PPSA38500 (Australia / NZ) and now have PPSA01547 (US / Europe). The app takes your PPSA38500 saves and makes them PPSA01547 saves, so the new game can see them. Your story progress stays the same."
+                } else {
+                    "The PC emulators run the Xbox Series build, so an Xbox and all of them keep the same save files."
+                },
                 vec![
                     "PS5",
                     "Xbox Series X|S (cloud saves, BETA)",
@@ -546,16 +584,13 @@ impl Converter for App {
         }
     }
     fn ready(&self) -> Option<String> {
-        if self.from == Side::Ps5 && self.to == Side::Ps5 {
-            return Some("Both sides are the PS5. Pick a PC emulator under From or To.".into());
-        }
         if self.from == Side::Xbox && self.to == Side::Xbox {
             return Some("Both sides are the Xbox. Pick the PS5 or a PC emulator under From or To.".into());
         }
         if (self.from == Side::Xbox || self.to == Side::Xbox) && !self.with_code() && !xbox::app_installed() {
             return Some("Install the Xbox app from the Microsoft Store and sign in with the account you play GTA VI on.".into());
         }
-        if self.from == self.to && self.from != Side::Pc(Emu::Other) {
+        if self.from == self.to && self.from != Side::Pc(Emu::Other) && !self.new_edition() {
             return Some("From and To are the same. Pick where the saves should go under To.".into());
         }
         for (i, s) in self.steps().into_iter().enumerate() {
@@ -622,7 +657,7 @@ impl Converter for App {
     }
 
     fn job(&self) -> Job {
-        let (from, to, opts, how) = (self.from, self.to, self.opts, self.how);
+        let (from, to, opts, how) = (self.from, self.to, self.options(), self.how);
         let ps5 = (!self.ps5.is_empty()).then(|| PathBuf::from(&self.ps5));
         let source = if from == Side::Xbox {
             (!self.xbox.is_empty()).then(|| PathBuf::from(&self.xbox))
@@ -677,12 +712,15 @@ impl Converter for App {
     fn set_route(&mut self, from: usize, to: usize) {
         let all = sides();
         let (new_from, new_to) = (all.get(from).copied().unwrap_or(Side::Ps5), all.get(to).copied().unwrap_or(Side::Pc(Emu::Victory)));
+        let old_name = self.options().out_name();
         self.from = new_from;
         self.to = new_to;
+        self.rename_out(&old_name);
         self.refill(); // the chosen PS5 zip stays: it is the same file either way (the saves, or the template)
     }
     fn option(&self, i: usize) -> usize {
         match self.cards().get(i) {
+            Some(Card::Edition) => Edition::ALL.iter().position(|e| *e == self.edition).unwrap_or(0),
             Some(Card::Console) => (self.opts.console == Console::Normal) as usize,
             Some(Card::Files) => (self.opts.pack == Pack::PerSave) as usize,
             Some(Card::SignIn) => (self.how == SignIn::Code) as usize,
@@ -694,15 +732,17 @@ impl Converter for App {
         if card == Card::SignIn {
             // not remembered: the app always opens with the recommended way
             self.how = if choice == 1 { SignIn::Code } else { SignIn::App };
+        } else if card == Card::Edition {
+            let old_name = self.options().out_name();
+            self.edition = Edition::ALL.get(choice).copied().unwrap_or(Edition::Us);
+            self.settings.set("edition", self.edition.id());
+            self.rename_out(&old_name);
         } else if card == Card::Console {
-            let old_name = self.opts.out_name();
+            let old_name = self.options().out_name();
             self.opts = Options::for_console(if choice == 1 { Console::Normal } else { Console::Jailbroken });
             self.settings.set("console", if choice == 1 { "normal" } else { "jailbroken" });
             self.settings.set("pack", "");
-            // a "Save as" name that is still the other PS5's default name follows the choice
-            if Path::new(&self.out).file_name().map(|n| n.to_string_lossy() == old_name).unwrap_or(false) {
-                self.out = Path::new(&self.out).with_file_name(self.opts.out_name()).to_string_lossy().to_string();
-            }
+            self.rename_out(&old_name);
         } else {
             self.opts.pack = if choice == 1 { Pack::PerSave } else { Pack::AllInOne };
             self.settings.set("pack", if choice == 1 { "per_save" } else { "all_in_one" });
@@ -712,7 +752,7 @@ impl Converter for App {
         let n = done.1;
         let mut next = match self.to {
             Side::Ps5 => {
-                let (main, more) = victory_to_ps5::next_steps(self.opts, n);
+                let (main, more) = victory_to_ps5::next_steps(self.options(), n, &done.0);
                 vec![(main, true, None), (more, false, None)]
             }
             Side::Xbox => vec![
@@ -759,11 +799,11 @@ fn main() {
     let settings = Settings::load("settings-anything.json");
     let from = Side::parse(&settings.get("from")).unwrap_or(Side::Ps5);
     let mut to = Side::parse(&settings.get("to")).unwrap_or(Side::Pc(Emu::Victory));
-    if from == to {
-        to = if from == Side::Ps5 { Side::Pc(Emu::Victory) } else { Side::Ps5 };
+    if from == to && from != Side::Ps5 {
+        to = Side::Ps5;
     }
     let opts = opts_from(&settings);
-    let mut app = App { from, to, ps5: String::new(), source: String::new(), out: String::new(), dest: String::new(), xbox: String::new(), opts, how: if ui::linux_look() { SignIn::Code } else { SignIn::usual() }, settings };
+    let mut app = App { from, to, ps5: String::new(), source: String::new(), out: String::new(), dest: String::new(), xbox: String::new(), opts, edition: Edition::from_id(&settings.get("edition")).unwrap_or(Edition::Us), how: if ui::linux_look() { SignIn::Code } else { SignIn::usual() }, settings };
     app.refill();
     if let Some(p) = args.first().filter(|p| Path::new(p).exists()) {
         // a save was dropped onto the .exe: a PS5 save starts PS5 -> (the last emulator)

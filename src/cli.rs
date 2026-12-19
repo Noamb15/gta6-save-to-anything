@@ -2,7 +2,7 @@
 //! started with arguments (then it runs without a window and writes its log next to the result).
 
 use crate::victory::Emu;
-use crate::victory_to_ps5::{Console, Options, Pack};
+use crate::victory_to_ps5::{Console, Edition, Options, Pack};
 use crate::xbox::SignIn;
 use crate::{emu_to_emu, ps5_to_victory, victory_to_ps5, xbox, Error, Log, Result};
 use std::path::{Path, PathBuf};
@@ -55,6 +55,11 @@ pub const USAGE: &str = "GTA VI save converter: PS5 <-> Xbox <-> any PC emulator
   emulator -> PS5:       gta6save <emulator> ps5 <decrypted PS5 save zip> [its saves, or -] [where to save]
                            [--normal-ps5] [--per-save | --all-in-one]
   emulator -> emulator:  gta6save <emulator> <emulator> [its saves, or -] [where to save]
+  PS5 -> PS5:            gta6save ps5 ps5 <decrypted PS5 save> [where to save] --edition=PPSA01547
+                           EXPERIMENTAL: for another edition of the game. Not tried on a real PS5 yet.
+                           It needs no save from the new one.
+                           PPSA01547 = US / Europe, PPSA38500 = Australia / NZ, PPSA29660 = Japan
+                           [--normal-ps5] [--per-save | --all-in-one]
   Xbox -> emulator:      gta6save xbox <emulator> [Xbox backup folder, or -] [where to save]
   Xbox -> PS5:           gta6save xbox ps5 <decrypted PS5 save zip> [Xbox backup folder, or -] [where to save]
   emulator -> Xbox:      gta6save <emulator> xbox [its saves, or -] [Xbox backup folder]
@@ -125,7 +130,13 @@ pub fn ps5_options(flags: &[String]) -> Options {
 pub fn convert(from: Side, to: Side, ps5: Option<&Path>, source: Option<&Path>, target: &Path, opts: Options, how: SignIn, log: Log) -> Result<(PathBuf, usize, Vec<String>, String)> {
     let backups = |p: Option<&Path>| p.map(Path::to_path_buf).unwrap_or_else(xbox::default_backup_dir);
     match (from, to) {
-        (Side::Ps5, Side::Ps5) => Err(Error::user("Both sides are the PS5. Pick a PC emulator on one side.")),
+        (Side::Ps5, Side::Ps5) => {
+            let ps5 = ps5.ok_or_else(|| Error::user("Choose your decrypted PS5 save."))?;
+            let edition = opts.edition.ok_or_else(|| Error::user("Say which edition of the game the saves are for."))?;
+            let o = victory_to_ps5::change_edition(ps5, edition, target, opts, log)?;
+            let (main, more) = victory_to_ps5::next_steps(opts, o.converted, &o.zip);
+            Ok((o.zip, o.converted, o.skipped, format!("{}\n{}", main, more)))
+        }
         (Side::Xbox, Side::Xbox) => Err(Error::user("Both sides are the Xbox. Pick the PS5 or a PC emulator on one side.")),
         (Side::Xbox, Side::Pc(e)) => {
             let d = xbox::download(how, &backups(source), log)?;
@@ -138,7 +149,7 @@ pub fn convert(from: Side, to: Side, ps5: Option<&Path>, source: Option<&Path>, 
             let d = xbox::download(how, &backups(source), log)?;
             log("");
             let o = victory_to_ps5::run(ps5, Some(&d.zip), target, opts, log)?;
-            let (main, more) = victory_to_ps5::next_steps(opts, o.converted);
+            let (main, more) = victory_to_ps5::next_steps(opts, o.converted, &o.zip);
             Ok((o.zip, o.converted, o.skipped, format!("{}\n{}", main, more)))
         }
         (Side::Ps5, Side::Xbox) => {
@@ -162,7 +173,7 @@ pub fn convert(from: Side, to: Side, ps5: Option<&Path>, source: Option<&Path>, 
             let ps5 = ps5.ok_or_else(|| Error::user("Choose your decrypted PS5 save zip (from YOUR PS5)."))?;
             let src = emu_to_emu::source_path(source, e)?;
             let o = victory_to_ps5::run(ps5, Some(&src), target, opts, log)?;
-            let (main, more) = victory_to_ps5::next_steps(opts, o.converted);
+            let (main, more) = victory_to_ps5::next_steps(opts, o.converted, &o.zip);
             Ok((o.zip, o.converted, o.skipped, format!("{}\n{}", main, more)))
         }
         (Side::Pc(a), Side::Pc(b)) => {
@@ -193,11 +204,11 @@ fn emu_flag(flags: &[String]) -> Result<Option<Emu>> {
 /// ones and the "what next" text.
 pub fn run(all: &[String], cwd: &Path, log: Log) -> Result<(PathBuf, usize, Vec<String>, String)> {
     let (args, flags) = split(all);
-    let known_flag = |f: &str| ["--normal-ps5", "--per-save", "--all-in-one", "--code"].contains(&f) || Emu::from_key(f).is_some();
+    let known_flag = |f: &str| ["--normal-ps5", "--per-save", "--all-in-one", "--code"].contains(&f) || f.starts_with("--edition=") || Emu::from_key(f).is_some();
     if let Some(bad) = flags.iter().find(|f| !known_flag(f)) {
         return Err(usage_error(&format!("Unknown option: {}", bad)));
     }
-    let opts = ps5_options(&flags);
+    let mut opts = ps5_options(&flags);
     let path = |i: usize| args.get(i).filter(|s| s.as_str() != "-").map(PathBuf::from);
     let (from, to, rest) = match args.first().map(|s| s.to_lowercase()) {
         Some(c) if c == "ps5-to-victory" => (Side::Ps5, Side::Pc(emu_flag(&flags)?.unwrap_or(Emu::Victory)), 1),
@@ -213,6 +224,17 @@ pub fn run(all: &[String], cwd: &Path, log: Log) -> Result<(PathBuf, usize, Vec<
         },
         None => return Err(usage_error("Say what to convert.")),
     };
+    let edition = flags.iter().find_map(|f| f.strip_prefix("--edition="));
+    match ((from, to) == (Side::Ps5, Side::Ps5), edition) {
+        (true, id) => {
+            opts.edition = id.and_then(Edition::from_id);
+            if opts.edition.is_none() {
+                return Err(usage_error("Say which edition the saves are for: --edition=PPSA01547 (US / Europe), --edition=PPSA38500 (Australia / NZ)\nor --edition=PPSA29660 (Japan)."));
+            }
+        }
+        (false, Some(_)) => return Err(usage_error("--edition is only for PS5 to PS5.")),
+        _ => {}
+    }
     let code = flags.iter().any(|f| f == "--code");
     if code && from != Side::Xbox && to != Side::Xbox {
         return Err(usage_error("--code is only for the Xbox."));
@@ -225,7 +247,7 @@ pub fn run(all: &[String], cwd: &Path, log: Log) -> Result<(PathBuf, usize, Vec<
         _ => (None, path(rest), path(rest + 1)),
     };
     let max = match (from, to) {
-        (_, Side::Ps5) => rest + 3,
+        (f, Side::Ps5) if f != Side::Ps5 => rest + 3,
         _ => rest + 2,
     };
     if args.len() > max {
