@@ -430,6 +430,8 @@ pub fn deliver(slots: Vec<(String, Vec<u8>)>, skipped: Vec<String>, target: &Pat
     if emu.is_direct() {
         let e = emu.display();
         if let Some(exe) = running(emu.exes()) {
+            // PengVIn is no Windows program
+            let exe = if emu == Emu::PengVin { emu.display().to_string() } else { exe };
             return Err(Error::user(format!("{exe} is running. Close the emulator (and the game) first, then press Convert again.")));
         }
         let folder = direct_folder(target, emu)?;

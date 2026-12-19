@@ -96,7 +96,7 @@ fn folders_in(dir: &Path) -> Vec<PathBuf> {
 /// plain Wine, umu, Steam, Lutris, Heroic and Bottles.
 pub fn wine_drives(home: &Path, data: &Path, set: Option<PathBuf>) -> Vec<PathBuf> {
     let mut roots: Vec<PathBuf> = set.into_iter().collect();
-    for p in ["vodka/proton", "vodka/wine", "larp/pfx", "victory-proton/prefix"] {
+    for p in ["vodka/proton", "vodka/wine", "larp/pfx", "palmline/pfx", "victory-proton/prefix"] {
         roots.push(data.join(p));
     }
     roots.extend(folders_in(&data.join("victory-proton/prefixes")));
