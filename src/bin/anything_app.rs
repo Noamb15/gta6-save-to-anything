@@ -443,7 +443,7 @@ impl Converter for App {
             .map(|c| match c {
                 Card::Edition => (
                     "Which game do you have now?",
-                    "The ID is in Garlic Save Manager, next to GTA VI. Each edition of the game only sees saves with its own ID, so the app changes the ID and nothing else.",
+                    "Pick the new game, the one the saves go to. Its ID is in Garlic Save Manager, next to GTA VI. The app reads the old ID from your zip.",
                     vec!["US / Europe (PPSA01547)", "Australia / NZ (PPSA38500)", "Japan (PPSA29660)"],
                 ),
                 Card::Console => (
@@ -489,7 +489,11 @@ impl Converter for App {
             },
             route: Some((
                 "Move saves",
-                "The PC emulators run the Xbox Series build, so an Xbox and all of them keep the same save files.",
+                if self.new_edition() {
+                    "PS5 to PS5 moves your saves to another edition of the game. Example: you played PPSA38500 (Australia / NZ) and now have PPSA01547 (US / Europe). The app takes your PPSA38500 saves and makes them PPSA01547 saves, so the new game can see them. Your story progress stays the same."
+                } else {
+                    "The PC emulators run the Xbox Series build, so an Xbox and all of them keep the same save files."
+                },
                 vec![
                     "PS5",
                     "Xbox Series X|S (cloud saves, BETA)",

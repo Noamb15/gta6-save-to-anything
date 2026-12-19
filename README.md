@@ -462,6 +462,9 @@ for **your PS5 account ID**, so you don't need a jailbroken PS5.
 > **We don't know yet if this works in the game.** Nobody has loaded one of these saves on a real PS5. Keep your original zip,
 > and please [tell me](https://github.com/Noamb15/gta6-save-to-anything/issues/new/choose) if it worked or not.
 
+**What it does:** it turns saves from one edition of the game into saves for another. For example, you played `PPSA38500` (Australia) and now
+have `PPSA01547` (US / Europe): the app takes your `PPSA38500` saves and makes them `PPSA01547` saves, so the new game can see them.
+
 GTA VI has a different ID in each part of the world, and each edition only sees saves with its own ID:
 
 | Edition | ID |

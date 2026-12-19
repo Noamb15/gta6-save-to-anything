@@ -31,6 +31,7 @@
   const SIGNIN = `Choose how to sign in. <b>Xbox app (recommended):</b> sign in to it on this PC. <b>Code from Microsoft (riskier, the only way on Linux):</b> the app shows a code to type at microsoft.com/link. Microsoft will show "Minecraft for Android". This isn't official and your account could be at risk, but we found no reports of anyone getting banned for it so far.`;
   function plan(f, t) {
     if (another(f, t)) return { page: "faq.html#editions", steps: [
+      "This turns saves from one edition of the game into saves for another, for example <b>PPSA38500</b> (Australia / NZ) to <b>PPSA01547</b> (US / Europe).",
       "Export the saves of the game you had <b>decrypted</b> with Garlic Save Manager or garlicsaves.com.",
       `Get the <a href="https://github.com/Noamb15/gta6-save-to-anything/releases/tag/v3.8.0-beta">v3.8.0 beta</a> of the app: older versions don't have this. ${open(f, t)} Choose the game you have now and that zip, then press <b>Convert</b>.`,
       "Import the result with Garlic Save Manager, or encrypt it on garlicsaves.com for a normal PS5."],
@@ -169,7 +170,7 @@
     const [f, t] = last, file = done?.file || `${f === "ps5" ? "PS5" : name(f).replace(/ \(.*/, "")} save.zip`;
     const list = isPs5(f) ? getPs5("in") : getEmu(f, "in");
     if (another(f, t)) {
-      list.push({ h: "Which game do you have now?", p: [`<span class="choice" role="group" aria-label="Which game do you have now?">${EDITIONS.map(([id, place]) => `<button type="button" data-edition="${id}" aria-pressed="${id === edition}">${place}<br><small>${id}</small></button>`).join("")}</span>`, "The ID is in Garlic Save Manager, next to GTA VI.", `<span class="soft">Each edition only sees saves with its own ID. This changes the ID and nothing else. The new game doesn't need a save first.</span>`] });
+      list.push({ h: "Which game do you have now?", p: [`<span class="choice" role="group" aria-label="Which game do you have now?">${EDITIONS.map(([id, place]) => `<button type="button" data-edition="${id}" aria-pressed="${id === edition}">${place}<br><small>${id}</small></button>`).join("")}</span>`, "Pick the new game, the one the saves go to. Its ID is in Garlic Save Manager, next to GTA VI.", `<span class="soft">The new game doesn't need a save first.</span>`] });
     } else if (isPs5(t)) {
       const [q, get, ...rest] = getPs5("ps5", "Put your PS5 zip in this box"), put = rest[rest.length - 1];
       put.p.push("<b>Keep this zip.</b> If something goes wrong, it's your way back.");
@@ -178,8 +179,9 @@
     const keep = imports(t) ? `<details class="keep"${chosen.keep ? " open" : ""}><summary>Keep your ${name(t).replace(/ \(.*/, "")} profile (you can skip this)</summary><p>${t === "victory" ? "In the game press <b>F1</b>, then <b>EXPORT SAVE</b>," : "In the Leonida launcher press <b>Saves</b>, then <b>Back up</b>,"} and drop that zip here. If you skip this, the game makes a new profile. The story saves you convert are the same either way.</p><div data-slot="keep">${boxHtml("keep")}</div></details>` : "";
     list.push({ id: "go", h: "Convert!", p: [], html: `${keep}<div id="goslot"></div>` }, ...putIn(f, t, file));
     const same = DATA[f]?.[0] && DATA[f][0] === DATA[t]?.[0] ? `<p class="only">${name(f)} and ${name(t)} can use the same folder. Start the game in ${name(t)} first: your saves may already be there.</p>` : "";
+    const what = another(f, t) ? `<div class="tip"><b>What this does:</b> it moves your saves to another edition of the game.<br>Example: you played <code>PPSA38500</code> (Australia / NZ) and now have <code>PPSA01547</code> (US / Europe). It takes your <code>PPSA38500</code> saves and makes them <code>PPSA01547</code> saves, so the new game can see them. Your story progress stays the same.</div>` : "";
     const beta = another(f, t) ? `<div class="warnbox"><strong>PS5 to PS5 is experimental</strong>We don't know yet if it works in the game: nobody has loaded one of these saves on a real PS5. Keep your original zip, and <a href="https://github.com/Noamb15/gta6-save-to-anything/issues/new/choose">tell us if it worked</a>.</div>` : "";
-    $("web").innerHTML = `<p class="safe">Your saves stay on this computer. This page uploads nothing.</p>${beta}${same}<ol class="steps big">${list.map(stepHtml).join("")}</ol>
+    $("web").innerHTML = `<p class="safe">Your saves stay on this computer. This page uploads nothing.</p>${what}${beta}${same}<ol class="steps big">${list.map(stepHtml).join("")}</ol>
       <p class="state">${beta ? "Only the game's ID changes. Your story progress stays the same, byte for byte." : DATA[t] ? "<b>Same save files as the app.</b> Every save is checked before you download it." : plan(f, t).ok} <a href="${guide(plan(f, t))}">Full guide</a></p>`;
     go();
   }
