@@ -35,7 +35,7 @@
       "Export the saves of the game you had <b>decrypted</b> with Garlic Save Manager or garlicsaves.com.",
       `Get the <a href="https://github.com/Noamb15/gta6-save-to-anything/releases/tag/v3.8.0-beta">v3.8.0 beta</a> of the app: older versions don't have this. ${open(f, t)} Choose the game you have now and that zip, then press <b>Convert</b>.`,
       "Import the result with Garlic Save Manager, or encrypt it on garlicsaves.com for a normal PS5."],
-      warn: "<b>Experimental.</b> We don't know yet if it works in the game: nobody has loaded one of these saves on a real PS5. Only the game's ID changes. Keep your original zip." };
+      warn: "<b>Experimental.</b> I don't know yet if it works in the game: nobody has loaded one of these saves on a real PS5. Only the game's ID changes. Keep your original zip." };
     if (f === "ps5" && t === "xbox") return { page: "xbox", steps: [
       "Export your PS5 save <b>decrypted</b> with Garlic Save Manager or garlicsaves.com.",
       "On your Xbox, quit GTA VI. It needs a save in each slot you bring over.",
@@ -180,7 +180,7 @@
     list.push({ id: "go", h: "Convert!", p: [], html: `${keep}<div id="goslot"></div>` }, ...putIn(f, t, file));
     const same = DATA[f]?.[0] && DATA[f][0] === DATA[t]?.[0] ? `<p class="only">${name(f)} and ${name(t)} can use the same folder. Start the game in ${name(t)} first: your saves may already be there.</p>` : "";
     const what = another(f, t) ? `<div class="tip"><b>What this does:</b> it moves your saves to another edition of the game.<br>Example: you played <code>PPSA38500</code> (Australia / NZ) and now have <code>PPSA01547</code> (US / Europe). It takes your <code>PPSA38500</code> saves and makes them <code>PPSA01547</code> saves, so the new game can see them. Your story progress stays the same.</div>` : "";
-    const beta = another(f, t) ? `<div class="warnbox"><strong>PS5 to PS5 is experimental</strong>We don't know yet if it works in the game: nobody has loaded one of these saves on a real PS5. Keep your original zip, and <a href="https://github.com/Noamb15/gta6-save-to-anything/issues/new/choose">tell us if it worked</a>.</div>` : "";
+    const beta = another(f, t) ? `<div class="warnbox"><strong>PS5 to PS5 is experimental</strong>I don't know yet if it works in the game: nobody has loaded one of these saves on a real PS5. Keep your original zip, and <a href="https://github.com/Noamb15/gta6-save-to-anything/issues/new/choose">tell me if it worked</a>.</div>` : "";
     $("web").innerHTML = `<p class="safe">Your saves stay on this computer. This page uploads nothing.</p>${what}${beta}${same}<ol class="steps big">${list.map(stepHtml).join("")}</ol>
       <p class="state">${beta ? "Only the game's ID changes. Your story progress stays the same, byte for byte." : DATA[t] ? "<b>Same save files as the app.</b> Every save is checked before you download it." : plan(f, t).ok} <a href="${guide(plan(f, t))}">Full guide</a></p>`;
     go();

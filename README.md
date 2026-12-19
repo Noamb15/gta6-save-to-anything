@@ -9,7 +9,7 @@ Move your **GTA VI story saves** anywhere, with **one app**. Website with step-b
   Gimmzy, Kelvaroq, yotikz, clancy-larp, PengVIn, larp-more-better or Palmline.
 - **PC ➜ PS5:** take your PC progress back to your PS5.
 - **PS5 ➜ PS5 (experimental):** move your saves to another edition of the game, for example from Australia (PPSA38500) to
-  US / Europe (PPSA01547). We don't know yet if it works in the game. See [PS5 ➜ PS5](#ps5--ps5-another-edition-of-the-game-experimental).
+  US / Europe (PPSA01547). I don't know yet if it works in the game. See [PS5 ➜ PS5](#ps5--ps5-another-edition-of-the-game-experimental).
 - **PC ➜ PC:** move your saves from one emulator to another (for example VODKA ➜ LarpCity, or Mandy ➜ Victory).
 - **Xbox ⇄ anything (BETA: Xbox ➜ PC and PC ➜ Xbox both work in the game):** Xbox Series X|S ⇄ PS5, and Xbox ⇄ every
   emulator, through the Xbox cloud. See [Xbox Series X|S (BETA)](#xbox-series-xs-beta).
@@ -459,7 +459,7 @@ for **your PS5 account ID**, so you don't need a jailbroken PS5.
 ## PS5 ➜ PS5: another edition of the game (experimental)
 
 > [!WARNING]
-> **We don't know yet if this works in the game.** Nobody has loaded one of these saves on a real PS5. Keep your original zip,
+> **I don't know yet if this works in the game.** Nobody has loaded one of these saves on a real PS5. Keep your original zip,
 > and please [tell me](https://github.com/Noamb15/gta6-save-to-anything/issues/new/choose) if it worked or not.
 
 **What it does:** it turns saves from one edition of the game into saves for another. For example, you played `PPSA38500` (Australia) and now

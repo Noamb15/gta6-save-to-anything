@@ -193,7 +193,7 @@ fn how_to(o: Options, top: &str, import: &[(String, String, String, String)]) ->
     }
     line(&mut t, "");
     if o.edition.is_some() {
-        line(&mut t, "EXPERIMENTAL: nobody has loaded one of these saves on a real PS5 yet, so we don't know if it works in the game.");
+        line(&mut t, "EXPERIMENTAL: nobody has loaded one of these saves on a real PS5 yet, so I don't know if it works in the game.");
         line(&mut t, "Keep your original zip.");
         line(&mut t, "");
         line(&mut t, "Only the game's ID was changed. Your story progress is the same, byte for byte.");
