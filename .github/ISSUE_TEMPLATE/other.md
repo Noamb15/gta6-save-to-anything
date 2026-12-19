@@ -9,7 +9,7 @@ assignees: ''
 **What's your question or problem?**
 
 
-**Which app and version?** (e.g. GTA6-Save-to-Anything.exe v3.6.0)
+**Which app and version?** (e.g. GTA6-Save-to-Anything.exe v3.7.0)
 
 
 **Anything else?** (Please don't paste account IDs or upload saves unless you're fine with everyone seeing them.)

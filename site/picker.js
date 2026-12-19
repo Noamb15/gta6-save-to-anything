@@ -5,7 +5,8 @@
     victory: ["Victory", "zip"], mandy: ["Mandy (Leonida launcher)", "zip"], vodka: ["VODKA"], larpcity: ["LarpCity"], minixs: ["MiniXS"],
     larpamd: ["larp-amd"], bogdy: ["victory-bogdy"], justcity: ["JustCity"], xmem: ["VIctory-xmem"], darner: ["Darner"], revictory: ["ReVIctory"],
     rdna3: ["ReVictory-RDNA3"], kestrel: ["kestrel-next"], rx580: ["victory-rx580"], leila: ["Leila"], revive: ["ReVive"],
-    vodkardna: ["vodka-rdna"], darlinglucia: ["DarlingLucia"], gimmzy: ["Gimmzy"], kelvaroq: ["Kelvaroq"], yotikz: ["yotikz"], clancy: ["clancy-larp"], other: ["another emulator"],
+    vodkardna: ["vodka-rdna"], darlinglucia: ["DarlingLucia"], gimmzy: ["Gimmzy"], kelvaroq: ["Kelvaroq"], yotikz: ["yotikz"], clancy: ["clancy-larp"],
+    pengvin: ["PengVIn"], lmb: ["larp-more-better"], palmline: ["Palmline"], other: ["another emulator"],
   };
   const PLAYED = ["victory", "mandy", "vodka", "justcity"];
   const $ = (id) => document.getElementById(id);
@@ -81,6 +82,7 @@
     leila: ["%LOCALAPPDATA%\\Leila\\data", "own"], revive: ["%LOCALAPPDATA%\\VictoryX\\game\\data"],
     vodkardna: ["%APPDATA%\\app.vglalala.vodka-rdna\\data"], darlinglucia: ["%LOCALAPPDATA%\\DarlingLucia\\data"], gimmzy: ["%LOCALAPPDATA%\\larp\\data", "own"],
     kelvaroq: ["%LOCALAPPDATA%\\Kelvaroq\\data"], yotikz: ["", "own", "Yotikz.exe"], clancy: ["", "own", "Clancy Launcher.exe"],   // "": only beside its .exe
+    pengvin: ["~/.local/share/PengVIn/saves"], lmb: ["", "own", "larp-launcher.exe"], palmline: ["%LOCALAPPDATA%\\palmline\\data"],
   };
   const DRAG = "<code>7952987A</code>";
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -104,6 +106,7 @@
   // the steps that get a save out of its console or emulator, ending with the box it goes into
   function pathSteps(k) {
     const [path, own, exe] = DATA[k];
+    if (k === "pengvin") return { h: "Open PengVIn's <code>saves</code> folder", p: ["On your Linux PC, open the file manager and press <kbd>Ctrl</kbd> + <kbd>L</kbd>.", `Copy this and paste it there:<span class="path"><code>${esc(path)}</code><button type="button" class="small" data-copy="${esc(path)}">Copy</button></span>`, "Press <kbd>Enter</kbd>. The folder opens.", `<span class="soft">It isn't there? Start the game in PengVIn once, then try again.</span>`] };
     if (!path) return { h: `Open ${name(k)}'s <code>data</code> folder`, p: [`Open the folder ${name(k)} is in (the one with <code>${exe}</code>).`, "Open <code>data</code> there.", `<span class="soft">No <code>data</code> folder? Start the game in ${name(k)} once, then look again.</span>`] };
     const lost = own ? `Windows can't find it? Open the folder ${name(k)} is in, then open <code>data</code> there.` : `Windows can't find it? Start the game in ${name(k)} once, then try again.`;
     return { h: `Open ${name(k)}'s <code>data</code> folder`, p: [`Hold the <kbd>Windows</kbd> key and press <kbd>R</kbd>. A small window opens.`, `Copy this and paste it there:<span class="path"><code>${esc(path)}</code><button type="button" class="small" data-copy="${esc(path)}">Copy</button></span>`, "Press <b>OK</b>. A folder opens.", `<span class="soft">${lost}</span>`], pic: PIC.run(path) };
@@ -136,8 +139,8 @@
       { h: "Lock each save for your PS5", p: ['Open <a href="https://garlicsaves.com/encrypt" target="_blank" rel="noopener">garlicsaves.com</a> and press <b>Encrypt</b>.', "Pick your own PS5 profile.", "Put in <b>one</b> small zip.", "Press <b>Encrypt</b> and download it. Do the same for each small zip."], pic: PIC.garlicEncrypt() },
       { ...load, p: ["Put the saves on your PS5 the way garlicsaves.com shows you.", "Start the game and load your save."] }];
     return [{ h: `Close ${name(t)} and the game`, p: [], pic: PIC.close(name(t)) }, pathSteps(t),
-      { h: "Make a safety copy first", p: [`Click ${DRAG} once and press <kbd>Ctrl</kbd> + <kbd>C</kbd>.`, "Click your desktop and press <kbd>Ctrl</kbd> + <kbd>V</kbd>.", `<b>Went wrong later?</b> Delete ${DRAG} in <code>data</code> and put this copy back.`], pic: PIC.backup() },
-      { h: "Put the new saves in", p: ["Double-click the zip you downloaded.", `Drag the ${DRAG} in it to the empty part of the <code>data</code> folder.`, "If Windows asks, press <b>Yes</b>. Your old saves and the new ones go together."], pic: PIC.copyIn(file) }, load];
+      { h: "Make a safety copy first", p: [`Click ${DRAG} once and press <kbd>Ctrl</kbd> + <kbd>C</kbd>.`, "Click your desktop and press <kbd>Ctrl</kbd> + <kbd>V</kbd>.", `<b>Went wrong later?</b> Delete ${DRAG} in <code>${t === "pengvin" ? "saves" : "data"}</code> and put this copy back.`], pic: PIC.backup() },
+      { h: "Put the new saves in", p: ["Double-click the zip you downloaded.", `Drag the ${DRAG} in it to the empty part of the <code>${t === "pengvin" ? "saves" : "data"}</code> folder.`, t === "pengvin" ? "If it asks, choose to merge the folders and replace the files. Your old saves and the new ones go together." : "If Windows asks, press <b>Yes</b>. Your old saves and the new ones go together."], pic: PIC.copyIn(file) }, load];
   }
 
   const when = (t) => new Date(t * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
@@ -162,7 +165,7 @@
     }
     const keep = imports(t) ? `<details class="keep"${chosen.keep ? " open" : ""}><summary>Keep your ${name(t).replace(/ \(.*/, "")} profile (you can skip this)</summary><p>${t === "victory" ? "In the game press <b>F1</b>, then <b>EXPORT SAVE</b>," : "In the Leonida launcher press <b>Saves</b>, then <b>Back up</b>,"} and drop that zip here. If you skip this, the game makes a new profile. The story saves you convert are the same either way.</p><div data-slot="keep">${boxHtml("keep")}</div></details>` : "";
     list.push({ id: "go", h: "Convert!", p: [], html: `${keep}<div id="goslot"></div>` }, ...putIn(f, t, file));
-    const same = DATA[f] && DATA[f][0] === DATA[t]?.[0] ? `<p class="only">${name(f)} and ${name(t)} can use the same folder. Start the game in ${name(t)} first: your saves may already be there.</p>` : "";
+    const same = DATA[f]?.[0] && DATA[f][0] === DATA[t]?.[0] ? `<p class="only">${name(f)} and ${name(t)} can use the same folder. Start the game in ${name(t)} first: your saves may already be there.</p>` : "";
     $("web").innerHTML = `<p class="safe">Your saves stay on this computer. This page uploads nothing.</p>${same}<ol class="steps big">${list.map(stepHtml).join("")}</ol>
       <p class="state">${DATA[t] ? "<b>Same save files as the app.</b> Every save is checked before you download it." : plan(f, t).ok} <a href="${plan(f, t).page}.html">Full guide</a></p>`;
     go();
