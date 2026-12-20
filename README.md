@@ -66,15 +66,15 @@ The window's design and the Saves page were made by [PonyTrap420](https://github
 | **Victory** (VIctory, VIctory-NVIDIA, foxhound) | a zip for the in-game **F1 ➜ IMPORT SAVE** | `%LOCALAPPDATA%\victory\data` | ✅ loaded in the game |
 | **Mandy** (Leonida launcher) | a zip for the launcher's **Saves ➜ Restore** | `%LOCALAPPDATA%\Leonida\d3d12\data` | ✅ loaded in the game |
 | **[VODKA](https://github.com/skuza-oss/vodka)** | straight into its save folder | `%APPDATA%\app.skuza.vodka\data` | ✅ loaded in the game |
-| **[LarpCity](https://github.com/larpcity/larp)** | straight into its save folder | the `data` folder in your `Larp` folder, or `%LOCALAPPDATA%\larp\data` | ✔ checked against its save code |
-| **[MiniXS](https://github.com/Androtim/MiniXS)** | straight into its save folder | `%LOCALAPPDATA%\larp\data` (or a `data` folder next to it) | ✔ checked against its save code |
-| **[larp-amd](https://github.com/iceboerg00/larp-amd)** | straight into its save folder | the `data` folder next to its `.exe`, or `%LOCALAPPDATA%\larp\data` | ✔ checked against its save code |
-| **[victory-bogdy](https://github.com/ByBogdy/victory-bogdy)** | straight into its save folder | `%LOCALAPPDATA%\VIctoryBogdy\data` (its `PLAY_AMD.cmd`), or `%LOCALAPPDATA%\victory\data` | ✔ checked against its save code |
+| **LarpCity** | straight into its save folder | the `data` folder in your `Larp` folder, or `%LOCALAPPDATA%\larp\data` | ✔ checked against its save code |
+| **MiniXS** | straight into its save folder | `%LOCALAPPDATA%\larp\data` (or a `data` folder next to it) | ✔ checked against its save code |
+| **larp-amd** | straight into its save folder | the `data` folder next to its `.exe`, or `%LOCALAPPDATA%\larp\data` | ✔ checked against its save code |
+| **victory-bogdy** | straight into its save folder | `%LOCALAPPDATA%\VIctoryBogdy\data` (its `PLAY_AMD.cmd`), or `%LOCALAPPDATA%\victory\data` | ✔ checked against its save code |
 | **[JustCity](https://github.com/JustNowaa/JustCity)** | straight into its save folder | `%LOCALAPPDATA%\JustCity\data` | ✅ loaded in the game |
-| **[VIctory-xmem](https://github.com/lobomfz/VIctory-xmem)** | straight into its save folder | `%LOCALAPPDATA%\victory\data` | ✔ checked against its save code |
+| **VIctory-xmem** | straight into its save folder | `%LOCALAPPDATA%\victory\data` | ✔ checked against its save code |
 | **Darner** | straight into its save folder | `%LOCALAPPDATA%\darner\data` | ✔ checked through JustCity (a Darner build) |
-| **[ReVIctory](https://github.com/ReTerryDavis/ReVIctory)** | straight into its save folder | `%LOCALAPPDATA%\revictory\data` (its default profile) | ✔ checked against its save code |
-| **[ReVictory-RDNA3](https://github.com/VGLALALA/ReVictory-RDNA3)** | straight into its save folder | the `data` folder in your `ReVictory-RDNA3` folder (its launchers), or `%LOCALAPPDATA%\larp\data` | ✔ checked against its save code |
+| **ReVIctory** | straight into its save folder | `%LOCALAPPDATA%\revictory\data` (its default profile) | ✔ checked against its save code |
+| **ReVictory-RDNA3** | straight into its save folder | the `data` folder in your `ReVictory-RDNA3` folder (its launchers), or `%LOCALAPPDATA%\larp\data` | ✔ checked against its save code |
 | **[kestrel-next](https://github.com/niansi12580/kestrel-next)** | straight into its save folder | the `data` folder in your `kestrel-next` folder (its start script), or `%LOCALAPPDATA%\kestrel-next\data` | ✔ checked against its save code |
 | **[victory-rx580](https://github.com/bymsec/victory-rx580)** | straight into its save folder | `%LOCALAPPDATA%\victory\data` | ✔ checked against its save code |
 | **[Leila](https://github.com/tshadofr/Leila)** | straight into its save folder | the `data` folder in Leila's install folder (`%LOCALAPPDATA%\Leila\data` unless you moved it) | ✔ checked against its save code |
@@ -85,7 +85,7 @@ The window's design and the Saves page were made by [PonyTrap420](https://github
 | **[Kelvaroq](https://github.com/fablinoo/kelvaroq)** | straight into its save folder | `%LOCALAPPDATA%\Kelvaroq\data`, or the folder or player profile you chose in its launcher | ✔ checked with its own save code |
 | **[yotikz](https://github.com/Kosko4578/yotikz)** | straight into its save folder | the `data` folder next to `Yotikz.exe` | ✔ checked with its own save code |
 | **[clancy-larp](https://github.com/ka1qux/clancy-larp)** | straight into its save folder | the `data` folder next to `Clancy Launcher.exe`, or the folder you chose in its launcher | ✔ checked with its own save code |
-| **PengVIn** (Linux only) | straight into its save folder | `~/.local/share/PengVIn/saves`, or the folder set in its `config.toml` (also per profile) | ✔ checked with its own save code |
+| **PengVIn** (Linux only) | straight into its save folder | `~/.local/share/PengVIn/saves`, or the folder set in its `config.toml` (also per profile) | ✅ loaded in the game |
 | **[larp-more-better](https://github.com/larp-more-better/larp-more-better)** | straight into its save folder | the `data` folder next to `larp-launcher.exe` | ✔ checked with its own save code |
 | **[Palmline](https://github.com/DismalWraps/Palmline)** | straight into its save folder | `%LOCALAPPDATA%\palmline\data`, or the save you chose in its launcher | ✔ checked with its own save code |
 | **Another emulator** | straight into its save folder | you choose its `data` folder (the one with `7952987A` in it) | ✔ only if its saves look the same |
@@ -597,18 +597,18 @@ This was only possible thanks to:
   The save crypto here is a port of how their tool works, and the key values in [`src/params.rs`](src/params.rs) are the ones they found.
 - **[earthonion](https://github.com/earthonion)**: checksum fixes, credited in GTA-6-Save-decrypt.
 - **[LilBigJP](https://github.com/LilBigJP)**: [ztrx-ps5-save-import](https://github.com/LilBigJP/ztrx-ps5-save-import), the first PS5-to-Xbox importer. It documented the Xbox slot layout (`1` save header and `manifest`).
-- **[trustno1-coder](https://github.com/trustno1-coder)**: [VIctory-NVIDIA](https://github.com/trustno1-coder/VIctory-NVIDIA), the VIctory build this was made and tested with,
+- **[trustno1-coder](https://github.com/trustno1-coder)**: VIctory-NVIDIA, the VIctory build this was made and tested with,
   including the **F1 ➜ EXPORT SAVE / IMPORT SAVE** save sharing that this tool's zips are made for.
-- **[Marvisak](https://github.com/Marvisak)**: [VIctory](https://github.com/Marvisak/VIctory), the Xbox Series compatibility layer itself, and
-  **[readmet3xt-lab](https://github.com/readmet3xt-lab)**: [foxhound](https://github.com/readmet3xt-lab/foxhound), plus everyone else credited in their READMEs.
+- **[Marvisak](https://github.com/Marvisak)**: VIctory, the Xbox Series compatibility layer itself, and
+  **[readmet3xt-lab](https://github.com/readmet3xt-lab)**: foxhound, plus everyone else credited in their READMEs.
 - **Garlic Save Manager**: for decrypting PS5 saves.
-- **[ProjectLeonida](https://github.com/ProjectLeonida)**: [Mandy](https://github.com/ProjectLeonida/mandy), whose save notes and launcher (Saves › Back up / Restore) the Mandy support follows.
-- **[skuza-oss](https://github.com/skuza-oss)**: [VODKA](https://github.com/skuza-oss/vodka), **[LarpCity](https://github.com/larpcity)**: [larp](https://github.com/larpcity/larp),
-  **[Androtim](https://github.com/Androtim)**: [MiniXS](https://github.com/Androtim/MiniXS), **[iceboerg00](https://github.com/iceboerg00)**: [larp-amd](https://github.com/iceboerg00/larp-amd),
-  **[ByBogdy](https://github.com/ByBogdy)**: [victory-bogdy](https://github.com/ByBogdy/victory-bogdy), **[JustNowaa](https://github.com/JustNowaa)**: [JustCity](https://github.com/JustNowaa/JustCity)
-  **[lobomfz](https://github.com/lobomfz)**: [VIctory-xmem](https://github.com/lobomfz/VIctory-xmem),
-  **[ReTerryDavis](https://github.com/ReTerryDavis)**: [ReVIctory](https://github.com/ReTerryDavis/ReVIctory),
-  **[VGLALALA](https://github.com/VGLALALA)**: [ReVictory-RDNA3](https://github.com/VGLALALA/ReVictory-RDNA3),
+- **[ProjectLeonida](https://github.com/ProjectLeonida)**: Mandy, whose save notes and launcher (Saves › Back up / Restore) the Mandy support follows.
+- **[skuza-oss](https://github.com/skuza-oss)**: [VODKA](https://github.com/skuza-oss/vodka), **LarpCity**: larp,
+  **[Androtim](https://github.com/Androtim)**: MiniXS, **[iceboerg00](https://github.com/iceboerg00)**: larp-amd,
+  **[ByBogdy](https://github.com/ByBogdy)**: victory-bogdy, **[JustNowaa](https://github.com/JustNowaa)**: [JustCity](https://github.com/JustNowaa/JustCity)
+  **[lobomfz](https://github.com/lobomfz)**: VIctory-xmem,
+  **[ReTerryDavis](https://github.com/ReTerryDavis)**: ReVIctory,
+  **[VGLALALA](https://github.com/VGLALALA)**: ReVictory-RDNA3,
   **[niansi12580](https://github.com/niansi12580)**: [kestrel-next](https://github.com/niansi12580/kestrel-next),
   **[bymsec](https://github.com/bymsec)**: [victory-rx580](https://github.com/bymsec/victory-rx580)
   **[tshadofr](https://github.com/tshadofr)**: [Leila](https://github.com/tshadofr/Leila)
