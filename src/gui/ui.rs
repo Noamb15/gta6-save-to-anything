@@ -175,6 +175,9 @@ pub struct TestScript {
     pub clicks: Vec<(f32, f32)>,
     /// with `stay_open`: take a picture this many seconds after the start ("shot-1.png", ...), then close after the last
     pub shots_at: Vec<f32>,
+    /// with `stay_open`, after `clicks`: drag from (x1, y1) to (x2, y2) to select text, then copy it as Ctrl+C does
+    pub drag_copy: Option<(f32, f32, f32, f32)>,
+    drag_step: usize,
     shots_taken: usize,
     started: Option<std::time::Instant>,
     /// how many input events of `clicks` were sent, and when the last click ended
@@ -226,6 +229,10 @@ impl TestScript {
             clicks: v.get("clicks").and_then(|a| a.as_array()).map(|a| {
                 a.iter().filter_map(|p| Some((p.get(0)?.as_f64()? as f32, p.get(1)?.as_f64()? as f32))).collect()
             }).unwrap_or_default(),
+            drag_copy: v.get("drag_copy").and_then(|a| a.as_array()).and_then(|a| {
+                let n = |i: usize| a.get(i).and_then(|x| x.as_f64()).map(|x| x as f32);
+                Some((n(0)?, n(1)?, n(2)?, n(3)?))
+            }),
             shots_at: v.get("shots_at").and_then(|a| a.as_array()).map(|a| a.iter().filter_map(|x| x.as_f64().map(|n| n as f32)).collect()).unwrap_or_default(),
             decline: v.get("decline").and_then(|x| x.as_bool()).unwrap_or(false),
             real_questions: v.get("real_questions").and_then(|x| x.as_bool()).unwrap_or(false),
@@ -248,7 +255,7 @@ impl TestScript {
 impl TestScript {
     /// Puts the next event of `clicks` (move, press or release) into this frame's input.
     fn send_clicks(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
-        let Some(&(x, y)) = self.clicks.get(self.click_step / 3) else { return };
+        let Some(&(x, y)) = self.clicks.get(self.click_step / 3) else { return self.send_drag_copy(ctx, raw) };
         ctx.request_repaint_after(std::time::Duration::from_millis(50));
         let since = *self.click_wait.get_or_insert_with(std::time::Instant::now);
         if since.elapsed().as_secs_f32() < 2.0 {
@@ -263,6 +270,31 @@ impl TestScript {
         if self.click_step % 3 == 0 {
             self.click_wait = None;
         }
+    }
+
+    /// The events of `drag_copy`, one every 300 ms: move, press, move halfway, move to the end, release, copy.
+    fn send_drag_copy(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
+        let Some((x1, y1, x2, y2)) = self.drag_copy else { return };
+        if self.drag_step > 5 {
+            return;
+        }
+        ctx.request_repaint_after(std::time::Duration::from_millis(50));
+        let since = *self.click_wait.get_or_insert_with(std::time::Instant::now);
+        if since.elapsed().as_secs_f32() < if self.drag_step == 0 { 2.0 } else { 0.3 } {
+            return;
+        }
+        let (a, b, mid) = (egui::pos2(x1, y1), egui::pos2(x2, y2), egui::pos2((x1 + x2) / 2.0, (y1 + y2) / 2.0));
+        let button = |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+        raw.events.push(match self.drag_step {
+            0 => egui::Event::PointerMoved(a),
+            1 => button(a, true),
+            2 => egui::Event::PointerMoved(mid),
+            3 => egui::Event::PointerMoved(b),
+            4 => button(b, false),
+            _ => egui::Event::Copy,
+        });
+        self.drag_step += 1;
+        self.click_wait = None;
     }
 }
 
