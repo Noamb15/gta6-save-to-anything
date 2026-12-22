@@ -577,6 +577,9 @@ pub struct Shell<C: Converter> {
     first_run_done: bool,
     /// the question on screen (title, text, the Yes button)
     question: Option<(String, String, &'static str)>,
+    /// the "your save is converted" window is on screen, and it was shown already (once each time the app is opened)
+    thanks: bool,
+    thanked: bool,
     rx: Option<mpsc::Receiver<Msg>>,
     /// a sign-in code is on screen: it was scrolled into view
     code_seen: bool,
@@ -629,6 +632,8 @@ impl<C: Converter> Shell<C> {
             frames: 0,
             first_run_done: false,
             question: None,
+            thanks: false,
+            thanked: false,
             rx: None,
             code_seen: false,
             log: String::new(),
@@ -732,6 +737,11 @@ impl<C: Converter> Shell<C> {
                     let (title, next) = self.conv.success(&d);
                     self.out_path = Some(d.0.clone());
                     self.outcome = Some(Outcome::Ok { title, path: norm(&d.0), next });
+                    // not in the scripted pictures of the result, which it would cover
+                    if !self.thanked && self.dialogs.test.as_ref().is_none_or(|t| t.stay_open) {
+                        self.thanked = true;
+                        self.thanks = true;
+                    }
                 }
                 Err(e) => {
                     self.out_path = None;
@@ -1060,6 +1070,7 @@ impl<C: Converter> Shell<C> {
             });
 
         self.questions(&ctx);
+        self.thanks_window(&ctx);
 
         // navigation rail
         let mut go_to = None;
@@ -1143,6 +1154,39 @@ impl<C: Converter> Shell<C> {
         self.question = None;
         if yes {
             self.go(ctx);
+        }
+    }
+
+    /// After a conversion that worked: a small window that says so and asks for support on Ko-fi.
+    fn thanks_window(&mut self, ctx: &egui::Context) {
+        if !self.thanks || self.question.is_some() || !self.dialogs.notes.is_empty() {
+            return;
+        }
+        let s = m3::scheme(ctx);
+        let mut close = false;
+        let modal = egui::Modal::new(egui::Id::unique("thanks"))
+            .backdrop_color(s.scrim)
+            .frame(egui::Frame::new().fill(s.surface_container_high).corner_radius(CornerRadius::same(m3::XL)).inner_margin(Margin::same(24)))
+            .show(ctx, |ui| {
+                ui.set_width(360.0);
+                ui.spacing_mut().item_spacing.y = 12.0;
+                ui.vertical_centered(|ui| {
+                    m3::glyph(ui, icon::CHECK, 44.0, s.success);
+                    m3::text(ui, "Done! Your save is converted.", m3::headline_small(), s.on_surface);
+                    let ask = "This app is free. If it helped you, please support me on Ko-fi.";
+                    ui.add(egui::Label::new(RichText::new(ask).font(m3::body_large()).color(s.on_surface_variant)).wrap());
+                    ui.add_space(6.0);
+                    if m3::button_sized(ui, ButtonKind::Filled, Some(icon::HEART), "Support me on Ko-fi", true, 300.0).on_hover_text(KOFI_URL).clicked() {
+                        open_url(KOFI_URL);
+                        close = true;
+                    }
+                    if m3::button_sized(ui, ButtonKind::Text, None, "Maybe next time", true, 300.0).clicked() {
+                        close = true;
+                    }
+                });
+            });
+        if close || modal.should_close() {
+            self.thanks = false;
         }
     }
 
