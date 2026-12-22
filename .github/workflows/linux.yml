@@ -4,6 +4,10 @@ name: Linux app
 on:
   pull_request:
     paths: ["src/**", "assets/**", "Cargo.*", ".github/workflows/linux.yml", ".github/linux/**"]
+  # also on main, so the build cache made there is used by every pull request (a pull request's own cache isn't shared with the others)
+  push:
+    branches: [main]
+    paths: ["src/**", "assets/**", "Cargo.*", ".github/workflows/linux.yml", ".github/linux/**"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,6 +17,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: rustup toolchain install stable --profile minimal --target x86_64-unknown-linux-gnu && rustup default stable
+      # keeps the compiled libraries between runs (the app itself is always built fresh)
+      - uses: Swatinem/rust-cache@v2
       - run: cargo test --release --locked --lib
       - name: Make the sample saves
         run: mkdir samples && GTA6SAVE_SAMPLES="$PWD/samples" cargo test --release --locked --lib make_samples -- --ignored
