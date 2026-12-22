@@ -1,4 +1,4 @@
-![GTA VI Save to Anything: PS5 ⇄ Xbox (BETA) ⇄ 26 PC emulators, for Windows and Linux](docs/images/banner-anything-26.png)
+![GTA VI Save to Anything: PS5 ⇄ Xbox (BETA) ⇄ 26 PC emulators, for Windows and Linux](docs/images/banner-anything-26b.png)
 
 # GTA 6 Save to Anything: PS5 ⇄ Xbox ⇄ PC emulators, and emulator ⇄ emulator
 
