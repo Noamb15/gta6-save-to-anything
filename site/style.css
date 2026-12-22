@@ -181,3 +181,5 @@ dialog.thanks h2 { font-size: 1.4rem; margin: .6rem 0 .5rem; }
 dialog.thanks p { margin: 0 0 1.2rem; color: var(--soft); }
 dialog.thanks .btn { width: 100%; }
 dialog.thanks .btn + .btn { margin-top: .7rem; }
+.about p { max-width: 70ch; margin-top: 1rem; }
+.about ul { max-width: 70ch; margin-top: .8rem; }
