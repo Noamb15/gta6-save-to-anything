@@ -37,7 +37,6 @@ const XBOX_READ_WARNING: &str = "Xbox to PC works in game, for Xbox Series X and
 const XBOX_SEND_WARNING: &str = "Sending PC saves to a real Xbox worked for two testers so far. It uses Xbox Live in a way Microsoft doesn't officially support. Sending REPLACES saves on your Xbox, and if something goes wrong your Xbox may not load them. All your Xbox cloud saves are backed up first: keep that zip. Use it at your own risk.";
 const XBOX_CODE_WARNING: &str = "Much more experimental than the Xbox app's sign-in. Microsoft will show \"Minecraft for Android\". This isn't official and your account could be at risk, but we found no reports of anyone getting banned for it so far. It only downloads: it never changes anything on your Xbox.";
 const XBOX_CODE_SEND_WARNING: &str = "Sending REPLACES saves on your Xbox, so it is riskier than downloading, and the code sign-in is much more experimental than the Xbox app. Microsoft will show \"Minecraft for Android\". This isn't official and your account could be at risk, but we found no reports of anyone getting banned for it so far. All your Xbox cloud saves are backed up first: keep that zip.";
-const EDITION_WARNING: &str = "I don't know yet if it works in the game: nobody has loaded one of these saves on a real PS5. The files were checked against a real save from the US / Europe edition. Keep your original zip, and please tell me on GitHub if it worked.";
 const APP_NAME: &str = "GTA VI Save to Anything";
 const NOT_A_SAVE: &str = "That doesn't look like a GTA VI save from a PC emulator, or a decrypted PS5 save.";
 
@@ -474,8 +473,6 @@ impl Converter for App {
                 Some(("Xbox support is experimental (BETA), but it works", XBOX_SEND_WARNING, true))
             } else if self.with_code() {
                 Some(("Signing in with a code is riskier", XBOX_CODE_WARNING, true))
-            } else if self.new_edition() {
-                Some(("PS5 to PS5 is experimental", EDITION_WARNING, true))
             } else if self.from == Side::Xbox {
                 Some(("Xbox support is BETA: experimental", XBOX_READ_WARNING, true))
             } else {
