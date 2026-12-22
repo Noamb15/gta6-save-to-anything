@@ -1458,7 +1458,13 @@ impl<C: Converter> Shell<C> {
                 "The report has your app version, system and this log. Your user name, gamertag and sign-in details are hidden."
             };
             m3::text(ui, note, m3::body_small(), if copied { s.primary } else { s.on_surface_variant });
-            m3::text(ui, format!("The log is also saved in {}", norm(&gta6save::report::last_log_path())), m3::body_small(), s.on_surface_variant);
+            ui.horizontal_wrapped(|ui| {
+                m3::text(ui, "The log is also saved on your PC.", m3::body_small(), s.on_surface_variant);
+                let file = gta6save::report::last_log_path();
+                if file.exists() && m3::button(ui, ButtonKind::Text, Some(icon::FOLDER_OPEN), "Show the log file", true).clicked() {
+                    reveal_in_explorer(&file);
+                }
+            });
             if copied {
                 ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
             }
