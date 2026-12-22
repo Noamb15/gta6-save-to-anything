@@ -202,7 +202,7 @@
       else {
         const why = [...done.log.matchAll(/^ {2}(\S+) {2}SKIPPED: (.*(?:\n {10,}.*)*)/gm)].map((m) => [m[1], m[2].replace(/\s+/g, " ")])
           .concat([...done.log.matchAll(/^ {2}note: (\S+) could not be read cleanly/gm)].map((m) => [m[1], "this save is damaged, or the game was saving just then. Close the game and try again."]));
-        el.innerHTML = `<div class="drop good"><b>Done! ${done.converted} save${done.converted === 1 ? " is" : "s are"} ready.</b><a class="btn" href="${done.url}" download="${esc(done.file)}">Download the zip</a><span class="soft">${esc(done.file)}</span></div>${why.length ? `<div class="warnbox"><strong>${why.length} skipped</strong><ul class="plain">${why.map(([s, m]) => `<li><b>${esc(s)}</b>: ${esc(m)}</li>`).join("")}</ul></div>` : ""}${log}`;
+        el.innerHTML = `<div class="drop good"><b>Done! ${done.converted} save${done.converted === 1 ? " is" : "s are"} ready.</b><a class="btn" href="${done.url}" download="${esc(done.file)}" data-zip>Download the zip</a><span class="soft">${esc(done.file)}</span></div>${why.length ? `<div class="warnbox"><strong>${why.length} skipped</strong><ul class="plain">${why.map(([s, m]) => `<li><b>${esc(s)}</b>: ${esc(m)}</li>`).join("")}</ul></div>` : ""}${log}`;
       }
     }
   }
@@ -267,7 +267,22 @@
     take_(id, entries.length ? out : files.map((f) => [f.name, f]));
   }
   const panel = $("web");
+  // once per visit, after the zip was downloaded: a small window that asks for support on Ko-fi
+  let thanked = false;
+  function thanks() {
+    if (thanked) return;
+    thanked = true;
+    const d = document.createElement("dialog");
+    d.className = "thanks";
+    d.setAttribute("aria-labelledby", "thankstitle");
+    d.innerHTML = `<b class="tick" aria-hidden="true">✓</b><h2 id="thankstitle">Done! Your save is converted.</h2><p>This tool is free. If it helped you, please support me on Ko-fi.</p><a class="btn" href="https://ko-fi.com/noamb15" target="_blank" rel="noopener">Support me on Ko-fi</a><button type="button" class="btn alt">Maybe next time</button>`;
+    d.addEventListener("click", (e) => { if (e.target === d || e.target.closest(".btn")) d.close(); });
+    d.addEventListener("close", () => d.remove());
+    document.body.append(d);
+    d.showModal();
+  }
   panel.addEventListener("click", (e) => {
+    if (e.target.closest("[data-zip]")) thanks();
     const b = e.target.closest("button");
     if (!b) return;
     const d = b.dataset;

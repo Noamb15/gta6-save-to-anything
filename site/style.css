@@ -173,3 +173,11 @@ footer p { max-width: 85ch; }
 .get .btn + .btn { margin-top: .7rem; }
 .gets { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1.6rem; }
 .guide .gets .btn { margin-top: 0; }
+/* the small window after a download */
+dialog.thanks { width: min(400px, calc(100vw - 2rem)); margin: auto; border: 2px solid var(--ok); border-radius: 18px; background: var(--panel); color: var(--text); padding: 1.6rem; text-align: center; box-shadow: 0 24px 60px #0a0114b0; }
+dialog.thanks::backdrop { background: #0a0114b0; }
+dialog.thanks .tick { font-size: 2.6rem; line-height: 1; color: var(--ok); }
+dialog.thanks h2 { font-size: 1.4rem; margin: .6rem 0 .5rem; }
+dialog.thanks p { margin: 0 0 1.2rem; color: var(--soft); }
+dialog.thanks .btn { width: 100%; }
+dialog.thanks .btn + .btn { margin-top: .7rem; }
