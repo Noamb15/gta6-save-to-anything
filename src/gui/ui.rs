@@ -192,6 +192,8 @@ pub struct TestScript {
     pub route: Option<(usize, usize)>,
     /// the window's height for screenshots (default 1300)
     pub height: Option<f32>,
+    /// after the result: scroll down to the end of the details (for pictures of them)
+    pub scroll_end: bool,
     /// open the Saves page with these saves, screenshot it ("saves.png"), and close
     pub view: Option<String>,
     /// with `view`: also open this card's details ("saves-detail.png")
@@ -230,6 +232,7 @@ impl TestScript {
             zip_button: v.get("zip_button").and_then(|x| x.as_bool()).unwrap_or(false),
             options: v.get("options").and_then(|a| a.as_array()).map(|a| a.iter().filter_map(|x| x.as_u64().map(|n| n as usize)).collect()).unwrap_or_default(),
             height: v.get("height").and_then(|x| x.as_f64()).map(|h| h as f32),
+            scroll_end: v.get("scroll_end").and_then(|x| x.as_bool()).unwrap_or(false),
             view: s("view"),
             select: v.get("select").and_then(|x| x.as_u64()).map(|n| n as usize),
             theme: s("theme"),
@@ -547,6 +550,12 @@ pub struct Shell<C: Converter> {
     code_seen: bool,
     log: String,
     show_log: bool,
+    /// the last finished conversion as text (what, the result, the log), also kept in last-log.txt
+    last_run: String,
+    /// when "Copy report" was pressed (a short "Copied" note)
+    copied_at: Option<std::time::Instant>,
+    /// the system was looked up for the report (it starts when the details are first opened)
+    warmed: bool,
     outcome: Option<Outcome>,
     out_path: Option<PathBuf>,
     shot: Shot,
@@ -592,6 +601,9 @@ impl<C: Converter> Shell<C> {
             code_seen: false,
             log: String::new(),
             show_log: false,
+            last_run: String::new(),
+            copied_at: None,
+            warmed: false,
             outcome: None,
             out_path: None,
             shot,
@@ -677,6 +689,12 @@ impl<C: Converter> Shell<C> {
         if let Some(r) = finished {
             self.rx = None;
             self.scroll_to_result = 4;
+            let result = match &r {
+                Ok(d) => format!("Done: {} save(s) converted, {}", d.1, norm(&d.0)),
+                Err(e) => format!("Couldn't convert: {}", e),
+            };
+            self.last_run = self.run_text(&result);
+            let _ = gta6save::report::save_last_log(&self.last_run);
             match r {
                 Ok(d) => {
                     let (title, next) = self.conv.success(&d);
@@ -690,6 +708,21 @@ impl<C: Converter> Shell<C> {
                 }
             }
         }
+    }
+
+    /// What was converted, the result and the log, as text (for last-log.txt and the report).
+    fn run_text(&self, result: &str) -> String {
+        let mut route = String::new();
+        if let Some((_, _, choices)) = &self.look.route {
+            let (f, t) = self.conv.route();
+            route = format!("{} ➜ {}", choices.get(f).copied().unwrap_or("?"), choices.get(t).copied().unwrap_or("?"));
+        }
+        for (i, (title, _, choices)) in self.look.options.iter().enumerate() {
+            if let Some(c) = choices.get(self.conv.option(i)) {
+                route.push_str(&format!("; {}: {}", title, c));
+            }
+        }
+        gta6save::report::conversion_text(env!("CARGO_PKG_VERSION"), &route, &self.conv.values(), result, &self.log)
     }
 
     fn open_folder(&self) {
@@ -1403,6 +1436,36 @@ impl<C: Converter> Shell<C> {
                     ui.add(egui::Label::new(RichText::new(text).monospace().size(12.5).color(s.on_surface_variant)).wrap());
                 });
             });
+            if !self.warmed {
+                self.warmed = true;
+                gta6save::report::warm_up();
+            }
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                if m3::button(ui, ButtonKind::Tonal, Some(icon::FILE), "Copy report", true).clicked() {
+                    let run = if self.last_run.is_empty() { self.run_text("") } else { self.last_run.clone() };
+                    copy(ui, &gta6save::report::report(&run));
+                    self.copied_at = Some(std::time::Instant::now());
+                }
+                if m3::button(ui, ButtonKind::Text, Some(icon::OPEN_EXTERNAL), "Report a problem", true).clicked() {
+                    open_url(gta6save::report::ISSUE_URL);
+                }
+            });
+            let copied = self.copied_at.map(|t| t.elapsed().as_secs() < 8).unwrap_or(false);
+            let note = if copied {
+                "Copied. Paste it into the \"Log / report\" box of your report on GitHub."
+            } else {
+                "The report has your app version, system and this log. Your user name, gamertag and sign-in details are hidden."
+            };
+            m3::text(ui, note, m3::body_small(), if copied { s.primary } else { s.on_surface_variant });
+            m3::text(ui, format!("The log is also saved in {}", norm(&gta6save::report::last_log_path())), m3::body_small(), s.on_surface_variant);
+            if copied {
+                ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
+            }
+        }
+        // tests: pictures of the details, below the result
+        if self.scroll_to_result == 0 && self.outcome.is_some() && self.dialogs.test.as_ref().is_some_and(|t| t.scroll_end) {
+            ui.scroll_to_cursor(Some(Align::Max));
         }
         // last, so the window's own scroll area takes it (not the log's, which is inside it)
         if let Some(rect) = result_rect.filter(|_| self.scroll_to_result > 0) {

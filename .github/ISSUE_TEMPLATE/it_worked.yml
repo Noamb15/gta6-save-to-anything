@@ -86,8 +86,14 @@ body:
     id: version
     attributes:
       label: App version
-      description: It's in the bottom right corner of the app, e.g. v3.7.0.
+      description: It's in the bottom right corner of the app, e.g. v3.8.1.
   - type: textarea
     id: notes
     attributes:
       label: Anything others should know?
+  - type: textarea
+    id: details
+    attributes:
+      label: Log / report (optional)
+      description: In the app (v3.8.1 or newer), press **Show details**, then **Copy report**, and paste it here.
+      render: text
