@@ -14,6 +14,8 @@ pub mod files;
 pub mod inspect;
 pub mod params;
 pub mod places;
+#[cfg(not(target_family = "wasm"))]
+pub mod report;
 pub mod ps5_to_victory;
 pub mod victory;
 pub mod victory_to_ps5;

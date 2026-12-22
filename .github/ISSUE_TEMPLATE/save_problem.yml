@@ -91,7 +91,7 @@ body:
     id: version
     attributes:
       label: App version
-      description: It's in the bottom right corner of the app, e.g. v3.7.0. Leave it empty for the website.
+      description: It's in the bottom right corner of the app, e.g. v3.8.1. Leave it empty for the website.
   - type: dropdown
     id: ps5
     attributes:
@@ -117,6 +117,15 @@ body:
   - type: textarea
     id: details
     attributes:
-      label: Details from the app
-      description: In the app, press **Show details** and paste everything here (or paste the command line output).
+      label: Log / report
+      description: |
+        In the app (v3.8.1 or newer), press **Show details**, then **Copy report**, and paste it here. It has your app version, system and the log, with your user name and gamertag hidden.
+        Older versions: press **Show details** and paste everything. Command line: paste the output.
+      placeholder: Paste the report here.
       render: text
+  - type: textarea
+    id: files
+    attributes:
+      label: Log file (optional)
+      description: |
+        You can also drag the log file in here. The app keeps the last one in `%LOCALAPPDATA%\gta6-ps5-to-victory\last-log.txt` (Linux: `~/.config/gta6-ps5-to-victory/last-log.txt`). Screenshots are welcome too.
