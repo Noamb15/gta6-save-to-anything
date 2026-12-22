@@ -1,6 +1,6 @@
 [package]
 name = "gta6save"
-version = "3.8.1"
+version = "3.9.0"
 edition = "2024"
 description = "Move GTA VI saves between PS5 and any PC emulator (Victory, Mandy, VODKA, LarpCity, ...), and between emulators."
 license = "MIT"
@@ -20,7 +20,7 @@ image = { version = "0.25.10", default-features = false, features = ["jpeg", "pn
 
 # the window: not in the website's build (src/web.rs)
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
-eframe = { version = "0.37.0", default-features = false, features = ["default_fonts", "glow", "system_fonts"] }
+eframe = { version = "0.37.0", default-features = false, features = ["clipboard", "default_fonts", "glow", "system_fonts"] }
 rfd = "0.18.0"
 raw-window-handle = "0.6.2"
 # the Xbox sign-in with a code (src/xbox_code.rs)

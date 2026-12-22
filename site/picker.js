@@ -6,7 +6,7 @@
     larpamd: ["larp-amd"], bogdy: ["victory-bogdy"], justcity: ["JustCity"], xmem: ["VIctory-xmem"], darner: ["Darner"], revictory: ["ReVIctory"],
     rdna3: ["ReVictory-RDNA3"], kestrel: ["kestrel-next"], rx580: ["victory-rx580"], leila: ["Leila"], revive: ["ReVive"],
     vodkardna: ["vodka-rdna"], darlinglucia: ["DarlingLucia"], gimmzy: ["Gimmzy"], kelvaroq: ["Kelvaroq"], yotikz: ["yotikz"], clancy: ["clancy-larp"],
-    pengvin: ["PengVIn"], lmb: ["larp-more-better"], palmline: ["Palmline"], other: ["another emulator"],
+    pengvin: ["PengVIn"], lmb: ["larp-more-better"], palmline: ["Palmline"], tequila: ["TEQUILA"], other: ["another emulator"],
   };
   const PLAYED = ["victory", "mandy", "vodka", "justcity"];
   const $ = (id) => document.getElementById(id);
@@ -92,6 +92,7 @@
     vodkardna: ["%APPDATA%\\app.vglalala.vodka-rdna\\data"], darlinglucia: ["%LOCALAPPDATA%\\DarlingLucia\\data"], gimmzy: ["%LOCALAPPDATA%\\larp\\data", "own"],
     kelvaroq: ["%LOCALAPPDATA%\\Kelvaroq\\data"], yotikz: ["", "own", "Yotikz.exe"], clancy: ["", "own", "Clancy Launcher.exe"],   // "": only beside its .exe
     pengvin: ["~/.local/share/PengVIn/saves"], lmb: ["", "own", "larp-launcher.exe"], palmline: ["%LOCALAPPDATA%\\palmline\\data"],
+    tequila: ["C:\\Games\\TEQUILA\\runner\\data", "own"],
   };
   const DRAG = "<code>7952987A</code>";
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -117,7 +118,8 @@
     const [path, own, exe] = DATA[k];
     if (k === "pengvin") return { h: "Open PengVIn's <code>saves</code> folder", p: ["On your Linux PC, open the file manager and press <kbd>Ctrl</kbd> + <kbd>L</kbd>.", `Copy this and paste it there:<span class="path"><code>${esc(path)}</code><button type="button" class="small" data-copy="${esc(path)}">Copy</button></span>`, "Press <kbd>Enter</kbd>. The folder opens.", `<span class="soft">It isn't there? Start the game in PengVIn once, then try again.</span>`] };
     if (!path) return { h: `Open ${name(k)}'s <code>data</code> folder`, p: [`Open the folder ${name(k)} is in (the one with <code>${exe}</code>).`, "Open <code>data</code> there.", `<span class="soft">No <code>data</code> folder? Start the game in ${name(k)} once, then look again.</span>`] };
-    const lost = own ? `Windows can't find it? Open the folder ${name(k)} is in, then open <code>data</code> there.` : `Windows can't find it? Start the game in ${name(k)} once, then try again.`;
+    const lost = k === "tequila" ? "Windows can't find it? Open the folder TEQUILA is in (the one with <code>launch.exe</code>), then <code>runner</code>, then <code>data</code>."
+      : own ? `Windows can't find it? Open the folder ${name(k)} is in, then open <code>data</code> there.` : `Windows can't find it? Start the game in ${name(k)} once, then try again.`;
     return { h: `Open ${name(k)}'s <code>data</code> folder`, p: [`Hold the <kbd>Windows</kbd> key and press <kbd>R</kbd>. A small window opens.`, `Copy this and paste it there:<span class="path"><code>${esc(path)}</code><button type="button" class="small" data-copy="${esc(path)}">Copy</button></span>`, "Press <b>OK</b>. A folder opens.", `<span class="soft">${lost}</span>`], pic: PIC.run(path) };
   }
   function getPs5(box, hint) {

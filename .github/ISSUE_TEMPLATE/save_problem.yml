@@ -49,6 +49,7 @@ body:
         - PengVIn
         - larp-more-better
         - Palmline
+        - TEQUILA
         - Another emulator
     validations:
       required: true
@@ -84,6 +85,7 @@ body:
         - PengVIn
         - larp-more-better
         - Palmline
+        - TEQUILA
         - Another emulator
     validations:
       required: true
@@ -91,7 +93,7 @@ body:
     id: version
     attributes:
       label: App version
-      description: It's in the bottom right corner of the app, e.g. v3.8.1. Leave it empty for the website.
+      description: It's in the bottom right corner of the app, e.g. v3.9.0. Leave it empty for the website.
   - type: dropdown
     id: ps5
     attributes:
@@ -119,7 +121,7 @@ body:
     attributes:
       label: Log / report
       description: |
-        In the app (v3.8.1 or newer), press **Show details**, then **Copy report**, and paste it here. It has your app version, system and the log, with your user name and gamertag hidden.
+        In the app (v3.9.0 or newer), press **Show details**, then **Copy report**, and paste it here. It has your app version, system and the log, with your user name and gamertag hidden.
         Older versions: press **Show details** and paste everything. Command line: paste the output.
       placeholder: Paste the report here.
       render: text
