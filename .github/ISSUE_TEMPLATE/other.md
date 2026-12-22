@@ -12,7 +12,7 @@ assignees: ''
 **Which app and version?** (e.g. GTA6-Save-to-Anything.exe v3.7.0)
 
 
-**Log / report** (in the app v3.8.1 or newer: **Show details** > **Copy report**, then paste it between the lines below)
+**Log / report** (in the app v3.9.0 or newer: **Show details** > **Copy report**, then paste it between the lines below)
 
 ```
 

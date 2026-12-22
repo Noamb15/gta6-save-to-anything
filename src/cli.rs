@@ -49,6 +49,7 @@ pub const USAGE: &str = "GTA VI save converter: PS5 <-> Xbox <-> any PC emulator
                  justcity, victory-xmem, darner, revictory, revictory-rdna3, kestrel-next,
                  victory-rx580, leila, revive, vodka-rdna, darlinglucia, gimmzy,
                  kelvaroq, yotikz, clancy-larp, pengvin, larp-more-better, palmline,
+                 tequila,
                  other (any build with the same save files)
 
   PS5 -> emulator:       gta6save ps5 <emulator> <decrypted PS5 save> [where to save]

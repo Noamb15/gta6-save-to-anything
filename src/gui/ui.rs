@@ -1176,7 +1176,7 @@ impl<C: Converter> Shell<C> {
                     .selected_text(RichText::new(shown).font(m3::body_large()).color(s.on_surface))
                     .show_ui(ui, |ui| {
                         ui.spacing_mut().item_spacing.y = 0.0;
-                        // 28 choices: tight rows, so the whole list shows without scrolling (m3.rs sets how high a popup may be)
+                        // 29 choices: tight rows, so the whole list shows without scrolling (m3.rs sets how high a popup may be)
                         ui.spacing_mut().interact_size.y = 20.0;
                         ui.spacing_mut().button_padding = Vec2::new(12.0, 0.0);
                         let v = ui.visuals_mut();

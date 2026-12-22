@@ -128,6 +128,9 @@ pub enum Emu {
     /// Palmline (DismalWraps/Palmline): a LarpCity fork with the "blobs" file and a data folder of its own,
     /// %LOCALAPPDATA%\palmline\data
     Palmline,
+    /// TEQUILA (neon-agi/tequila): VODKA's save layout; its launch.exe keeps the data folder in runner\data of its
+    /// install folder (C:\Games\TEQUILA by default), tequila.exe on its own in %LOCALAPPDATA%\tequila\data
+    Tequila,
     /// Any other build with the same save files: the user picks its data folder, and the saves already in it
     /// must read with this layout before anything is written
     Other,
@@ -135,7 +138,7 @@ pub enum Emu {
 
 impl Emu {
     /// Every emulator, in the order they are offered.
-    pub const ALL: [Emu; 26] = [
+    pub const ALL: [Emu; 27] = [
         Emu::Victory,
         Emu::Mandy,
         Emu::Vodka,
@@ -161,6 +164,7 @@ impl Emu {
         Emu::PengVin,
         Emu::LarpMoreBetter,
         Emu::Palmline,
+        Emu::Tequila,
         Emu::Other,
     ];
 
@@ -192,6 +196,7 @@ impl Emu {
             Emu::PengVin => "pengvin",
             Emu::LarpMoreBetter => "larp-more-better",
             Emu::Palmline => "palmline",
+            Emu::Tequila => "tequila",
             Emu::Other => "other",
         }
     }
@@ -244,6 +249,7 @@ impl Emu {
             Emu::PengVin => "PengVIn",
             Emu::LarpMoreBetter => "larp-more-better",
             Emu::Palmline => "Palmline",
+            Emu::Tequila => "TEQUILA",
             Emu::Other => "your emulator",
         }
     }
@@ -281,6 +287,8 @@ impl Emu {
             // the second one is for AMD's Zen 5 processors
             Emu::LarpMoreBetter => &["larp.exe", "larp-znver5.exe"],
             Emu::Palmline => &["palmline.exe"],
+            // launch.exe only starts runner\bin\tequila.exe, which the game runs in
+            Emu::Tequila => &["tequila.exe"],
             // the runtime was called victory.exe while the project was VictoryX (and in older source builds)
             Emu::ReVive => &["revive-runtime.exe", "victory.exe"],
             // JustCity.exe is darner.exe when built from source, and both follow DARNER_HOME / DARNER_DATA_DIR
@@ -302,6 +310,7 @@ impl Emu {
                 Emu::VodkaRdna => "usually AppData/Roaming in its Wine folder",
                 Emu::PengVin => "usually ~/.local/share/PengVIn/saves",
                 Emu::Palmline => "usually ~/.local/share/palmline/data",
+                Emu::Tequila => "runner/data in your TEQUILA folder, or AppData/Local in its Wine folder",
                 Emu::Other => "the folder that holds 7952987A",
             };
         }
@@ -324,6 +333,7 @@ impl Emu {
             Emu::PengVin => "PengVIn runs on Linux: ~/.local/share/PengVIn/saves there",
             Emu::LarpMoreBetter => "the data folder next to larp-launcher.exe",
             Emu::Palmline => "usually %LOCALAPPDATA%\\palmline\\data",
+            Emu::Tequila => "runner\\data in your TEQUILA folder, usually C:\\Games\\TEQUILA\\runner\\data",
             Emu::MiniXs | Emu::LarpAmd | Emu::Gimmzy => "the data folder next to its .exe, or %LOCALAPPDATA%\\larp\\data",
             Emu::JustCity => "usually %LOCALAPPDATA%\\JustCity\\data",
             Emu::Darner => "usually %LOCALAPPDATA%\\darner\\data",
@@ -360,6 +370,7 @@ impl Emu {
             Emu::PengVin => pengvin_data_dirs(),
             Emu::LarpMoreBetter => env_dir("LARP_DATA_DIR").into_iter().chain(folders_called("larpmorebetter", &unzip_parents())).collect(),
             Emu::Palmline => palmline_data_dirs(),
+            Emu::Tequila => tequila_data_dirs(),
             Emu::Gimmzy => larp_data_dirs(&["Gimmzy", "GIMZZY", "GimmzyLARP", "GIMZZY LARP"]),
             Emu::VictoryBogdy => {
                 let mut v = local(&["VIctoryBogdy", "data"]);
@@ -589,9 +600,14 @@ pub fn yotikz_data_dirs() -> Vec<PathBuf> {
 /// spaces don't count: "larp-more-better-v0.6.3" and "LarpMoreBetter-0.7.0" are both larpmorebetter), the one
 /// saved in last first.
 fn folders_called(start: &str, parents: &[PathBuf]) -> Vec<PathBuf> {
+    folders_called_with(start, parents, &["data"])
+}
+
+/// Like [`folders_called`], with the data folder at `inside` (["runner", "data"] for TEQUILA).
+fn folders_called_with(start: &str, parents: &[PathBuf], inside: &[&str]) -> Vec<PathBuf> {
     let mut found: Vec<(Option<std::time::SystemTime>, PathBuf)> = Vec::new();
     for e in parents.iter().filter_map(|p| std::fs::read_dir(p).ok()).flatten().flatten() {
-        let data = e.path().join("data");
+        let data = inside.iter().fold(e.path(), |p, s| p.join(s));
         let name = e.file_name().to_string_lossy().to_lowercase().replace(['-', '_', ' '], "");
         if name.starts_with(start) && data.is_dir() && !found.iter().any(|(_, d)| *d == data) {
             found.push((last_saved(&data), data));
@@ -638,6 +654,17 @@ fn clancy_chosen(ini: &str) -> Option<PathBuf> {
         let (k, v) = l.split_once('=')?;
         (k.trim() == "data_dir" && !v.trim().is_empty()).then(|| PathBuf::from(v.trim()))
     })
+}
+
+/// TEQUILA's data folders: a set TEQUILA_DATA_DIR, then runner\data in each "tequila..." folder in the usual
+/// places (its installer's default is C:\Games\TEQUILA, its portable zip is TEQUILA-v<version>-portable-...), the
+/// one saved in last first. Last, tequila.exe's own default when started without launch.exe,
+/// %LOCALAPPDATA%\tequila\data.
+pub fn tequila_data_dirs() -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = env_dir("TEQUILA_DATA_DIR").into_iter().collect();
+    out.extend(folders_called_with("tequila", &unzip_parents(), &["runner", "data"]));
+    out.extend(local(&["tequila", "data"]));
+    out
 }
 
 /// Palmline's data folders: a set PALMLINE_DATA_DIR, then (Linux) its own script's ~/.local/share/palmline/data,
@@ -996,6 +1023,24 @@ mod tests {
     }
 
     #[test]
+    fn tequilas_runner_data_folders_are_found() {
+        let root = std::env::temp_dir().join(format!("gta6save-tequila-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        for n in ["TEQUILA", "TEQUILA-v3.1.1-portable-windows-x64"] {
+            std::fs::create_dir_all(root.join(n).join("runner").join("data")).unwrap();
+        }
+        std::fs::create_dir_all(root.join("tequila-old").join("data")).unwrap(); // no runner folder: not TEQUILA's
+        let mut found = folders_called_with("tequila", &[root.clone()], &["runner", "data"]);
+        let _ = std::fs::remove_dir_all(&root);
+        found.sort();
+        let r = |n: &str| root.join(n).join("runner").join("data");
+        let mut want = vec![r("TEQUILA"), r("TEQUILA-v3.1.1-portable-windows-x64")];
+        want.sort();
+        assert_eq!(found, want);
+        assert_eq!(Emu::from_key("tequila"), Some(Emu::Tequila));
+    }
+
+    #[test]
     fn pengvins_config_gives_its_save_folders() {
         let (home, def) = (Path::new("/home/me"), Path::new("/home/me/.local/share/PengVIn/saves"));
         let p = |t: &str| pengvin_chosen(t, home, def);
@@ -1018,6 +1063,7 @@ mod tests {
         assert_eq!(Emu::from_key("clancy"), Some(Emu::ClancyLarp));
         assert_eq!(Emu::from_key("LMB"), Some(Emu::LarpMoreBetter));
         assert!(Emu::Palmline.writes_blobs() && !Emu::PengVin.writes_blobs());
+        assert!(!Emu::Tequila.writes_blobs() && Emu::Tequila.is_direct());
         assert!(Emu::ClancyLarp.writes_blobs() && !Emu::Vodka.writes_blobs());
     }
 }

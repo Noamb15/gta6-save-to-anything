@@ -34,6 +34,7 @@ body:
         - PengVIn
         - larp-more-better
         - Palmline
+        - TEQUILA
         - Another emulator
     validations:
       required: true
@@ -69,6 +70,7 @@ body:
         - PengVIn
         - larp-more-better
         - Palmline
+        - TEQUILA
         - Another emulator
     validations:
       required: true
@@ -86,7 +88,7 @@ body:
     id: version
     attributes:
       label: App version
-      description: It's in the bottom right corner of the app, e.g. v3.8.1.
+      description: It's in the bottom right corner of the app, e.g. v3.9.0.
   - type: textarea
     id: notes
     attributes:
@@ -95,5 +97,5 @@ body:
     id: details
     attributes:
       label: Log / report (optional)
-      description: In the app (v3.8.1 or newer), press **Show details**, then **Copy report**, and paste it here.
+      description: In the app (v3.9.0 or newer), press **Show details**, then **Copy report**, and paste it here.
       render: text

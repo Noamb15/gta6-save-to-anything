@@ -1,4 +1,4 @@
-![GTA VI Save to Anything: PS5 ⇄ Xbox (BETA) ⇄ 25 PC emulators, for Windows and Linux](docs/images/banner-anything-25.png)
+![GTA VI Save to Anything: PS5 ⇄ Xbox (BETA) ⇄ 26 PC emulators, for Windows and Linux](docs/images/banner-anything-26.png)
 
 # GTA 6 Save to Anything: PS5 ⇄ Xbox ⇄ PC emulators, and emulator ⇄ emulator
 
@@ -8,7 +8,7 @@ Move your **GTA VI story saves** anywhere, with **one app**. Website with step-b
 
 - **PS5 ➜ PC:** play your PS5 progress in Victory, Mandy, VODKA, LarpCity, MiniXS, larp-amd, victory-bogdy, JustCity, VIctory-xmem,
   Darner, ReVIctory, ReVictory-RDNA3, kestrel-next, victory-rx580, Leila, ReVive, vodka-rdna, DarlingLucia,
-  Gimmzy, Kelvaroq, yotikz, clancy-larp, PengVIn, larp-more-better or Palmline.
+  Gimmzy, Kelvaroq, yotikz, clancy-larp, PengVIn, larp-more-better, Palmline or TEQUILA.
 - **PC ➜ PS5:** take your PC progress back to your PS5.
 - **PS5 ➜ PS5:** move your saves to another edition of the game, for example from Australia (PPSA38500) to
   US / Europe (PPSA01547). Works in the game. See [PS5 ➜ PS5](#ps5--ps5-another-edition-of-the-game).
@@ -23,10 +23,10 @@ It works with a **jailbroken PS5** (Garlic Save Manager) and, through [garlicsav
 
 **On Linux: [⬇ Download GTA6-Save-to-Anything-linux.tar.gz](https://github.com/Noamb15/gta6-save-to-anything/releases/latest/download/GTA6-Save-to-Anything-linux.tar.gz)** ([how to open it](#on-linux))
 
-**Don't want to download anything? [Convert in your browser](https://noamb15.github.io/gta6-save-to-anything/).** It works for the PS5 and the 25 PC
+**Don't want to download anything? [Convert in your browser](https://noamb15.github.io/gta6-save-to-anything/).** It works for the PS5 and the 26 PC
 emulators, with picture steps, and your saves stay on your computer. Xbox works only in the app.
 
-The app moves saves between the PS5, the Xbox and 25 PC emulators, and puts them in for you.
+The app moves saves between the PS5, the Xbox and 26 PC emulators, and puts them in for you.
 **⚠ The Xbox part is still experimental (BETA), but it works:** Xbox ➜ PC and PC ➜ Xbox were both played. Keep the backup zip the app makes.
 Read [the warnings](#xbox-series-xs-beta) before you use it. Everything else works the same if you never pick Xbox.
 
@@ -90,6 +90,7 @@ The window's design and the Saves page were made by [PonyTrap420](https://github
 | **PengVIn** (Linux only) | straight into its save folder | `~/.local/share/PengVIn/saves`, or the folder set in its `config.toml` (also per profile) | ✅ loaded in the game |
 | **[larp-more-better](https://github.com/larp-more-better/larp-more-better)** | straight into its save folder | the `data` folder next to `larp-launcher.exe` | ✔ checked with its own save code |
 | **[Palmline](https://github.com/DismalWraps/Palmline)** | straight into its save folder | `%LOCALAPPDATA%\palmline\data`, or the save you chose in its launcher | ✔ checked with its own save code |
+| **[TEQUILA](https://github.com/neon-agi/tequila)** | straight into its save folder | `runner\data` in your TEQUILA folder (usually `C:\Games\TEQUILA`), or `%LOCALAPPDATA%\tequila\data` | ✔ checked with its own save code |
 | **Another emulator** | straight into its save folder | you choose its `data` folder (the one with `7952987A` in it) | ✔ only if its saves look the same |
 
 These are the top builds on [PortWatch](https://portwatch-vi.xyz/)'s ranking, plus Victory and Mandy, and five more that players
@@ -189,7 +190,7 @@ so the app puts your saves **straight into the emulator's save folder**, careful
 - **It backs up the saves that are there first**, to a `save-backups` folder next to the emulator's `data` folder,
   for example `%APPDATA%\app.skuza.vodka\save-backups\VODKA saves before PS5 import <date>.zip`.
 - **It won't write while the emulator runs.** It checks for `vodka.exe`, `larp.exe`, `MiniXS.exe`, `bandaid.exe`, `victory.exe`,
-  `victory-amd.exe`, `JustCity.exe`, `darner.exe`, `ReVictory-RDNA3.exe`, `kestrel-next.exe`, `leila.exe`, `DarlingLucia.exe`, `kelvaroq-engine.exe`, `yotikz.exe`, `clancy.exe`, `larp-znver5.exe`, `palmline.exe`, `pengvin` and `revive-runtime.exe`, and asks you to close it first.
+  `victory-amd.exe`, `JustCity.exe`, `darner.exe`, `ReVictory-RDNA3.exe`, `kestrel-next.exe`, `leila.exe`, `DarlingLucia.exe`, `kelvaroq-engine.exe`, `yotikz.exe`, `clancy.exe`, `larp-znver5.exe`, `palmline.exe`, `tequila.exe`, `pengvin` and `revive-runtime.exe`, and asks you to close it first.
 - It adds each save **the way the emulator saves by itself**: as a new version, one higher than what's there, so the emulator loads it.
   For LarpCity, clancy-larp and Palmline it also writes the `blobs` file they keep next to each save.
 - **Your profile and settings there stay as they are.** Slots you don't bring over stay too.
@@ -198,10 +199,11 @@ so the app puts your saves **straight into the emulator's save folder**, careful
 **To undo:** close the emulator, empty `…\data\7952987A\saves`, and unzip the backup into it.
 
 **Where's my emulator's data folder?** The app looks in the places in the [table above](#which-emulators-work), in the emulator's own
-setting (`LARP_DATA_DIR`, `VICTORY_DATA_DIR`, `DARNER_DATA_DIR`, `LEONIDA_DATA_DIR`, `KN_DATA_DIR`, `LEILA_DATA_DIR`, `VICTORYX_DATA_DIR`, `KELVAROQ_DATA_DIR`, `YOTIKZ_DATA_DIR`, `CLANCY_DATA_DIR`, `PALMLINE_DATA_DIR`) if you set one,
+setting (`LARP_DATA_DIR`, `VICTORY_DATA_DIR`, `DARNER_DATA_DIR`, `LEONIDA_DATA_DIR`, `KN_DATA_DIR`, `LEILA_DATA_DIR`, `VICTORYX_DATA_DIR`, `KELVAROQ_DATA_DIR`, `YOTIKZ_DATA_DIR`, `CLANCY_DATA_DIR`, `PALMLINE_DATA_DIR`, `TEQUILA_DATA_DIR`) if you set one,
 in the folder chosen in Leila's, ReVive's, vodka-rdna's, DarlingLucia's, Kelvaroq's, clancy-larp's or Palmline's launcher, and for LarpCity, MiniXS, larp-amd, ReVictory-RDNA3, kestrel-next and Gimmzy
 also in a `Larp`, `MiniXS` or `larp-amd` folder on your Desktop, Downloads, Documents, `C:\Games`, `D:\Games`, `C:\` or `D:\`.
-For yotikz, clancy-larp and larp-more-better it looks there for any folder that starts with `yotikz`, `clancy` or `larp-more-better` (each version has its own), and takes the one you played last.
+For yotikz, clancy-larp, larp-more-better and TEQUILA it looks there for any folder that starts with `yotikz`, `clancy`, `larp-more-better` or `tequila` (each version has its own), and takes the one you played last.
+TEQUILA keeps its saves in `runner\data` inside its folder.
 JustCity can also keep its files in another folder, named in a file `ev-klasoru.txt` next to `JustCity.exe`: then choose that folder's `data` folder yourself.
 If it can't find it, press **Choose…** and pick the folder that has `7952987A` in it (start the game in the emulator once if it has never run).
 
@@ -493,7 +495,7 @@ gta6save <from> <to> ...
     from / to: ps5, xbox, victory, mandy, vodka, larpcity, minixs, larp-amd, victory-bogdy,
                justcity, victory-xmem, darner, revictory, revictory-rdna3, kestrel-next,
                victory-rx580, leila, revive, vodka-rdna, darlinglucia, gimmzy,
-               kelvaroq, yotikz, clancy-larp, pengvin, larp-more-better, palmline, other
+               kelvaroq, yotikz, clancy-larp, pengvin, larp-more-better, palmline, tequila, other
 
 gta6save ps5 <emulator> <decrypted PS5 save> [where to save]
 gta6save <emulator> ps5 <decrypted PS5 save zip> [its saves, or -] [where to save] [--normal-ps5] [--per-save | --all-in-one]
@@ -618,8 +620,9 @@ This was only possible thanks to:
   **[Praisser](https://github.com/Praisser)**: [DarlingLucia](https://github.com/Praisser/DarlingLucia), **[Kelvaroq](https://github.com/fablinoo/kelvaroq)**'s contributors,
   **[Kosko4578](https://github.com/Kosko4578)**: [yotikz](https://github.com/Kosko4578/yotikz),
   **[ka1qux](https://github.com/ka1qux)**: [clancy-larp](https://github.com/ka1qux/clancy-larp), **PengVIn**'s developers,
-  **[larp-more-better](https://github.com/larp-more-better/larp-more-better)**'s contributors
-  and **[DismalWraps](https://github.com/DismalWraps)**: [Palmline](https://github.com/DismalWraps/Palmline), whose save code (`xgamesave.rs`) and data folders the support for each follows.
+  **[larp-more-better](https://github.com/larp-more-better/larp-more-better)**'s contributors,
+  **[DismalWraps](https://github.com/DismalWraps)**: [Palmline](https://github.com/DismalWraps/Palmline)
+  and **[neon-agi](https://github.com/neon-agi)**: [TEQUILA](https://github.com/neon-agi/tequila), whose save code (`xgamesave.rs`) and data folders the support for each follows.
 - **[NotHGM](https://github.com/NotHGM)**: [Save Garage](https://github.com/NotHGM/save-garage), and **[LotteWS](https://github.com/LotteWS)**,
   whose Xbox cloud transfer for it ([NotHGM/save-garage#120](https://github.com/NotHGM/save-garage/pull/120)) first showed how
   GTA VI's Xbox cloud saves can be downloaded and sent back from a Windows PC, signed by the Xbox app. The Xbox support here

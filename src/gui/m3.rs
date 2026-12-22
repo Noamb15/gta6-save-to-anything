@@ -192,8 +192,8 @@ pub fn set_scheme(ctx: &egui::Context, dark: bool) {
     ctx.set_theme(theme);
     ctx.style_mut_of(theme, |st| {
         st.visuals = v;
-        // the most a popup may be high: room for the whole From / To list (28 rows)
-        st.spacing.default_area_size.y = 605.0;
+        // the most a popup may be high: room for the whole From / To list (29 rows)
+        st.spacing.default_area_size.y = 627.0;
     });
 }
 
