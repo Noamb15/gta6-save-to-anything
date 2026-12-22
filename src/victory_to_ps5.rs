@@ -193,7 +193,6 @@ fn how_to(o: Options, top: &str, import: &[(String, String, String, String)]) ->
     }
     line(&mut t, "");
     if o.edition.is_some() {
-        line(&mut t, "EXPERIMENTAL: nobody has loaded one of these saves on a real PS5 yet, so I don't know if it works in the game.");
         line(&mut t, "Keep your original zip.");
         line(&mut t, "");
         line(&mut t, "Only the game's ID was changed. Your story progress is the same, byte for byte.");
@@ -816,7 +815,6 @@ fn pack(entries: &[Entry], new: &BTreeMap<usize, Vec<u8>>, import: &[Import], to
 /// only the game ID in param.sfo changes (and in chives.json, if there is one). Nothing from the new game is needed.
 pub fn change_edition(ps5: &Path, edition: Edition, target: &Path, opts: Options, log: Log) -> Result<Outcome> {
     let opts = Options { edition: Some(edition), ..opts };
-    log("EXPERIMENTAL: nobody has loaded one of these saves on a real PS5 yet. Keep your original zip.\n");
     log(&format!("Reading your decrypted PS5 save: {}", ps5.to_string_lossy()));
     let entries = read_with_edits(ps5)?;
     let where_ = ps5_slot_files(&entries);

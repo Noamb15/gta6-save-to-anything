@@ -56,7 +56,7 @@ pub const USAGE: &str = "GTA VI save converter: PS5 <-> Xbox <-> any PC emulator
                            [--normal-ps5] [--per-save | --all-in-one]
   emulator -> emulator:  gta6save <emulator> <emulator> [its saves, or -] [where to save]
   PS5 -> PS5:            gta6save ps5 ps5 <decrypted PS5 save> [where to save] --edition=PPSA01547
-                           EXPERIMENTAL: for another edition of the game. Not tried on a real PS5 yet.
+                           For another edition of the game, for example PPSA38500 to PPSA01547.
                            It needs no save from the new one.
                            PPSA01547 = US / Europe, PPSA38500 = Australia / NZ, PPSA29660 = Japan
                            [--normal-ps5] [--per-save | --all-in-one]
