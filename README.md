@@ -2,7 +2,7 @@
 
 # GTA 6 Save to Anything: PS5 ⇄ Xbox ⇄ PC emulators, and emulator ⇄ emulator
 
-[![Downloads](https://img.shields.io/github/downloads/Noamb15/gta6-save-to-anything/total?label=downloads&color=brightgreen)](https://github.com/Noamb15/gta6-save-to-anything/releases) [![Stars](https://badgen.net/github/stars/Noamb15/gta6-save-to-anything?color=yellow&icon=github)](https://github.com/Noamb15/gta6-save-to-anything/stargazers)
+[![Downloads](https://img.shields.io/github/downloads/Noamb15/gta6-save-to-anything/total?label=downloads&color=brightgreen)](https://github.com/Noamb15/gta6-save-to-anything/releases) [![Stars](https://badgen.net/github/stars/Noamb15/gta6-save-to-anything?color=yellow&icon=github)](https://github.com/Noamb15/gta6-save-to-anything/stargazers) [![Website visits](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgta6save.goatcounter.com%2Fcounter%2FTOTAL.json&query=%24.count&label=website%20visits&color=blue)](https://noamb15.github.io/gta6-save-to-anything/)
 
 Move your **GTA VI story saves** anywhere, with **one app**. Website with step-by-step guides: **[noamb15.github.io/gta6-save-to-anything](https://noamb15.github.io/gta6-save-to-anything/)**
 
