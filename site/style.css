@@ -42,6 +42,17 @@ code { font: .9em/1.4 Consolas, ui-monospace, Menlo, monospace; background: var(
 .hero h1 { font-size: 1rem; }
 .hero h1 img { width: min(540px, 100%); }
 .hero .lead { font-size: 1.3rem; line-height: 1.45; max-width: 30ch; margin: .9rem 0 2.2rem .5rem; text-shadow: 0 1px 10px #2a0640; font-weight: 600; }
+.downloads { background: #160526e6; border: 1px solid var(--line); border-radius: 16px; padding: 1rem 1.2rem; line-height: 1.35; margin-bottom: 1.4rem; }
+.downloads .count { font-size: 2.5rem; font-weight: 800; line-height: 1.05; color: var(--sun); font-variant-numeric: tabular-nums; }
+.downloads .track { height: 10px; border-radius: 5px; background: #45275f; overflow: hidden; margin: .7rem 0 .4rem; }
+.downloads .fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--hot), var(--sun)); }
+.downloads .left { color: var(--soft); font-size: .97rem; }
+.downloads .tease { font-weight: 700; }
+.downloads .numbers:not([hidden]) + .tease { border-top: 1px solid var(--line); margin-top: .8rem; padding-top: .7rem; }
+@media (min-width: 900px) {
+  .hero .wrap { position: relative; }
+  .downloads { position: absolute; top: 0; right: 0; width: 270px; margin: 0; }
+}
 .picker { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: clamp(1.1rem, 3vw, 2rem); box-shadow: 0 24px 60px #0a0114b0; }
 .route { display: grid; grid-template-columns: 1fr auto 1fr; gap: .9rem; align-items: end; }
 .route label { display: block; font-size: .95rem; color: var(--soft); margin-bottom: .35rem; }
