@@ -12,6 +12,18 @@ on:
 permissions:
   contents: read
 jobs:
+  # next to the build, not before it: the two don't need each other
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --release --locked --lib
+      - name: Make the sample saves
+        run: mkdir samples && GTA6SAVE_SAMPLES="$PWD/samples" cargo test --release --locked --lib make_samples -- --ignored
+      - uses: actions/upload-artifact@v7
+        with: { name: samples, path: samples }
   build:
     runs-on: ubuntu-latest
     steps:
@@ -19,9 +31,6 @@ jobs:
       - run: rustup toolchain install stable --profile minimal --target x86_64-unknown-linux-gnu && rustup default stable
       # keeps the compiled libraries between runs (the app itself is always built fresh)
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test --release --locked --lib
-      - name: Make the sample saves
-        run: mkdir samples && GTA6SAVE_SAMPLES="$PWD/samples" cargo test --release --locked --lib make_samples -- --ignored
       - name: Build for glibc 2.31 and newer (Debian 11, Ubuntu 20.04, SteamOS 3, ...)
         run: |
           python3 -m venv "$RUNNER_TEMP/zig"
@@ -38,10 +47,8 @@ jobs:
           sha256sum GTA6-Save-to-Anything-linux.tar.gz
       - uses: actions/upload-artifact@v7
         with: { name: linux-app, path: GTA6-Save-to-Anything-linux.tar.gz }
-      - uses: actions/upload-artifact@v7
-        with: { name: samples, path: samples }
   try:
-    needs: build
+    needs: [build, test]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
