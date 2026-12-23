@@ -52,8 +52,9 @@ web = []
 
 [profile.release]
 opt-level = 3
-lto = true
-codegen-units = 1
+# not lto = true with one codegen unit: that built 10 times slower, for files 10% smaller and 0.06 s per conversion
+lto = false
+codegen-units = 16
 strip = true
 
 [build-dependencies]
