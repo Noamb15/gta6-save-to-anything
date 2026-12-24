@@ -142,19 +142,86 @@ impl Scheme {
     }
 }
 
+impl Scheme {
+    /// The 25K scheme: gold on a Vice City night. A dark scheme too.
+    pub const fn gold() -> Self {
+        Scheme {
+            primary: hex(0xFFD35C),
+            on_primary: hex(0x3D2C00),
+            primary_container: hex(0x5C4300),
+            on_primary_container: hex(0xFFE7A8),
+            secondary: hex(0xE5C98F),
+            on_secondary: hex(0x3B2C08),
+            secondary_container: hex(0x54406E),
+            on_secondary_container: hex(0xFFE7A8),
+            tertiary: hex(0xFF9CC9),
+            tertiary_container: hex(0x6E1F4B),
+            on_tertiary_container: hex(0xFFD9E8),
+            surface: hex(0x170A26),
+            surface_dim: hex(0x170A26),
+            surface_container_lowest: hex(0x10061C),
+            surface_container_low: hex(0x201030),
+            surface_container: hex(0x28163B),
+            surface_container_high: hex(0x332046),
+            surface_container_highest: hex(0x3F2B53),
+            on_surface: hex(0xF6ECFB),
+            on_surface_variant: hex(0xD8C6E2),
+            outline: hex(0xA08CAE),
+            outline_variant: hex(0x584569),
+            inverse_surface: hex(0xF6ECFB),
+            inverse_on_surface: hex(0x332046),
+            ..Self::dark()
+        }
+    }
+}
+
+/// The looks to choose from.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Theme {
+    Dark,
+    Light,
+    Gold,
+}
+
+impl Theme {
+    pub fn from_key(k: &str) -> Theme {
+        match k {
+            "light" => Theme::Light,
+            "gold" => Theme::Gold,
+            _ => Theme::Dark,
+        }
+    }
+    pub fn key(self) -> &'static str {
+        match self {
+            Theme::Dark => "dark",
+            Theme::Light => "light",
+            Theme::Gold => "gold",
+        }
+    }
+}
+
 fn scheme_id() -> egui::Id {
     egui::Id::unique("m3-scheme")
 }
 
 /// The scheme in use.
 pub fn scheme(ctx: &egui::Context) -> Scheme {
-    ctx.data(|d| d.get_temp::<bool>(scheme_id())).map(|dark| if dark { Scheme::dark() } else { Scheme::light() }).unwrap_or(Scheme::dark())
+    match theme(ctx) {
+        Theme::Dark => Scheme::dark(),
+        Theme::Light => Scheme::light(),
+        Theme::Gold => Scheme::gold(),
+    }
+}
+
+pub fn theme(ctx: &egui::Context) -> Theme {
+    ctx.data(|d| d.get_temp::<Theme>(scheme_id())).unwrap_or(Theme::Dark)
 }
 
 /// Switches the scheme and the egui widgets' colors with it.
-pub fn set_scheme(ctx: &egui::Context, dark: bool) {
-    ctx.data_mut(|d| d.insert_temp(scheme_id(), dark));
+pub fn set_scheme(ctx: &egui::Context, theme: Theme) {
+    ctx.data_mut(|d| d.insert_temp(scheme_id(), theme));
     let s = scheme(ctx);
+    let dark = s.dark;
     let mut v = if dark { egui::Visuals::dark() } else { egui::Visuals::light() };
     v.panel_fill = s.surface;
     v.window_fill = s.surface_container;
@@ -396,10 +463,27 @@ pub fn button_sized(ui: &mut Ui, kind: ButtonKind, icon: Option<&str>, text: &st
         p.galley(egui::pos2(x, rect.center().y - g.size().y / 2.0), g, fg);
     }
     if enabled {
+        pop(ui.ctx(), &resp);
         resp.on_hover_cursor(egui::CursorIcon::PointingHand)
     } else {
         resp
     }
+}
+
+fn pops_id() -> egui::Id {
+    egui::Id::unique("button-pops")
+}
+
+/// A pressed button: a little confetti comes out of it (drawn by party::Confetti).
+fn pop(ctx: &egui::Context, resp: &Response) {
+    if resp.clicked() {
+        ctx.data_mut(|d| d.get_temp_mut_or_default::<Vec<egui::Rect>>(pops_id()).push(resp.rect));
+    }
+}
+
+/// The buttons pressed since the last call.
+pub fn take_pops(ctx: &egui::Context) -> Vec<egui::Rect> {
+    ctx.data_mut(|d| std::mem::take(d.get_temp_mut_or_default::<Vec<egui::Rect>>(pops_id())))
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -432,6 +516,7 @@ pub fn icon_button(ui: &mut Ui, kind: IconButtonKind, icon: &str, tip: &str, ena
     p.text(rect.center(), Align2::CENTER_CENTER, icon, icon_font(18.0), fg);
     let resp = resp.on_hover_text(tip);
     if enabled {
+        pop(ui.ctx(), &resp);
         resp.on_hover_cursor(egui::CursorIcon::PointingHand)
     } else {
         resp

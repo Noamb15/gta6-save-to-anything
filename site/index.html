@@ -30,13 +30,17 @@
 <a class="brand" href="./"><img src="img/anything.svg" width="36" height="36" alt="">GTA 6 Save to Anything</a>
 <nav aria-label="Pages"><a href="ps5-to-pc.html">PS5 to PC</a><a href="pc-to-ps5.html">PC to PS5</a><a href="emulator-to-emulator.html">Emulator to emulator</a><a href="xbox.html">Xbox (BETA)</a><a href="faq.html">FAQ</a><a href="https://github.com/Noamb15/gta6-save-to-anything">GitHub</a></nav>
 </div></header>
+<aside class="party" id="party" aria-label="25,000 downloads"><div class="wrap">
+<p><strong>25,000 downloads.</strong> Thank you! New in the app: the Save Time Machine. Go back to any older save.</p>
+<button type="button" id="throw">More confetti</button>
+</div></aside>
 <main id="main">
 <div class="hero"><div class="wrap">
 <h1><img src="title.svg" width="601" height="232" alt="GTA 6 Save to Anything"></h1>
 <p class="lead">The free GTA 6 save converter: move your GTA VI story saves between PS5, Xbox (BETA) and 26 PC emulators.</p>
 <aside class="downloads" id="downloads" aria-label="Downloads">
-<div class="numbers" hidden><p class="count"></p><p>downloads on GitHub</p><div class="track"><div class="fill"></div></div><p class="left"></p></div>
-<p class="tease">Something big is coming at 25,000 downloads.</p>
+<div class="numbers" hidden><p class="count"></p><p>downloads on GitHub</p></div>
+<p class="tease">The 25K update is here: the Save Time Machine.</p>
 </aside>
 <div class="picker">
 <div class="route">
@@ -56,11 +60,26 @@
 </div></div>
 </div></div>
 
+<section class="wrap"><h2 id="next">What should I add next?</h2>
+<form class="vote" id="vote">
+<label><input type="radio" name="next" value="save-card" data-title="Save Card"><span><b>Save Card</b>Make a picture of your progress to share: your save's name, story percentage and date.</span></label>
+<label><input type="radio" name="next" value="auto-sync" data-title="Auto Sync"><span><b>Auto Sync</b>Keep your emulators on the same save. Off until you turn it on: all of them at once, or only the ones you pick.</span></label>
+<div><button type="submit" disabled>Send my vote</button><p id="votenote" role="status" hidden></p></div>
+<p class="soft">Only your choice is sent. You can vote in the app too.</p>
+</form></section>
+
 <section class="wrap"><div class="split">
 <div class="flow"><h2>See what's in a save before you move it</h2>
 <p>The app's Saves page shows every save with the name and story progress from the game's load menu, when it was saved and its slot.</p>
 <p>It opens PS5 saves, emulator saves, save zips and Xbox backups. It only reads them.</p></div>
 <img class="shot" src="img/m3-saves.png" width="1300" height="1188" alt="The app&#x27;s Saves page: GTA VI saves with their names, story progress and dates" loading=lazy>
+</div></section>
+
+<section class="wrap"><div class="split">
+<div class="flow"><h2>Go back to an older save</h2>
+<p>New in the app: the Save Time Machine. Save a copy before a big mission, give it a name, and put it back whenever you want.</p>
+<p>It copies your saves from now first, so you can undo it. It works with every PC emulator the app finds.</p></div>
+<img class="shot" src="img/m3-time-machine.png" width="1040" height="1152" alt="The app&#x27;s Time Machine page: copies of GTA VI saves on a timeline, with their names and dates" loading=lazy>
 </div></section>
 
 <section class="wrap"><h2>Your old saves stay safe</h2>
@@ -95,6 +114,8 @@
 <script src="pictures.js" defer></script>
 <script src="picker.js" defer></script>
 <script src="downloads.js" defer></script>
+<script src="party.js" defer></script>
+<script src="vote.js" defer></script>
 </main>
 <footer><div class="wrap">
 <div class="links"><a href="https://github.com/Noamb15/gta6-save-to-anything">Source code</a><a href="https://github.com/Noamb15/gta6-save-to-anything/releases">All downloads</a><a href="https://github.com/Noamb15/gta6-save-to-anything/issues/new/choose">Report a problem</a><a href="https://x.com/BusiNoam">@BusiNoam on X</a><a href="https://ko-fi.com/noamb15">Ko-fi</a></div>

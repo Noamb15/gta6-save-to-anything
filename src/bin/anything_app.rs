@@ -24,6 +24,12 @@ mod m3;
 mod ui;
 #[path = "../gui/viewer.rs"]
 mod viewer;
+#[path = "../gui/party.rs"]
+mod party;
+#[path = "../gui/time_page.rs"]
+mod time_page;
+#[path = "../gui/vote_page.rs"]
+mod vote_page;
 
 use gta6save::cli::{self, Side};
 use gta6save::victory::Emu;

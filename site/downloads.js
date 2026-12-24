@@ -1,16 +1,12 @@
-// The downloads box at the top: every release's downloads, straight from GitHub, and how many are left to 25,000.
+// The downloads box at the top: every release's downloads, straight from GitHub.
 // GitHub gives 100 releases at a time. If it can't be read, the box keeps its line without the numbers.
 (() => {
   const box = document.getElementById("downloads");
   if (!box) return;
-  const goal = 25000, fresh = 5 * 60e3, key = "downloads";
-  const format = (n) => n.toLocaleString("en-US");
+  const fresh = 5 * 60e3, key = "downloads";
 
   function show(total) {
-    box.querySelector(".count").textContent = format(total);
-    box.querySelector(".fill").style.width = `${Math.min(100, (total * 100) / goal)}%`;
-    box.querySelector(".left").textContent = total < goal ? `${format(goal - total)} left to ${format(goal)}` : `${format(goal)} reached. Thank you!`;
-    if (total >= goal) box.querySelector(".tease").textContent = "Something big is on its way.";
+    box.querySelector(".count").textContent = total.toLocaleString("en-US");
     box.querySelector(".numbers").hidden = false;
   }
 

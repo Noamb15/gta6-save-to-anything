@@ -183,7 +183,7 @@
     const same = DATA[f]?.[0] && DATA[f][0] === DATA[t]?.[0] ? `<p class="only">${name(f)} and ${name(t)} can use the same folder. Start the game in ${name(t)} first: your saves may already be there.</p>` : "";
     const what = another(f, t) ? `<div class="tip"><b>What this does:</b> it moves your saves to another edition of the game.<br>Example: you played <code>PPSA38500</code> (Australia / NZ) and now have <code>PPSA01547</code> (US / Europe). It takes your <code>PPSA38500</code> saves and makes them <code>PPSA01547</code> saves, so the new game can see them. Your story progress stays the same.</div>` : "";
     const beta = another(f, t) ? `<div class="tip"><b>Works in the game:</b> a tester moved an Australia / NZ save (<code>PPSA38500</code>) to a European PS5 (<code>PPSA01547</code>). Keep your original zip anyway.</div>` : "";
-    $("web").innerHTML = `<p class="safe">Your saves stay on this computer. This page uploads nothing.</p>${what}${beta}${same}<ol class="steps big">${list.map(stepHtml).join("")}</ol>
+    $("web").innerHTML = `<p class="safe">Your saves stay on this computer. This page never uploads them.</p>${what}${beta}${same}<ol class="steps big">${list.map(stepHtml).join("")}</ol>
       <p class="state">${beta ? "Only the game's ID changes. Your story progress stays the same, byte for byte." : DATA[t] ? "<b>Same save files as the app.</b> Every save is checked before you download it." : plan(f, t).ok} <a href="${guide(plan(f, t))}">Full guide</a></p>`;
     go();
   }
