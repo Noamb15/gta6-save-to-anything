@@ -1,4 +1,4 @@
-![GTA VI Save to Anything: PS5 ⇄ Xbox (BETA) ⇄ 26 PC emulators, for Windows and Linux](docs/images/banner-anything-26b.png)
+![GTA 6 Save to Anything: 25,000 downloads, thank you!](docs/images/road-to-25k.png)
 
 # GTA 6 Save to Anything: GTA 6 save converter for PS5 ⇄ Xbox ⇄ PC emulators
 
