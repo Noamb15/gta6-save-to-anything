@@ -2,7 +2,7 @@
 
 # GTA 6 Save to Anything: GTA 6 save converter for PS5 ⇄ Xbox ⇄ PC emulators
 
-[![Latest version](https://img.shields.io/github/v/release/Noamb15/gta6-save-to-anything?label=version&color=orange)](https://github.com/Noamb15/gta6-save-to-anything/releases/latest) [![Downloads](https://img.shields.io/github/downloads/Noamb15/gta6-save-to-anything/total?label=downloads&color=brightgreen)](https://github.com/Noamb15/gta6-save-to-anything/releases) [![Stars](https://badgen.net/github/stars/Noamb15/gta6-save-to-anything?color=yellow&icon=github)](https://github.com/Noamb15/gta6-save-to-anything/stargazers) [![Website visits](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgta6save.goatcounter.com%2Fcounter%2FTOTAL.json&query=%24.count&label=website%20visits&color=blue)](https://noamb15.github.io/gta6-save-to-anything/) [![Runs on Windows and Linux](https://img.shields.io/badge/runs%20on-Windows%20%2B%20Linux-0078D4)](https://github.com/Noamb15/gta6-save-to-anything/releases/latest) [![MIT license](https://img.shields.io/github/license/Noamb15/gta6-save-to-anything?label=license&color=8A2BE2)](LICENSE) [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-support%20me-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/noamb15)
+[![Latest version](https://img.shields.io/github/v/release/Noamb15/gta6-save-to-anything?label=version&color=orange)](https://github.com/Noamb15/gta6-save-to-anything/releases/latest) [![Downloads](https://img.shields.io/github/downloads/Noamb15/gta6-save-to-anything/total?label=downloads&color=brightgreen)](https://github.com/Noamb15/gta6-save-to-anything/releases) [![Stars](https://badgen.net/github/stars/Noamb15/gta6-save-to-anything?color=yellow&icon=github)](https://github.com/Noamb15/gta6-save-to-anything/stargazers) [![Website visits](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgta6save.goatcounter.com%2Fcounter%2FTOTAL.json%3Fno-events%3D1&query=%24.count&label=website%20visits&color=blue)](https://noamb15.github.io/gta6-save-to-anything/) [![Runs on Windows and Linux](https://img.shields.io/badge/runs%20on-Windows%20%2B%20Linux-0078D4)](https://github.com/Noamb15/gta6-save-to-anything/releases/latest) [![MIT license](https://img.shields.io/github/license/Noamb15/gta6-save-to-anything?label=license&color=8A2BE2)](LICENSE) [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-support%20me-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/noamb15)
 
 A free **GTA 6 save converter**: move your **GTA VI story saves** anywhere, with **one app**. Website with step-by-step guides: **[noamb15.github.io/gta6-save-to-anything](https://noamb15.github.io/gta6-save-to-anything/)**
 
@@ -58,6 +58,25 @@ Click a save for all its details. Saves are only read, never changed. After a co
 The window's design and the Saves page were made by [PonyTrap420](https://github.com/PonyTrap420). It follows Material Design 3, in a dark and a light theme (the sun / moon button at the top right):
 
 ![The Saves page in the light theme](docs/images/m3-saves-light.png)
+
+---
+
+## Save Time Machine: go back to an older save
+
+![The Time Machine page: every copy of the saves on a timeline](docs/images/m3-time-machine.png)
+
+New in v4.0.0, for 25,000 downloads. The **Time Machine** page (left side of the window) keeps copies of a PC emulator's saves
+and puts any of them back:
+
+- **Save a copy now** before a big mission. Click its name to call it what you want.
+- **Put all back** goes back to a copy. **Put back** does the same for one save.
+- **Your saves from now are copied first**, so you can undo it from the same page. Saves in other slots, your profile and your
+  settings stay as they are.
+- **The backups the app already made** before earlier conversions are on the timeline too.
+
+Close the game and the emulator before you go back. Then pick the save in the game's Load menu, because "Continue" may open a newer one.
+It works with every PC emulator the app finds, not with saves on a PS5 or an Xbox. The copies are normal zips in `save-backups`, next to
+the emulator's `data` folder.
 
 ---
 
@@ -144,7 +163,7 @@ share their saves, and the app tells you so. (DelusionFix and bandaid aren't in 
 
 ![PS5 to VODKA, done](docs/images/anything-ps5-to-vodka-done.png)
 
-> **No internet needed.** The `.exe` is all you need: PS5 and PC saves convert offline. Only Xbox (BETA) goes online.
+> **No internet needed.** The `.exe` is all you need: PS5 and PC saves convert offline. Only Xbox (BETA) goes online, and the Vote page when you press Send (it sends your choice, nothing else).
 
 > **Tip:** you can also drop your PS5 zip on the window, or on `GTA6-Save-to-Anything.exe`.
 

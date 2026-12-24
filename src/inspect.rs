@@ -7,8 +7,8 @@
 //! Where each part comes from:
 //!   - name:       the ASAV header's title (UTF-16 at 0x28), e.g. "Building a Life"; on the PS5 the
 //!                 SUBTITLE in sce_sys/param.sfo is used when the header has none
-//!   - percentage: the 4-byte float at 0x158 of the header, e.g. 16.83. The game's load menu shows it
-//!                 rounded, "Building a Life (17%)" (see `menu_percent`)
+//!   - percentage: what the game's load menu shows, "Building a Life (17%)": 7 bits of the "list" number at
+//!                 0x154 of the header (see `progress_of`); without that number, the exact 4-byte float at 0x158
 //!   - picture:    the PS5 save's sce_sys/icon0.png; for other saves, a picture stored inside the
 //!                 decrypted save data (JPEG / PNG, raw or base64) when there is one
 //!   - saved at:   the header's timestamp (0x20, Unix seconds)
@@ -112,16 +112,21 @@ pub struct Inspection {
     pub notes: Vec<String>,
 }
 
-/// The story progress in a save's header: a 4-byte float at 0x158, 0 to 100 (59.4 = "59%" in the game).
+/// The story progress of a save, 0 to 100, as the game's load menu knows it. The menu doesn't use the exact float
+/// at 0x158 (32.67 is "32%" there, 53.46 is "54%"): it uses the save's "list" number at 0x154, where bits 18 to 24
+/// are the progress in 127ths. The float is used when a save has no list number.
 pub fn progress_of(save: &[u8]) -> Option<f32> {
-    let f = f32::from_le_bytes(save.get(0x158..0x15C)?.try_into().ok()?);
-    (0.0..=100.0).contains(&f).then_some(f)
+    let four = |at: usize| -> Option<[u8; 4]> { save.get(at..at + 4)?.try_into().ok() };
+    let exact = f32::from_le_bytes(four(0x158)?);
+    match u32::from_le_bytes(four(0x154)?) {
+        0 => (0.0..=100.0).contains(&exact).then_some(exact),
+        list => Some(((list >> 18) & 0x7F) as f32 * 100.0 / 127.0),
+    }
 }
 
-/// The whole number GTA VI's load menu shows for a progress value. It rounds twice: to one decimal, then to a
-/// whole number (53.46 -> 53.5 -> "54%"; checked against the menu with 10 real saves).
+/// The whole number GTA VI's load menu shows for a progress value.
 pub fn menu_percent(p: f32) -> u32 {
-    ((p as f64 * 10.0).round() / 10.0).round() as u32
+    p.round() as u32
 }
 
 /// A "(17%)" or "17%" in the save's name, if the game put one there.
@@ -538,15 +543,18 @@ mod tests {
     #[test]
     fn percent_values() {
         let mut h = vec![0u8; HDR];
-        h[0x154..0x158].copy_from_slice(&0x1c548100u32.to_le_bytes()); // another value, not the progress
         h[0x158..0x15C].copy_from_slice(&[0xd7, 0xa3, 0x86, 0x41]); // from a real "Building a Life (17%)" save
         assert_eq!(progress_of(&h).map(menu_percent), Some(17));
         h[0x158..0x15C].copy_from_slice(&f32::NAN.to_le_bytes());
         assert_eq!(progress_of(&h), None);
         assert_eq!(progress_of(&h[..0x150]), None);
-        // what the game's load menu showed for real saves
-        for (p, shown) in [(59.40, 59), (57.42, 57), (53.46, 54), (48.51, 49), (37.62, 38), (30.69, 31), (27.72, 28), (17.82, 18), (15.84, 16), (6.93, 7)] {
-            assert_eq!(menu_percent(p), shown);
+        // list numbers of real saves, and what the game's load menu showed for them
+        for (list, shown) in [
+            (0x0a240600u32, 7), (0x18508e00, 16), (0x1c548100, 17), (0x1e5c0f00, 18), (0x2a8c1600, 28), (0x2e9c1a00, 31), (0x32a41c00, 32),
+            (0x36b01e00, 35), (0x3ac02100, 38), (0x4ef82e00, 49), (0x5d102600, 54), (0x65243d00, 57), (0x692c3a00, 59),
+        ] {
+            h[0x154..0x158].copy_from_slice(&list.to_le_bytes());
+            assert_eq!(progress_of(&h).map(menu_percent), Some(shown), "{list:#x}");
         }
         assert_eq!(percent_in_title("Building a Life (17%)"), Some(17.0));
         assert_eq!(percent_in_title("Building a Life"), None);

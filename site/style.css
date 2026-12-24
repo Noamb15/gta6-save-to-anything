@@ -37,6 +37,28 @@ code { font: .9em/1.4 Consolas, ui-monospace, Menlo, monospace; background: var(
 .top nav a { color: var(--soft); text-decoration: none; padding: .45rem 0; font-size: .97rem; }
 .top nav a:hover, .top nav [aria-current] { color: #fff; box-shadow: inset 0 -2px var(--hot); }
 
+/* the 25,000 downloads strip (party.js) */
+.party { background: var(--sun); color: #2b1300; }
+.party .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem 1.4rem; padding-block: .75rem; }
+.party strong { font-size: 1.3rem; font-weight: 800; }
+.party button { font: inherit; font-weight: 700; color: #fff; background: #2a0640; border: 0; border-radius: 10px; padding: .5rem 1.1rem; min-height: 44px; cursor: pointer; }
+.party button:hover { background: #4a1170; }
+.party :focus-visible { outline-color: #2a0640; }
+.confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
+
+/* the poll (vote.js) */
+.vote { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(320px, 40%)), 1fr)); gap: 1rem; margin-top: 1.2rem; }
+.vote label { display: flex; gap: .9rem; align-items: flex-start; background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 1.1rem 1.2rem; cursor: pointer; }
+.vote label:hover { border-color: var(--pink); }
+.vote label:has(:checked) { border-color: var(--sun); }
+.vote b { display: block; font-size: 1.2rem; }
+.vote input { width: 1.3rem; height: 1.3rem; margin: .25rem 0 0; accent-color: var(--sun); flex: none; }
+.vote div, .vote > p { grid-column: 1 / -1; }
+.vote div { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.2rem; }
+.vote button { font: inherit; font-weight: 700; color: #3a1300; background: var(--sun); border: 0; border-radius: 10px; padding: .7rem 1.4rem; min-height: 48px; cursor: pointer; }
+.vote button:disabled { opacity: .5; cursor: default; }
+.vote .no { color: var(--sun); }
+
 /* home: the sunset, with the route picker standing in the sea */
 .hero { background: #12041f url(sunset.svg) right top / auto 620px no-repeat; background-size: max(100%, 1600px) 620px; padding: 3.2rem 0 4rem; }
 .hero h1 { font-size: 1rem; }
@@ -44,9 +66,6 @@ code { font: .9em/1.4 Consolas, ui-monospace, Menlo, monospace; background: var(
 .hero .lead { font-size: 1.3rem; line-height: 1.45; max-width: 30ch; margin: .9rem 0 2.2rem .5rem; text-shadow: 0 1px 10px #2a0640; font-weight: 600; }
 .downloads { background: #160526e6; border: 1px solid var(--line); border-radius: 16px; padding: 1rem 1.2rem; line-height: 1.35; margin-bottom: 1.4rem; }
 .downloads .count { font-size: 2.5rem; font-weight: 800; line-height: 1.05; color: var(--sun); font-variant-numeric: tabular-nums; }
-.downloads .track { height: 10px; border-radius: 5px; background: #45275f; overflow: hidden; margin: .7rem 0 .4rem; }
-.downloads .fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--hot), var(--sun)); }
-.downloads .left { color: var(--soft); font-size: .97rem; }
 .downloads .tease { font-weight: 700; }
 .downloads .numbers:not([hidden]) + .tease { border-top: 1px solid var(--line); margin-top: .8rem; padding-top: .7rem; }
 @media (min-width: 900px) {

@@ -13,7 +13,10 @@
 #![allow(dead_code)]
 
 use crate::m3::{self, icon, ButtonKind, CardKind, IconButtonKind, Tone};
+use crate::party::{self, Confetti, Pressed};
+use crate::time_page::TimePage;
 use crate::viewer::Viewer;
+use crate::vote_page::VotePage;
 pub use eframe::egui::Color32;
 use eframe::egui::{self, Align, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Layout, Margin, RichText, Stroke, Vec2};
 use std::path::{Path, PathBuf};
@@ -139,6 +142,14 @@ impl Settings {
     }
     pub fn set(&mut self, k: &str, v: &str) {
         self.map.insert(k.to_string(), serde_json::Value::String(v.to_string()));
+        self.write();
+    }
+    pub fn remove(&mut self, k: &str) {
+        if self.map.shift_remove(k).is_some() {
+            self.write();
+        }
+    }
+    fn write(&self) {
         if let Some(d) = self.path.parent() {
             let _ = std::fs::create_dir_all(d);
         }
@@ -187,6 +198,8 @@ pub struct TestScript {
     pub decline: bool,
     /// show questions in the window instead of answering them (for pictures and clicks)
     pub real_questions: bool,
+    /// show the 25,000 downloads window (tests leave it out by default)
+    pub party: bool,
     /// answer a step that has both buttons with its "Zip..." button (from `open`) instead of "Folder..."
     pub zip_button: bool,
     /// choices to pick before anything else (index of the choice for each option card)
@@ -236,6 +249,7 @@ impl TestScript {
             shots_at: v.get("shots_at").and_then(|a| a.as_array()).map(|a| a.iter().filter_map(|x| x.as_f64().map(|n| n as f32)).collect()).unwrap_or_default(),
             decline: v.get("decline").and_then(|x| x.as_bool()).unwrap_or(false),
             real_questions: v.get("real_questions").and_then(|x| x.as_bool()).unwrap_or(false),
+            party: v.get("party").and_then(|x| x.as_bool()).unwrap_or(false),
             zip_button: v.get("zip_button").and_then(|x| x.as_bool()).unwrap_or(false),
             options: v.get("options").and_then(|a| a.as_array()).map(|a| a.iter().filter_map(|x| x.as_u64().map(|n| n as usize)).collect()).unwrap_or_default(),
             height: v.get("height").and_then(|x| x.as_f64()).map(|h| h as f32),
@@ -567,6 +581,8 @@ enum Shot {
 enum Page {
     Convert,
     Saves,
+    Time,
+    Vote,
 }
 
 pub struct Shell<C: Converter> {
@@ -602,6 +618,11 @@ pub struct Shell<C: Converter> {
     shot_since: Option<std::time::Instant>,
     page: Page,
     viewer: Viewer,
+    time: TimePage,
+    vote: VotePage,
+    /// the 25,000 downloads window is still to be closed
+    party: bool,
+    confetti: Confetti,
     /// the app icon, for the app bar
     icon_tex: Option<egui::TextureHandle>,
     /// the window's own settings (light or dark)
@@ -623,6 +644,9 @@ impl<C: Converter> Shell<C> {
                 conv.set_option(i, c);
             }
         }
+        let ui_settings = Settings::load("settings-ui.json");
+        // not in the scripted pictures, which it would cover, unless they ask for it
+        let party = ui_settings.get("party25k").is_empty() && test.as_ref().is_none_or(|t| t.party);
         let look = conv.look(); // again: the route and options above can change the steps
         let shot = if test.as_ref().and_then(|t| t.shots_dir.as_ref()).is_some() { Shot::Opened } else { Shot::Idle };
         Shell {
@@ -649,8 +673,12 @@ impl<C: Converter> Shell<C> {
             shot_since: None,
             page: Page::Convert,
             viewer: Viewer::default(),
+            time: TimePage::default(),
+            vote: VotePage::default(),
+            party,
+            confetti: Confetti::default(),
             icon_tex: None,
-            ui_settings: Settings::load("settings-ui.json"),
+            ui_settings,
             sources: None,
             view_step: 0,
         }
@@ -949,7 +977,7 @@ impl<C: Converter> Shell<C> {
             0 => {
                 self.first_run_done = true;
                 if let Some(th) = theme {
-                    m3::set_scheme(ctx, th != "light");
+                    m3::set_scheme(ctx, m3::Theme::from_key(&th));
                 }
                 self.show_saves(&norm(Path::new(view)), ctx);
                 self.view_step = 1;
@@ -999,7 +1027,7 @@ impl<C: Converter> Shell<C> {
         if let Some(p) = dropped.first() {
             if self.page == Page::Saves {
                 self.viewer.load(&norm(p), &ctx);
-            } else if !self.busy() {
+            } else if self.page == Page::Convert && !self.busy() {
                 self.conv.on_drop(&norm(p), &mut self.dialogs);
             }
         }
@@ -1017,7 +1045,7 @@ impl<C: Converter> Shell<C> {
         let icon_tex = self.icon_texture(&ctx);
 
         // top app bar
-        let mut toggle_theme = false;
+        let mut new_theme = None;
         egui::Panel::top("app-bar")
             .resizable(false)
             .show_separator_line(false)
@@ -1032,17 +1060,20 @@ impl<C: Converter> Shell<C> {
                         ui.add(egui::Label::new(RichText::new(self.look.chip).font(m3::label_medium()).color(s.on_surface_variant)).truncate());
                     });
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        let (ic, tip) = if s.dark { (icon::SUN, "Switch to the light theme") } else { (icon::MOON, "Switch to the dark theme") };
+                        // dark, light, gold, and around again; the icon is the next one
+                        let (next, ic, tip) = match m3::theme(&ctx) {
+                            m3::Theme::Dark => (m3::Theme::Light, icon::SUN, "Switch to the light theme"),
+                            m3::Theme::Light => (m3::Theme::Gold, icon::STAR, "Switch to the gold 25K theme"),
+                            m3::Theme::Gold => (m3::Theme::Dark, icon::MOON, "Switch to the dark theme"),
+                        };
                         if m3::icon_button(ui, IconButtonKind::Standard, ic, tip, true).clicked() {
-                            toggle_theme = true;
+                            new_theme = Some(next);
                         }
                     });
                 });
             });
-        if toggle_theme {
-            let dark = !s.dark;
-            m3::set_scheme(&ctx, dark);
-            self.ui_settings.set("theme", if dark { "dark" } else { "light" });
+        if let Some(t) = new_theme {
+            self.use_theme(&ctx, t);
         }
 
         // credits, always visible at the bottom: "Made by Noamb15" (X account), the GitHub link and the Ko-fi link
@@ -1071,6 +1102,8 @@ impl<C: Converter> Shell<C> {
 
         self.questions(&ctx);
         self.thanks_window(&ctx);
+        self.party_window(&ctx);
+        self.confetti.draw(&ctx);
 
         // navigation rail
         let mut go_to = None;
@@ -1088,9 +1121,18 @@ impl<C: Converter> Shell<C> {
                     if m3::rail_item(ui, icon::PICTURE, "Saves", self.page == Page::Saves).on_hover_text("See what is inside your saves").clicked() {
                         go_to = Some(Page::Saves);
                     }
+                    if m3::rail_item(ui, icon::CLOCK, "Time Machine", self.page == Page::Time).on_hover_text("Go back to an older save").clicked() {
+                        go_to = Some(Page::Time);
+                    }
+                    if gta6save::vote::is_open() && m3::rail_item(ui, icon::CHECK, "Vote", self.page == Page::Vote).on_hover_text("Choose what I add next").clicked() {
+                        go_to = Some(Page::Vote);
+                    }
                 });
             });
         if let Some(p) = go_to {
+            if p == Page::Time && self.page != p {
+                self.time.refresh(&ctx);
+            }
             self.page = p;
         }
 
@@ -1112,12 +1154,51 @@ impl<C: Converter> Shell<C> {
                                 let sources = self.save_sources();
                                 self.viewer.ui(ui, &sources, &mut self.dialogs);
                             }
+                            Page::Time => {
+                                let converting = self.busy();
+                                self.time.ui(ui, converting);
+                            }
+                            Page::Vote => {
+                                if self.vote.ui(ui, &mut self.ui_settings) {
+                                    self.confetti.throw();
+                                }
+                            }
                         }
                         ui.add_space(24.0);
                     });
                 });
             });
         });
+    }
+
+    fn use_theme(&mut self, ctx: &egui::Context, t: m3::Theme) {
+        m3::set_scheme(ctx, t);
+        self.ui_settings.set("theme", t.key());
+        if t == m3::Theme::Gold {
+            self.confetti.throw();
+        }
+    }
+
+    /// The first time this version opens: "25,000 downloads. Thank you!", with confetti.
+    fn party_window(&mut self, ctx: &egui::Context) {
+        if self.frames < 5 || !self.party || self.question.is_some() || !self.dialogs.notes.is_empty() {
+            return;
+        }
+        if self.ui_settings.get("party25k").is_empty() {
+            self.ui_settings.set("party25k", "seen");
+            self.confetti.throw();
+        }
+        let Some(pressed) = party::window(ctx) else { return };
+        self.party = false;
+        match pressed {
+            Pressed::TimeMachine => {
+                self.time.refresh(ctx);
+                self.page = Page::Time;
+            }
+            Pressed::Vote => self.page = Page::Vote,
+            Pressed::Gold => self.use_theme(ctx, m3::Theme::Gold),
+            Pressed::Close => {}
+        }
     }
 
     /// The question or message on screen, over the app.
@@ -1577,12 +1658,12 @@ impl<C: Converter> eframe::App for Shell<C> {
 pub fn run<C: Converter + 'static>(conv: C) -> eframe::Result {
     let look = conv.look();
     let title = look.window_title;
-    let dark = Settings::load("settings-ui.json").get("theme") != "light";
+    let theme = m3::Theme::from_key(&Settings::load("settings-ui.json").get("theme"));
     eframe::run_native(
         title,
         options(title, look.icon),
         Box::new(move |cc| {
-            setup(&cc.egui_ctx, dark);
+            setup(&cc.egui_ctx, theme);
             Ok(Box::new(Shell::new(conv)))
         }),
     )
@@ -1640,7 +1721,7 @@ fn linux_fonts(fonts: &mut FontDefinitions) {
     fonts.families.entry(FontFamily::Monospace).or_default().push("noto".to_string());
 }
 
-pub fn setup(ctx: &egui::Context, dark: bool) {
+pub fn setup(ctx: &egui::Context, theme: m3::Theme) {
     let mut fonts = FontDefinitions::default();
     if linux_look() {
         linux_fonts(&mut fonts);
@@ -1686,7 +1767,7 @@ pub fn setup(ctx: &egui::Context, dark: bool) {
         }
     }
     ctx.set_fonts(fonts);
-    m3::set_scheme(ctx, dark);
+    m3::set_scheme(ctx, theme);
     ctx.all_styles_mut(|st| {
         st.spacing.scroll = egui::style::ScrollStyle::floating();
         st.spacing.button_padding = Vec2::new(12.0, 6.0);

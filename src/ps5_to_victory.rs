@@ -312,7 +312,7 @@ pub fn is_running(exe: &str) -> bool {
 
 /// A direct emulator's (VODKA's, LarpCity's, ...) container folder inside `target` (its data folder, the folder
 /// holding it, or any folder above or at the saves), made if it has no saves yet but its title folder is there.
-fn direct_folder(target: &Path, emu: Emu) -> Result<PathBuf> {
+pub(crate) fn direct_folder(target: &Path, emu: Emu) -> Result<PathBuf> {
     if let Some(f) = victory::find_save_folder(target) {
         return Ok(f);
     }
@@ -332,9 +332,17 @@ fn direct_folder(target: &Path, emu: Emu) -> Result<PathBuf> {
     )))
 }
 
+/// Where the backups of a save folder go: <...>\data\7952987A\saves\<user>\<scid> -> <...>\save-backups
+/// (next to "data", so the emulator never reads it).
+pub(crate) fn backups_folder(folder: &Path) -> PathBuf {
+    let data = folder.ancestors().nth(4).unwrap_or(folder);
+    data.parent().unwrap_or(data).join("save-backups")
+}
+
 /// A zip of every container in the emulator's save folder (paths from the user folder, like a Mandy backup),
-/// in "save-backups\" next to its data folder. Returns its path, or None when there was nothing to save.
-fn backup_direct(folder: &Path, emu: Emu, what: &str) -> Result<Option<PathBuf>> {
+/// in "save-backups\" next to its data folder. `why` goes into the zip's name ("before PS5 import").
+/// Returns its path, or None when there was nothing to save.
+pub(crate) fn backup_direct(folder: &Path, emu: Emu, why: &str) -> Result<Option<PathBuf>> {
     let saves = folder
         .parent()
         .and_then(|p| p.parent())
@@ -358,13 +366,11 @@ fn backup_direct(folder: &Path, emu: Emu, what: &str) -> Result<Option<PathBuf>>
     if files.is_empty() {
         return Ok(None);
     }
-    // <...>\data\7952987A\saves -> <...>\save-backups (next to "data", so the emulator never reads it)
-    let data = saves.parent().and_then(|t| t.parent()).unwrap_or(saves);
-    let dir = data.parent().unwrap_or(data).join("save-backups");
+    let dir = backups_folder(folder);
     std::fs::create_dir_all(&dir)?;
     let stamp = chrono::Local::now().format("%Y-%m-%d %H-%M-%S");
     let tag = if emu == Emu::Other { "Emulator" } else { emu.display() };
-    let out = free_name(&dir.join(format!("{} saves before {} import {}.zip", tag, what, stamp)));
+    let out = free_name(&dir.join(format!("{} saves {} {}.zip", tag, why, stamp)));
     let when = files::zip_now();
     let entries: Vec<(String, bool, zip::CompressionMethod, zip::DateTime, &[u8])> =
         files.iter().map(|(n, d)| (n.clone(), false, zip::CompressionMethod::Deflated, when, d.as_slice())).collect();
@@ -386,7 +392,7 @@ pub fn build_slot_files(name: &str, f0: &[u8], emu: Emu) -> Vec<(&'static str, V
 /// one higher than any there (it loads the highest complete version and removes older ones), written as
 /// "v<N>.new" and made live with one rename. LarpCity also keeps the number of blobs (u32 LE) in a "blobs"
 /// file next to the manifest. The profile and settings containers are not touched.
-fn install_direct(folder: &Path, slots: &[(String, Vec<u8>)], emu: Emu, log: Log) -> Result<()> {
+pub(crate) fn install_direct(folder: &Path, slots: &[(String, Vec<u8>)], emu: Emu, log: Log) -> Result<()> {
     for (name, f0) in slots {
         let dir = folder.join(slot_folder(name));
         std::fs::create_dir_all(&dir)?;
@@ -466,7 +472,7 @@ pub fn convert_ps5(ps5_path: &Path, log: Log) -> Result<(Vec<(String, Vec<u8>)>,
 /// The saves already in a direct emulator's folder must read with this tool's layout (folder name = name +
 /// FNV hash, a complete committed version), so nothing is written into a build that keeps them another way.
 /// For "another emulator" there must be at least one, so the layout is known to be the same.
-fn check_layout(folder: &Path, emu: Emu) -> Result<()> {
+pub(crate) fn check_layout(folder: &Path, emu: Emu) -> Result<()> {
     let (mut good, mut bad) = (0, Vec::new());
     for e in std::fs::read_dir(folder)?.flatten() {
         let slot = e.file_name().to_string_lossy().to_string();
@@ -511,7 +517,7 @@ pub fn deliver(slots: Vec<(String, Vec<u8>)>, skipped: Vec<String>, target: &Pat
         let folder = direct_folder(target, emu)?;
         log(&format!("{e}'s saves: {}", folder.to_string_lossy()));
         check_layout(&folder, emu)?;
-        let backup = backup_direct(&folder, emu, what)?;
+        let backup = backup_direct(&folder, emu, &format!("before {} import", what))?;
         match &backup {
             Some(b) => log(&format!("Backed up {e}'s current saves to:\n  {}", b.to_string_lossy())),
             None => log(&format!("{e} has no saves yet, so there was nothing to back up.")),

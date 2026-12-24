@@ -68,7 +68,7 @@ fn cover_uv(img: Vec2, want: Vec2) -> Rect {
     }
 }
 
-fn human_size(n: usize) -> String {
+pub fn human_size(n: usize) -> String {
     let n = n as f64;
     if n >= 1024.0 * 1024.0 {
         format!("{:.1} MB", n / 1024.0 / 1024.0)
@@ -79,12 +79,12 @@ fn human_size(n: usize) -> String {
     }
 }
 
-fn percent_text(p: f32) -> String {
+pub fn percent_text(p: f32) -> String {
     format!("{}%", inspect::menu_percent(p))
 }
 
 /// "Slot 1" for SARC0000, "Autosave" for the autosave.
-fn slot_label(s: &SaveInfo) -> String {
+pub fn slot_label(s: &SaveInfo) -> String {
     if s.autosave {
         return "Autosave".into();
     }
