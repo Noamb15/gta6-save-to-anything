@@ -28,6 +28,7 @@ use crate::{Error, Log, Result};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// GTA VI's service configuration (its title ID 0x7952987A at the end).
 pub const SCID: &str = VICTORY_SCID;
@@ -174,6 +175,28 @@ pub struct Resp {
     /// lower-case names
     pub headers: BTreeMap<String, String>,
     pub body: Vec<u8>,
+}
+
+/// What an "in use" answer says, for the log people put in public reports: numbers and field names only, because its
+/// text could name one of their devices.
+fn in_use_reply(r: &Resp) -> String {
+    let mut out = format!("HTTP {}", r.status);
+    let number = |s: &str| s.len() <= 12 && !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric());
+    for (h, name) in [("x-err", "Xbox error"), ("retry-after", "try again after")] {
+        if let Some(v) = r.headers.get(h).map(|v| v.trim()).filter(|v| number(v)) {
+            out += &format!(", {} {}", name, v);
+        }
+    }
+    if let Ok(Value::Object(m)) = serde_json::from_slice::<Value>(&r.body) {
+        if let Some(c) = m.get("code").and_then(|c| c.as_i64()) {
+            out += &format!(", code {}", c);
+        }
+        let names: Vec<&str> = m.keys().map(|k| k.as_str()).filter(|k| k.len() <= 40 && k.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')).take(12).collect();
+        if !names.is_empty() {
+            out += &format!(", fields: {}", names.join(" "));
+        }
+    }
+    out
 }
 
 /// Something that sends requests for one signed-in Xbox account.
@@ -611,15 +634,15 @@ impl Cloud {
         Ok(out)
     }
 
-    /// Takes the cloud's lock for this account's GTA VI saves. Err(Some(seconds)) while another device has it.
-    fn try_lock(&mut self, ext: &str) -> Result<std::result::Result<(), Option<u64>>> {
+    /// Takes the cloud's lock for this account's GTA VI saves. Err(what it answered) while another device has it.
+    fn try_lock(&mut self, ext: &str) -> Result<std::result::Result<(), String>> {
         self.lock = Some(ext.to_string());
         let r = self.call("PUT", "/lock?friendlyName=GTA6%20Save%20to%20Anything", None, &[("x-xbl-lock-ver", "1")], false);
         match r {
             Ok(r) if r.status == 200 || r.status == 201 => Ok(Ok(())),
             Ok(r) if r.status == 409 || r.status == 423 => {
                 self.lock = None;
-                Ok(Err(r.headers.get("retry-after").and_then(|s| s.trim().parse().ok())))
+                Ok(Err(in_use_reply(&r)))
             }
             Ok(r) => {
                 self.lock = None;
@@ -631,17 +654,22 @@ impl Cloud {
     }
 
     /// Gives the lock back (twice when the first answer doesn't come). `uploaded`: saves were written.
-    fn unlock(&mut self, uploaded: bool) -> Result<()> {
+    /// Ok(false): there was no lock to give back.
+    fn unlock(&mut self, uploaded: bool) -> Result<bool> {
+        self.unlock_tries(uploaded, 2, true)
+    }
+
+    fn unlock_tries(&mut self, uploaded: bool, tries: usize, again: bool) -> Result<bool> {
         if self.lock.is_none() {
-            return Ok(());
+            return Ok(false);
         }
         let suffix = format!("/lock?newSavesUploaded={}", uploaded);
         let mut last = Error::other("lock not given back");
-        for _ in 0..2 {
-            match self.call("DELETE", &suffix, None, &[], true) {
+        for _ in 0..tries {
+            match self.call("DELETE", &suffix, None, &[], again) {
                 Ok(r) if r.status == 200 || r.status == 204 || r.status == 404 => {
                     self.lock = None;
-                    return Ok(());
+                    return Ok(r.status != 404);
                 }
                 Ok(r) => last = Error::user(format!("Xbox Live didn't take the lock back ({})", reply_text(&r))),
                 Err(e) => last = e,
@@ -858,30 +886,87 @@ fn lock_path(dir: &Path) -> PathBuf {
     dir.join(LOCK_FILE)
 }
 
-/// A lock an earlier send may still hold (its answer never came, or the program stopped): given back first.
-fn release_leftover(cloud: &mut Cloud, dir: &Path, log: Log) {
-    let p = lock_path(dir);
-    let Ok(text) = std::fs::read_to_string(&p) else { return };
-    let v: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
-    let (xuid, ext, uploaded) = (
-        v.get("xuid").and_then(|x| x.as_str()).unwrap_or(""),
-        v.get("ext").and_then(|x| x.as_str()).unwrap_or(""),
-        v.get("uploaded").and_then(|x| x.as_bool()).unwrap_or(true),
-    );
-    if xuid != cloud.xuid() || ext.is_empty() {
+/// The locks sends may still hold (an answer never came, or the program stopped), the newest first. The newest one
+/// is written like older versions of the app write it, any others under "older".
+fn read_locks(dir: &Path) -> Vec<Value> {
+    let Some(mut first) = std::fs::read_to_string(lock_path(dir)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) else { return Vec::new() };
+    let older = first.as_object_mut().and_then(|o| o.remove("older"));
+    let mut all = vec![first];
+    if let Some(Value::Array(o)) = older {
+        all.extend(o);
+    }
+    all.retain(|l| l["xuid"].is_string() && l["ext"].as_str().is_some_and(|e| !e.is_empty()));
+    all
+}
+
+fn write_locks(dir: &Path, mut all: Vec<Value>) {
+    if all.is_empty() {
+        let _ = std::fs::remove_file(lock_path(dir));
         return;
     }
-    cloud.lock = Some(ext.to_string());
-    if cloud.unlock(uploaded).is_ok() {
-        log("(gave back a cloud lock an earlier send left behind)");
-        let _ = std::fs::remove_file(&p);
+    all.truncate(10);
+    let mut first = all.remove(0);
+    if !all.is_empty() {
+        first["older"] = Value::Array(all);
     }
+    let _ = std::fs::create_dir_all(dir);
+    let _ = std::fs::write(lock_path(dir), first.to_string());
 }
 
 fn remember_lock(dir: &Path, xuid: &str, ext: &str, uploaded: bool) {
-    let _ = std::fs::create_dir_all(dir);
-    let _ = std::fs::write(lock_path(dir), json!({"xuid": xuid, "ext": ext, "uploaded": uploaded}).to_string());
+    let mut all = read_locks(dir);
+    all.retain(|l| l["ext"] != ext);
+    all.insert(0, json!({"xuid": xuid, "ext": ext, "uploaded": uploaded}));
+    write_locks(dir, all);
 }
+
+fn forget_lock(dir: &Path, ext: &str) {
+    let mut all = read_locks(dir);
+    all.retain(|l| l["ext"] != ext);
+    write_locks(dir, all);
+}
+
+/// Gives back what earlier sends with this account may still hold. One that can't be given back stays remembered.
+/// `but`: the lock this send is asking for.
+fn release_leftover(cloud: &mut Cloud, dir: &Path, but: &str, log: Log) {
+    for l in read_locks(dir) {
+        let ext = l["ext"].as_str().unwrap_or("");
+        if l["xuid"] != cloud.xuid() || ext == but {
+            continue;
+        }
+        cloud.lock = Some(ext.to_string());
+        // while waiting for the cloud, one quick try each time: the wait itself is the pause between tries
+        let (tries, again) = if but.is_empty() { (2, true) } else { (1, false) };
+        match cloud.unlock_tries(l["uploaded"].as_bool().unwrap_or(true), tries, again) {
+            Ok(held) => {
+                forget_lock(dir, ext);
+                if held {
+                    log("(gave back a cloud lock an earlier send left behind)");
+                }
+            }
+            Err(e) => log(&format!("(an earlier send's cloud lock couldn't be given back yet: {})", e)),
+        }
+    }
+}
+
+/// The try (1 to 5) after which a send is waiting because the cloud saves are in use; 0: not waiting.
+static IN_USE: AtomicUsize = AtomicUsize::new(0);
+
+/// For the window: the try after which a send is waiting now, because something else uses the cloud saves.
+pub fn waiting_for_cloud() -> Option<usize> {
+    Some(IN_USE.load(Ordering::SeqCst)).filter(|n| *n > 0)
+}
+
+/// Ends the waiting for the window, however the wait ends.
+struct InUse;
+
+impl Drop for InUse {
+    fn drop(&mut self) {
+        IN_USE.store(0, Ordering::SeqCst);
+    }
+}
+
+pub const QUIT_THE_GAME: &str = "On your Xbox: press the Xbox button, highlight GTA VI, press the Menu button and choose Quit.\nA restart may not be enough: Quick Resume can keep the game paused.\nAlso close it on any other Xbox or cloud gaming with the same account.";
 
 const NO_STORY_TO_REPLACE: &str = "Your Xbox has no GTA VI story saves in the cloud yet, so there is nothing to replace.\n\nOn your Xbox: start GTA VI, make a manual save in each slot you want to bring over,\nquit the game and wait a minute, then press Convert again.";
 
@@ -896,7 +981,7 @@ pub fn send(how: SignIn, slots: Vec<(String, Vec<u8>)>, mut skipped: Vec<String>
     let gamertag = cloud.gamertag();
     let xuid = cloud.xuid();
     log(&format!("Signed in as {} ({}).", gamertag, how.whose()));
-    release_leftover(&mut cloud, backup_dir, log);
+    release_leftover(&mut cloud, backup_dir, "", log);
 
     // before touching anything: the Xbox must already have story saves (only existing slots are replaced)
     if !cloud.list()?.iter().any(|c| c.get("fileName").and_then(|n| n.as_str()).map(|n| n.len() >= 4 && n[..4].eq_ignore_ascii_case("SARC")).unwrap_or(false)) {
@@ -907,21 +992,32 @@ pub fn send(how: SignIn, slots: Vec<(String, Vec<u8>)>, mut skipped: Vec<String>
     let ext = b64(&random_bytes(16));
     remember_lock(backup_dir, &xuid, &ext, false);
     let mut got = false;
-    let fake = std::env::var_os(FAKE_ENV).is_some(); // the tests' stand-in: no real waiting
-    for wait in [0u64, 15, 30, 30, 45] {
+    // the tests' stand-in: no real waiting, or GTA6SAVE_FAKE_LOCK_SECONDS each time
+    let fake = std::env::var_os(FAKE_ENV).map(|_| std::env::var("GTA6SAVE_FAKE_LOCK_SECONDS").ok().and_then(|s| s.parse().ok()).unwrap_or(0u64));
+    let in_use = InUse;
+    let mut answer = String::new();
+    for (n, wait) in [0u64, 15, 30, 30, 45].into_iter().enumerate() {
+        if n == 1 {
+            log("\nSomething is still using your GTA VI cloud saves, most likely the game on your Xbox.");
+            log(QUIT_THE_GAME);
+            log("The app tries again by itself for about 2 minutes, so leave it open.");
+            log(&format!("(Xbox Live's answer: {})", answer));
+        }
         if wait > 0 {
-            log(&format!("  your cloud saves are in use (is GTA VI still running on the Xbox?), waiting {} seconds...", wait));
-            std::thread::sleep(std::time::Duration::from_secs(if fake { 0 } else { wait }));
+            log(&format!("  try {} of 5: still in use, waiting {} seconds...", n, wait));
+            IN_USE.store(n, Ordering::SeqCst);
+            std::thread::sleep(std::time::Duration::from_secs(fake.unwrap_or(wait)));
+            release_leftover(&mut cloud, backup_dir, &ext, log);
         }
         match cloud.try_lock(&ext) {
             Ok(Ok(())) => {
                 got = true;
                 break;
             }
-            Ok(Err(_)) => continue,
+            Ok(Err(a)) => answer = a,
             Err(e) => {
                 if cloud.unlock(false).is_ok() {
-                    let _ = std::fs::remove_file(lock_path(backup_dir));
+                    forget_lock(backup_dir, &ext);
                 }
                 if how == SignIn::Code {
                     let other = if cfg!(windows) { "\nUse the Xbox app's sign-in instead." } else { "" };
@@ -931,11 +1027,14 @@ pub fn send(how: SignIn, slots: Vec<(String, Vec<u8>)>, mut skipped: Vec<String>
             }
         }
     }
+    drop(in_use);
     if !got {
-        let _ = std::fs::remove_file(lock_path(backup_dir));
-        return Err(Error::user(
-            "Your Xbox cloud saves are in use by another device.\nOn your Xbox: quit GTA VI (press the Xbox button > the game > Quit), wait a minute,\nthen press Convert again.",
-        ));
+        forget_lock(backup_dir, &ext);
+        log(&format!("(Xbox Live's last answer: {})", answer));
+        return Err(Error::user(format!(
+            "Your Xbox cloud saves are in use by another device. Nothing on your Xbox was changed.\n\n{}\nThen wait a few minutes and try again.",
+            QUIT_THE_GAME
+        )));
     }
     let result = send_locked(&mut cloud, &slots, &mut skipped, backup_dir, what, &gamertag, log);
     let uploaded = match &result {
@@ -944,9 +1043,7 @@ pub fn send(how: SignIn, slots: Vec<(String, Vec<u8>)>, mut skipped: Vec<String>
     };
     remember_lock(backup_dir, &xuid, &ext, uploaded);
     match cloud.unlock(uploaded) {
-        Ok(()) => {
-            let _ = std::fs::remove_file(lock_path(backup_dir));
-        }
+        Ok(_) => forget_lock(backup_dir, &ext),
         Err(e) => log(&format!("note: the cloud's lock wasn't given back ({}); the next send gives it back first.", e)),
     }
     match result {
@@ -1123,6 +1220,39 @@ mod tests {
         c.unlock(true).unwrap();
         let end: Value = serde_json::from_slice(&std::fs::read(dir.join("state.json")).unwrap()).unwrap();
         assert!(end["lock"].is_null() && end["last_release_uploaded"] == true);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Reports are public: an "in use" answer is logged without its text, which could name a device or a person.
+    #[test]
+    fn an_in_use_answer_is_logged_without_its_text() {
+        let mut headers = BTreeMap::new();
+        headers.insert("retry-after".to_string(), "30".to_string());
+        headers.insert("x-err".to_string(), "Sam's Xbox".to_string());
+        let body = json!({"code": 2019, "description": "locked by Sam's Xbox", "friendlyName": "Sam's Xbox"}).to_string().into_bytes();
+        let t = in_use_reply(&Resp { status: 409, headers, body });
+        assert_eq!(t, "HTTP 409, try again after 30, code 2019, fields: code description friendlyName");
+        assert_eq!(in_use_reply(&Resp { status: 423, headers: BTreeMap::new(), body: b"Sam".to_vec() }), "HTTP 423");
+    }
+
+    /// The lock file older versions of the app wrote is read, and remembering a new lock keeps the old ones.
+    #[test]
+    fn older_locks_stay_remembered() {
+        let dir = std::env::temp_dir().join(format!("gta6save-locks-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(lock_path(&dir), r#"{"xuid":"1","ext":"old","uploaded":true}"#).unwrap();
+        remember_lock(&dir, "1", "new", false);
+        remember_lock(&dir, "1", "new", true); // the same lock again: changed, not added
+        let ext = |d: &Path| read_locks(d).iter().map(|l| l["ext"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+        assert_eq!(ext(&dir), ["new", "old"]);
+        assert_eq!(read_locks(&dir)[0]["uploaded"], true);
+        forget_lock(&dir, "new");
+        assert_eq!(ext(&dir), ["old"]);
+        forget_lock(&dir, "old");
+        assert!(!lock_path(&dir).exists());
+        std::fs::write(lock_path(&dir), "not json").unwrap();
+        assert!(read_locks(&dir).is_empty());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

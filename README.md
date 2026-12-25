@@ -550,7 +550,7 @@ saves go (`Documents\GTA6 Save to Anything\Xbox backups` if left out). The Xbox 
 | `… use a layout this tool does not know` | The emulator or the game changed its save format. The tool stops so nothing breaks. Please open an issue. |
 | `The Xbox app on this PC isn't signed in` | Open the Xbox app and sign in with the account you play GTA VI on, then try again. |
 | `The Xbox app isn't installed` | Install the Xbox app from the Microsoft Store and sign in. |
-| `your cloud saves are in use` / `in use by another device` | Quit GTA VI on your Xbox, wait a minute, then try again. |
+| `still using your GTA VI cloud saves` / `in use by another device` | On your Xbox, press the Xbox button, highlight GTA VI, press the Menu button and choose **Quit** (a restart may not be enough: Quick Resume can keep the game paused). Wait a few minutes, then try again. |
 | `SKIPPED: your Xbox has no save in this slot yet` | Save once in that slot on your Xbox, quit the game, then send again. |
 | `no GTA VI story saves in the cloud yet` | Save in GTA VI on your Xbox, quit it, wait a minute for the cloud sync, then try again. |
 | The game says **"Couldn't load"** | Your PS5 game is probably on a newer update than your PC game dump. Update the dump to the same version. |

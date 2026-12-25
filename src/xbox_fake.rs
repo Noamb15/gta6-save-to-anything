@@ -8,6 +8,7 @@
 //! and it is strict where a mistake would matter: the contract version and package name on every request,
 //! the lock on every write, If-Match on every update, signed requests to the service and unsigned ones to the
 //! upload address. state.json can also say: "signed_in": false, "no_storage": true, "locked_by_other": true, "fail_update": true,
+//! "fail_release": 3 (giving the lock back fails that many times),
 //! "map_shape": true (manifests as a name -> atom map instead of a list), "page_size" (list paging).
 
 use crate::xbox::{atom_id, unb64, Req, Resp, Transport, PFN, SCID, STORAGE};
@@ -173,6 +174,12 @@ impl FakeCloud {
                 resp(200, json!({"lockExpiry": "2099-01-01T00:00:00Z"}))
             }
             ("DELETE", "/lock") => {
+                // "fail_release": how many times giving the lock back fails first
+                if let Some(n) = s["fail_release"].as_u64().filter(|n| *n > 0) {
+                    s["fail_release"] = json!(n - 1);
+                    self.save(&s);
+                    return resp(500, Value::Null);
+                }
                 match s["lock"].as_str() {
                     None => resp(404, Value::Null),
                     Some(_) if !lock_ok(&s) => resp(409, Value::Null),

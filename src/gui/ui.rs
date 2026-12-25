@@ -23,7 +23,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::sync::Arc;
 
-use gta6save::xbox_code;
+use gta6save::{xbox, xbox_code};
 
 pub const X_URL: &str = "https://x.com/BusiNoam";
 pub const REPO_URL: &str = "https://github.com/Noamb15/gta6-save-to-anything";
@@ -599,6 +599,8 @@ pub struct Shell<C: Converter> {
     rx: Option<mpsc::Receiver<Msg>>,
     /// a sign-in code is on screen: it was scrolled into view
     code_seen: bool,
+    /// the "cloud saves are in use" card was scrolled to
+    in_use_seen: bool,
     log: String,
     show_log: bool,
     /// the last finished conversion as text (what, the result, the log), also kept in last-log.txt
@@ -660,6 +662,7 @@ impl<C: Converter> Shell<C> {
             thanked: false,
             rx: None,
             code_seen: false,
+            in_use_seen: false,
             log: String::new(),
             show_log: false,
             last_run: String::new(),
@@ -1508,8 +1511,10 @@ impl<C: Converter> Shell<C> {
         // convert
         let busy = self.busy();
         let code = if busy { xbox_code::waiting() } else { None };
+        let in_use = if busy { xbox::waiting_for_cloud() } else { None };
         let label = match (busy, &code) {
             (true, Some(_)) => "Waiting for your sign-in…",
+            (true, None) if in_use.is_some() => "Waiting for your Xbox saves…",
             (true, None) => "Converting…",
             _ => self.look.go_text,
         };
@@ -1518,6 +1523,17 @@ impl<C: Converter> Shell<C> {
         }
         if let Some(w) = &code {
             self.code_card(ui, w);
+        } else if let Some(n) = in_use {
+            let card = ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 8.0;
+                m3::linear_progress(ui, None, None);
+                let text = format!("{}\n\nTry {} of 5. The app tries again by itself for about 2 minutes, so leave it open.", xbox::QUIT_THE_GAME, n);
+                m3::banner(ui, m3::Tone::Warning, "Your Xbox cloud saves are still in use", &text);
+            });
+            if !self.in_use_seen {
+                self.in_use_seen = true;
+                ui.scroll_to_rect(card.response.rect, Some(Align::Max));
+            }
         } else if busy {
             self.code_seen = false;
             ui.vertical(|ui| {
@@ -1525,6 +1541,10 @@ impl<C: Converter> Shell<C> {
                 m3::linear_progress(ui, None, None);
                 m3::text(ui, "Converting and checking every save, please wait…", m3::body_small(), s.on_surface_variant);
             });
+        }
+
+        if in_use.is_none() {
+            self.in_use_seen = false;
         }
 
         // result
