@@ -5,7 +5,7 @@
 // Just enough of WASI preview 1 for Rust's std::fs, over a tree of Maps. files: {"/in/a.zip": Uint8Array}.
 // Returns { code, log, err, files } with what's in /out afterwards.
 async function run(module, args, files, env) {
-  const ok = 0, BADF = 8, EXIST = 20, INVAL = 28, ISDIR = 31, NOENT = 44, NOTDIR = 54;
+  const ok = 0, BADF = 8, EXIST = 20, INVAL = 28, ISDIR = 31, NOENT = 44, NOTDIR = 54, NOTSUP = 58;
   const DIR = 3, FILE = 4;
   const root = new Map();                                   // a folder is a Map, a file is { data, size }
   const isDir = (n) => n instanceof Map;
@@ -53,6 +53,21 @@ async function run(module, args, files, env) {
     environ_get: (ptrs, buf) => list(vars, ptrs, buf),
     random_get: (p, n) => { for (let i = 0; i < n; i += 65536) crypto.getRandomValues(bytes(p + i, Math.min(65536, n - i))); return ok; },
     clock_time_get: (id, _precision, p) => { u64(p, id === 0 ? BigInt(Date.now()) * 1000000n : BigInt(Math.round(performance.now() * 1e6))); return ok; },
+    poll_oneoff: (subs, events, n, p) => {
+      if (!n) return INVAL;
+      let done = 0;
+      for (let i = 0; i < n; i++) {
+        const sub = subs + 48 * i, type = view().getUint8(sub + 8);
+        if (type !== 0) continue;
+        const event = events + 32 * done++;
+        const userdata = view().getBigUint64(sub, true);
+        bytes(event, 32).fill(0);
+        u64(event, userdata);
+      }
+      if (!done) return NOTSUP;
+      u32(p, done);
+      return ok;
+    },
     proc_exit: (code) => { throw { exit: code }; },
     fd_prestat_get: (fd, p) => { if (!fds[fd]?.pre) return BADF; u32(p, 0); u32(p + 4, fds[fd].pre.length); return ok; },
     fd_prestat_dir_name: (fd, p, n) => { if (!fds[fd]?.pre) return BADF; bytes(p, n).set(enc.encode(fds[fd].pre).subarray(0, n)); return ok; },
