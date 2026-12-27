@@ -6,7 +6,7 @@
     larpamd: ["larp-amd"], bogdy: ["victory-bogdy"], justcity: ["JustCity"], xmem: ["VIctory-xmem"], darner: ["Darner"], revictory: ["ReVIctory"],
     rdna3: ["ReVictory-RDNA3"], kestrel: ["kestrel-next"], rx580: ["victory-rx580"], leila: ["Leila"], revive: ["ReVive"],
     vodkardna: ["vodka-rdna"], darlinglucia: ["DarlingLucia"], gimmzy: ["Gimmzy"], kelvaroq: ["Kelvaroq"], yotikz: ["yotikz"], clancy: ["clancy-larp"],
-    pengvin: ["PengVIn"], lmb: ["larp-more-better"], palmline: ["Palmline"], tequila: ["TEQUILA"], other: ["another emulator"],
+    pengvin: ["PengVIn"], lmb: ["larp-more-better"], palmline: ["Palmline"], tequila: ["TEQUILA"], suspect: ["Suspect"], coroq: ["coroq"], vcrr: ["vcrr"], kytyps5: ["KytyPS5"], other: ["another emulator"],
   };
   const PLAYED = ["victory", "mandy", "vodka", "justcity"];
   const $ = (id) => document.getElementById(id);
@@ -77,6 +77,7 @@
   }
   function state(t) {
     if (PLAYED.includes(t)) return `<b>Loaded in the game.</b> Converted saves were loaded in ${name(t)}.`;
+    if (t === "kytyps5") return "<b>BETA.</b> One player loaded a VODKA autosave in the game on KytyPS5-Native (Linux on a BC-250). The other slots were checked with KytyPS5's own save code. In the regular KytyPS5 the game still crashes while loading.";
     if (t === "other") return "The app only writes there if the saves already in that folder use the same layout.";
     if (t === "darner") return "<b>Checked through JustCity</b>, a Darner build. Not loaded in the game on Darner yet.";
     return `<b>Checked against ${name(t)}'s own save code.</b> Not loaded in the game there yet.`;
@@ -92,13 +93,14 @@
     vodkardna: ["%APPDATA%\\app.vglalala.vodka-rdna\\data"], darlinglucia: ["%LOCALAPPDATA%\\DarlingLucia\\data"], gimmzy: ["%LOCALAPPDATA%\\larp\\data", "own"],
     kelvaroq: ["%LOCALAPPDATA%\\Kelvaroq\\data"], yotikz: ["", "own", "Yotikz.exe"], clancy: ["", "own", "Clancy Launcher.exe"],   // "": only beside its .exe
     pengvin: ["~/.local/share/PengVIn/saves"], lmb: ["", "own", "larp-launcher.exe"], palmline: ["%LOCALAPPDATA%\\palmline\\data"],
-    tequila: ["C:\\Games\\TEQUILA\\runner\\data", "own"],
+    tequila: ["C:\\Games\\TEQUILA\\runner\\data", "own"], suspect: ["%LOCALAPPDATA%\\VIctorySuspect\\data"], coroq: ["%LOCALAPPDATA%\\Coroq\\data"], vcrr: ["", "own", "vcrr-launcher.exe"],
   };
   const DRAG = "<code>7952987A</code>";
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const isPs5 = (k) => k === "ps5";
   const imports = (k) => k === "victory" || k === "mandy";
   const onlyApp = (f, t) => f === "xbox" || t === "xbox" ? "Xbox works only in the app, because Microsoft blocks websites from the Xbox sign-in and saves."
+    : f === "kytyps5" || t === "kytyps5" ? "KytyPS5 works only in the app, because its saves are PS5 files inside a folder it already has."
     : t === "other" ? "This one works only in the app, because it first checks how your emulator keeps its saves." : "";
   const chosen = {};                          // box id -> { paths: {"/in/...": File}, root, saves }
   let jail = true, edition = EDITIONS[0][0], done = null;

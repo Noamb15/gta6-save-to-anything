@@ -1,6 +1,6 @@
 [package]
 name = "gta6save"
-version = "4.0.1"
+version = "4.1.0"
 edition = "2024"
 description = "Move GTA VI saves between PS5 and any PC emulator (Victory, Mandy, VODKA, LarpCity, ...), and between emulators."
 license = "MIT"
@@ -28,7 +28,7 @@ ring = "0.17.14"
 ureq = { version = "3.5", default-features = false, features = ["rustls"] }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_Diagnostics_ToolHelp", "Win32_UI_WindowsAndMessaging"] }
 
 # Linux: the window on X11 and Wayland. Their system libraries are opened when the app starts (dlopen), so the
 # app doesn't need them to be built, and works with whichever the desktop has.
@@ -56,6 +56,12 @@ opt-level = 3
 lto = false
 codegen-units = 16
 strip = true
+
+# the Windows files for a release: 10% smaller, about 2 minutes to build (cargo build --profile dist --bins)
+[profile.dist]
+inherits = "release"
+lto = true
+codegen-units = 1
 
 [build-dependencies]
 embed-resource = "3.0.12"

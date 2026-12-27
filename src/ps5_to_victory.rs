@@ -8,6 +8,7 @@ use crate::asav::{self, HDR};
 use crate::files::{self, free_name};
 use crate::params;
 use crate::victory::{self, build_header_file, build_manifest, slot_folder, Container, Emu};
+use crate::victory_to_ps5::Options;
 use crate::{Error, Log, Result};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -281,29 +282,51 @@ pub(crate) fn pad(s: &str, w: usize) -> String {
     format!("{:<w$}", s, w = w)
 }
 
+/// Held while saves are written into an emulator, so a conversion, the Time Machine and Auto Sync never write at
+/// the same time.
+static WRITING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+pub(crate) fn writing() -> std::sync::MutexGuard<'static, ()> {
+    WRITING.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 /// The first of these programs that is running, if any.
 pub fn running(exes: &[&str]) -> Option<String> {
     exes.iter().find(|e| is_running(e)).map(|e| e.to_string())
 }
 
-/// True when a program with this exe name is running (Windows: tasklist; Linux: /proc, where Wine's
-/// programs show up too).
+/// The exe names of all running programs, asked from Windows itself. None when Windows won't say.
+#[cfg(windows)]
+pub(crate) fn running_programs() -> Option<Vec<String>> {
+    use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS};
+    let mut names = Vec::new();
+    // SAFETY: the snapshot handle is checked and closed once, and the entry has its size set as Windows asks
+    unsafe {
+        let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if snap == INVALID_HANDLE_VALUE {
+            return None;
+        }
+        let mut e: PROCESSENTRY32W = std::mem::zeroed();
+        e.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
+        let mut ok = Process32FirstW(snap, &mut e) != 0;
+        while ok {
+            let len = e.szExeFile.iter().position(|&c| c == 0).unwrap_or(e.szExeFile.len());
+            names.push(String::from_utf16_lossy(&e.szExeFile[..len]));
+            ok = Process32NextW(snap, &mut e) != 0;
+        }
+        CloseHandle(snap);
+    }
+    (!names.is_empty()).then_some(names)
+}
+
+/// True when a program with this exe name is running (Linux: /proc, where Wine's programs show up too).
 pub fn is_running(exe: &str) -> bool {
     #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        if let Ok(o) = std::process::Command::new("tasklist")
-            .args(["/FI", &format!("IMAGENAME eq {}", exe), "/NH", "/FO", "CSV"])
-            .creation_flags(CREATE_NO_WINDOW)
-            .output()
-        {
-            return String::from_utf8_lossy(&o.stdout).to_lowercase().contains(&format!("\"{}\"", exe.to_lowercase()));
-        }
-    }
+    return running_programs().is_some_and(|all| all.iter().any(|n| n.eq_ignore_ascii_case(exe)));
     #[cfg(target_os = "linux")]
     return crate::places::runs_in(Path::new("/proc"), exe);
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         let _ = exe;
         false
@@ -422,17 +445,18 @@ pub(crate) fn install_direct(folder: &Path, slots: &[(String, Vec<u8>)], emu: Em
 
 /// The whole conversion. target: where to save (a folder, or a .zip name); emu: any emulator (for the direct
 /// ones: their data folder; the saves are put straight into it).
-pub fn run(ps5_path: &Path, target: &Path, emu: Emu, log: Log) -> Result<Outcome> {
-    let (slots, skipped) = convert_ps5(ps5_path, log)?;
+pub fn run(ps5_path: &Path, target: &Path, emu: Emu, opts: Options, log: Log) -> Result<Outcome> {
+    let (slots, skipped) = convert_ps5(ps5_path, opts, log)?;
     deliver(slots, skipped, target, emu, "PS5", log)
 }
 
 /// Every PS5 story save in `ps5_path` made into an Xbox save (name, Xbox save bytes), each one decrypted again
 /// and checked; the names of the ones that couldn't be converted.
-pub fn convert_ps5(ps5_path: &Path, log: Log) -> Result<(Vec<(String, Vec<u8>)>, Vec<String>)> {
+pub fn convert_ps5(ps5_path: &Path, opts: Options, log: Log) -> Result<(Vec<(String, Vec<u8>)>, Vec<String>)> {
     log(&format!("Reading PS5 save: {}", ps5_path.to_string_lossy()));
-    let (ps5, notes) = read_ps5_saves(ps5_path)?;
+    let (mut ps5, notes) = read_ps5_saves(ps5_path)?;
     log(&format!("  found {} story save(s)", ps5.len()));
+    opts.only_picked(&mut ps5, log)?;
     for n in &notes {
         log(&format!("  note: {}", n));
     }
@@ -506,8 +530,12 @@ pub(crate) fn check_layout(folder: &Path, emu: Emu) -> Result<()> {
 /// direct ones (after a backup, never while it runs), or as Victory's / Mandy's import zip. `what` names
 /// where the saves came from ("PS5", "VODKA", ...), for the backup's name.
 pub fn deliver(slots: Vec<(String, Vec<u8>)>, skipped: Vec<String>, target: &Path, emu: Emu, what: &str, log: Log) -> Result<Outcome> {
+    if emu == Emu::Kyty {
+        return crate::kyty::install(slots, skipped, target, what, log);
+    }
     let extra = if skipped.is_empty() { String::new() } else { format!(", {} skipped: {}", skipped.len(), skipped.join(", ")) };
     if emu.is_direct() {
+        let _writing = writing();
         let e = emu.display();
         if let Some(exe) = running(emu.exes()) {
             // PengVIn is no Windows program
@@ -543,4 +571,17 @@ pub fn deliver(slots: Vec<(String, Vec<u8>)>, skipped: Vec<String>, target: &Pat
         log(&format!("\nDone! Your import file is:\n  {}\n", out.to_string_lossy()));
     }
     Ok(Outcome { zip: out, converted: slots.len(), skipped })
+}
+
+#[cfg(all(test, windows))]
+mod running_tests {
+    use super::{is_running, running};
+
+    #[test]
+    fn finds_this_program_and_not_a_made_up_one() {
+        let me = std::env::current_exe().unwrap().file_name().unwrap().to_string_lossy().to_string();
+        assert!(is_running(&me) && is_running(&me.to_uppercase()));
+        assert_eq!(running(&["no-such-program-1f3a.exe", &me]), Some(me.clone()));
+        assert_eq!(running(&["no-such-program-1f3a.exe"]), None);
+    }
 }

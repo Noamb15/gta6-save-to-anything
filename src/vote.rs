@@ -18,8 +18,8 @@ pub const CHOICES: [Choice; 2] = [
 ];
 
 const COUNTER: &str = "https://gta6save.goatcounter.com/count";
-/// The last day the app shows the poll.
-const LAST_DAY: (i32, u32, u32) = (2027, 1, 31);
+/// The last day the app shows the poll (over: Auto Sync won and is in v4.1.0).
+const LAST_DAY: (i32, u32, u32) = (2026, 12, 25);
 
 pub fn is_open() -> bool {
     chrono::NaiveDate::from_ymd_opt(LAST_DAY.0, LAST_DAY.1, LAST_DAY.2).is_some_and(|d| chrono::Local::now().date_naive() <= d)

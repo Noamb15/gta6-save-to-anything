@@ -49,7 +49,7 @@ pub const USAGE: &str = "GTA VI save converter: PS5 <-> Xbox <-> any PC emulator
                  justcity, victory-xmem, darner, revictory, revictory-rdna3, kestrel-next,
                  victory-rx580, leila, revive, vodka-rdna, darlinglucia, gimmzy,
                  kelvaroq, yotikz, clancy-larp, pengvin, larp-more-better, palmline,
-                 tequila,
+                 tequila, suspect, coroq, vcrr, kytyps5,
                  other (any build with the same save files)
 
   PS5 -> emulator:       gta6save ps5 <emulator> <decrypted PS5 save> [where to save]
@@ -76,6 +76,10 @@ pub const USAGE: &str = "GTA VI save converter: PS5 <-> Xbox <-> any PC emulator
                   on Linux). Much more experimental, and sending with it is riskier than downloading.
                   Microsoft will show \"Minecraft for Android\". This isn't official and your account could
                   be at risk, but we found no reports of anyone getting banned for it so far.
+  --only=1,3,auto only these saves: slot numbers as the app shows them, and auto for the autosave
+                  (default: all of them). The other slots stay as they are.
+  --take-over     to the Xbox only: when the cloud saves stay in use although the Xbox is off, take them over.
+                  Progress that Xbox hasn't uploaded yet can be lost. If it doesn't work, tell me on GitHub.
 
   its saves:      a data folder, a save folder or a save zip. - (or nothing) = the one on this PC.
   where to save:  Victory: your game's Saves folder (or a .zip name). Mandy: any folder (or a .zip name).
@@ -122,6 +126,7 @@ pub fn ps5_options(flags: &[String]) -> Options {
     if flags.iter().any(|f| f == "--all-in-one") {
         opts.pack = Pack::AllInOne;
     }
+    opts.take_over = flags.iter().any(|f| f == "--take-over");
     opts
 }
 
@@ -140,7 +145,8 @@ pub fn convert(from: Side, to: Side, ps5: Option<&Path>, source: Option<&Path>, 
         }
         (Side::Xbox, Side::Xbox) => Err(Error::user("Both sides are the Xbox. Pick the PS5 or a PC emulator on one side.")),
         (Side::Xbox, Side::Pc(e)) => {
-            let d = xbox::download(how, &backups(source), log)?;
+            let mut d = xbox::download(how, &backups(source), log)?;
+            opts.only_picked(&mut d.saves, log)?;
             let (slots, skipped) = emu_to_emu::check_saves(&d.saves, log)?;
             let o = ps5_to_victory::deliver(slots, skipped, target, e, "Xbox", log)?;
             Ok((o.zip, o.converted, o.skipped, ps5_to_victory::next_steps(e)))
@@ -155,19 +161,19 @@ pub fn convert(from: Side, to: Side, ps5: Option<&Path>, source: Option<&Path>, 
         }
         (Side::Ps5, Side::Xbox) => {
             let ps5 = ps5.ok_or_else(|| Error::user("Choose your decrypted PS5 save."))?;
-            let (slots, skipped) = ps5_to_victory::convert_ps5(ps5, log)?;
-            let o = xbox::send(how, slots, skipped, target, "PS5", log)?;
+            let (slots, skipped) = ps5_to_victory::convert_ps5(ps5, opts, log)?;
+            let o = xbox::send(how, opts.take_over, slots, skipped, target, "PS5", log)?;
             Ok((o.zip, o.converted, o.skipped, xbox::NEXT_STEPS.to_string()))
         }
         (Side::Pc(e), Side::Xbox) => {
-            let (slots, skipped) = emu_to_emu::read_checked(source, e, log)?;
+            let (slots, skipped) = emu_to_emu::read_checked(source, e, opts, log)?;
             let what = if e == Emu::Other { "emulator" } else { e.display() };
-            let o = xbox::send(how, slots, skipped, target, what, log)?;
+            let o = xbox::send(how, opts.take_over, slots, skipped, target, what, log)?;
             Ok((o.zip, o.converted, o.skipped, xbox::NEXT_STEPS.to_string()))
         }
         (Side::Ps5, Side::Pc(e)) => {
             let ps5 = ps5.ok_or_else(|| Error::user("Choose your decrypted PS5 save."))?;
-            let o = ps5_to_victory::run(ps5, target, e, log)?;
+            let o = ps5_to_victory::run(ps5, target, e, opts, log)?;
             Ok((o.zip, o.converted, o.skipped, ps5_to_victory::next_steps(e)))
         }
         (Side::Pc(e), Side::Ps5) => {
@@ -178,10 +184,19 @@ pub fn convert(from: Side, to: Side, ps5: Option<&Path>, source: Option<&Path>, 
             Ok((o.zip, o.converted, o.skipped, format!("{}\n{}", main, more)))
         }
         (Side::Pc(a), Side::Pc(b)) => {
-            let o = emu_to_emu::run(source, a, target, b, log)?;
+            let o = emu_to_emu::run(source, a, target, b, opts, log)?;
             Ok((o.zip, o.converted, o.skipped, ps5_to_victory::next_steps(b)))
         }
     }
+}
+
+/// "1,3,auto" as slot bits: slot 1 is SARC0000 (as the app shows it), auto is the autosave.
+fn picked_slots(only: &str) -> Option<u32> {
+    only.split(',').map(str::trim).try_fold(0, |bits, s| match (s, s.parse::<u32>()) {
+        ("auto", _) => Some(bits | victory_to_ps5::slot_bit(victory_to_ps5::AUTOSAVE)),
+        (_, Ok(n @ 1..=15)) => Some(bits | 1 << (n - 1)),
+        _ => None,
+    })
 }
 
 /// The arguments (without the program name) split into plain ones and "--" flags.
@@ -205,11 +220,14 @@ fn emu_flag(flags: &[String]) -> Result<Option<Emu>> {
 /// ones and the "what next" text.
 pub fn run(all: &[String], cwd: &Path, log: Log) -> Result<(PathBuf, usize, Vec<String>, String)> {
     let (args, flags) = split(all);
-    let known_flag = |f: &str| ["--normal-ps5", "--per-save", "--all-in-one", "--code"].contains(&f) || f.starts_with("--edition=") || Emu::from_key(f).is_some();
+    let known_flag = |f: &str| ["--normal-ps5", "--per-save", "--all-in-one", "--code", "--take-over"].contains(&f) || f.starts_with("--edition=") || f.starts_with("--only=") || Emu::from_key(f).is_some();
     if let Some(bad) = flags.iter().find(|f| !known_flag(f)) {
         return Err(usage_error(&format!("Unknown option: {}", bad)));
     }
     let mut opts = ps5_options(&flags);
+    if let Some(only) = flags.iter().find_map(|f| f.strip_prefix("--only=")) {
+        opts.leave_out = !picked_slots(only).ok_or_else(|| usage_error("--only= takes slot numbers and \"auto\", with commas between them. For example: --only=1,3,auto"))?;
+    }
     let path = |i: usize| args.get(i).filter(|s| s.as_str() != "-").map(PathBuf::from);
     let (from, to, rest) = match args.first().map(|s| s.to_lowercase()) {
         Some(c) if c == "ps5-to-victory" => (Side::Ps5, Side::Pc(emu_flag(&flags)?.unwrap_or(Emu::Victory)), 1),
@@ -264,4 +282,25 @@ pub fn run(all: &[String], cwd: &Path, log: Log) -> Result<(PathBuf, usize, Vec<
         None => default_target(to, cwd)?,
     };
     convert(from, to, ps5.as_deref(), source.as_deref(), &target, opts, how, log)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_takes_the_app_slot_numbers() {
+        assert_eq!(picked_slots("1,3,auto"), Some(1 | 4 | 1 << 15));
+        assert_eq!(picked_slots(" 15 "), Some(1 << 14));
+        for bad in ["", "0", "16", "1,", "x", "-1"] {
+            assert_eq!(picked_slots(bad), None, "{bad}");
+        }
+        let o = Options { leave_out: !picked_slots("2").unwrap(), ..Options::default() };
+        let mut saves: std::collections::BTreeMap<String, u8> = ["SARC0000", "SARC0001", "SARC0015"].map(|s| (s.to_string(), 0)).into();
+        o.only_picked(&mut saves, &mut |_: &str| {}).unwrap();
+        assert_eq!(saves.keys().collect::<Vec<_>>(), ["SARC0001"]);
+        saves.remove("SARC0001");
+        saves.insert("SARC0000".into(), 0);
+        assert!(o.only_picked(&mut saves, &mut |_: &str| {}).is_err());
+    }
 }

@@ -16,6 +16,9 @@ use std::path::{Path, PathBuf};
 
 fn main() {
     let all: Vec<String> = std::env::args().skip(1).collect();
+    if let Some(code) = gta6save::xbox::helper(&all) {
+        std::process::exit(code);
+    }
     if all.is_empty() {
         let code = interactive();
         std::process::exit(code);

@@ -37,7 +37,7 @@ code { font: .9em/1.4 Consolas, ui-monospace, Menlo, monospace; background: var(
 .top nav a { color: var(--soft); text-decoration: none; padding: .45rem 0; font-size: .97rem; }
 .top nav a:hover, .top nav [aria-current] { color: #fff; box-shadow: inset 0 -2px var(--hot); }
 
-/* the 25,000 downloads strip (party.js) */
+/* the 30,000 downloads strip (party.js) */
 .party { background: var(--sun); color: #2b1300; }
 .party .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem 1.4rem; padding-block: .75rem; }
 .party strong { font-size: 1.3rem; font-weight: 800; }
@@ -68,6 +68,7 @@ code { font: .9em/1.4 Consolas, ui-monospace, Menlo, monospace; background: var(
 .downloads .count { font-size: 2.5rem; font-weight: 800; line-height: 1.05; color: var(--sun); font-variant-numeric: tabular-nums; }
 .downloads .tease { font-weight: 700; }
 .downloads .numbers:not([hidden]) + .tease { border-top: 1px solid var(--line); margin-top: .8rem; padding-top: .7rem; }
+.downloads .checked { font-size: .92rem; margin-top: .6rem; }
 @media (min-width: 900px) {
   .hero .wrap { position: relative; }
   .downloads { position: absolute; top: 0; right: 0; width: 270px; margin: 0; }
@@ -213,3 +214,11 @@ dialog.thanks .btn { width: 100%; }
 dialog.thanks .btn + .btn { margin-top: .7rem; }
 .about p { max-width: 70ch; margin-top: 1rem; }
 .about ul { max-width: 70ch; margin-top: .8rem; }
+/* the FAQ's picture guides */
+.jump { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.6rem; }
+.jump a { border: 2px solid var(--line); border-radius: 999px; padding: .45rem 1rem; font-weight: 700; text-decoration: none; }
+.jump a:hover { border-color: var(--pink); }
+.guide h2[id], .guide h3[id] { scroll-margin-top: 1.5rem; }
+details > .steps { font-size: 1.05rem; }
+.guide .say h3 { margin-top: 0; }
+html:has(.jump) { scroll-behavior: auto; }

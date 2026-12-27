@@ -1,14 +1,15 @@
-![GTA 6 Save to Anything: 25,000 downloads, thank you!](docs/images/road-to-25k.png)
+![GTA 6 Save to Anything: 30,000 downloads, thank you!](docs/images/road-to-30k.png)
 
 # GTA 6 Save to Anything: GTA 6 save converter for PS5 ⇄ Xbox ⇄ PC emulators
 
-[![Latest version](https://img.shields.io/github/v/release/Noamb15/gta6-save-to-anything?label=version&color=orange)](https://github.com/Noamb15/gta6-save-to-anything/releases/latest) [![Downloads](https://img.shields.io/github/downloads/Noamb15/gta6-save-to-anything/total?label=downloads&color=brightgreen)](https://github.com/Noamb15/gta6-save-to-anything/releases) [![Stars](https://badgen.net/github/stars/Noamb15/gta6-save-to-anything?color=yellow&icon=github)](https://github.com/Noamb15/gta6-save-to-anything/stargazers) [![Website visits](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgta6save.goatcounter.com%2Fcounter%2FTOTAL.json%3Fno-events%3D1&query=%24.count&label=website%20visits&color=blue)](https://noamb15.github.io/gta6-save-to-anything/) [![Runs on Windows and Linux](https://img.shields.io/badge/runs%20on-Windows%20%2B%20Linux-0078D4)](https://github.com/Noamb15/gta6-save-to-anything/releases/latest) [![MIT license](https://img.shields.io/github/license/Noamb15/gta6-save-to-anything?label=license&color=8A2BE2)](LICENSE) [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-support%20me-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/noamb15)
+[![Latest version](https://img.shields.io/github/v/release/Noamb15/gta6-save-to-anything?label=version&color=orange)](https://github.com/Noamb15/gta6-save-to-anything/releases/latest) [![Downloads](https://img.shields.io/github/downloads/Noamb15/gta6-save-to-anything/total?label=downloads&color=brightgreen)](https://github.com/Noamb15/gta6-save-to-anything/releases) [![VirusTotal: 0 of 68 scanners found anything](https://img.shields.io/badge/VirusTotal-0%2F68%20detections-brightgreen?logo=virustotal)](https://www.virustotal.com/gui/file/c59c006016f53c63b7795707e7d03be7f1d2abd48ea3a8e2c0ed0fe516b976df) [![Stars](https://badgen.net/github/stars/Noamb15/gta6-save-to-anything?color=yellow&icon=github)](https://github.com/Noamb15/gta6-save-to-anything/stargazers) [![Website visits](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgta6save.goatcounter.com%2Fcounter%2FTOTAL.json%3Fno-events%3D1&query=%24.count&label=website%20visits&color=blue)](https://noamb15.github.io/gta6-save-to-anything/) [![Runs on Windows and Linux](https://img.shields.io/badge/runs%20on-Windows%20%2B%20Linux-0078D4)](https://github.com/Noamb15/gta6-save-to-anything/releases/latest) [![MIT license](https://img.shields.io/github/license/Noamb15/gta6-save-to-anything?label=license&color=8A2BE2)](LICENSE) [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-support%20me-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/noamb15)
 
 A free **GTA 6 save converter**: move your **GTA VI story saves** anywhere, with **one app**. Website with step-by-step guides: **[noamb15.github.io/gta6-save-to-anything](https://noamb15.github.io/gta6-save-to-anything/)**
 
 - **PS5 ➜ PC:** play your PS5 progress in Victory, Mandy, VODKA, LarpCity, MiniXS, larp-amd, victory-bogdy, JustCity, VIctory-xmem,
   Darner, ReVIctory, ReVictory-RDNA3, kestrel-next, victory-rx580, Leila, ReVive, vodka-rdna, DarlingLucia,
-  Gimmzy, Kelvaroq, yotikz, clancy-larp, PengVIn, larp-more-better, Palmline or TEQUILA.
+  Gimmzy, Kelvaroq, yotikz, clancy-larp, PengVIn, larp-more-better, Palmline, TEQUILA,
+  Suspect, coroq, vcrr or KytyPS5.
 - **PC ➜ PS5:** take your PC progress back to your PS5.
 - **PS5 ➜ PS5:** move your saves to another edition of the game, for example from Australia (PPSA38500) to
   US / Europe (PPSA01547). Works in the game. See [PS5 ➜ PS5](#ps5--ps5-another-edition-of-the-game).
@@ -16,17 +17,18 @@ A free **GTA 6 save converter**: move your **GTA VI story saves** anywhere, with
 - **Xbox ⇄ anything (BETA: Xbox ➜ PC and PC ➜ Xbox both work in the game):** Xbox Series X|S ⇄ PS5, and Xbox ⇄ every
   emulator, through the Xbox cloud. See [Xbox Series X|S (BETA)](#xbox-series-xs-beta).
 
-All these PC emulators run the Xbox Series build of GTA VI and keep the **same save files**, so your saves move between any of them.
+These PC emulators run the Xbox Series build of GTA VI and keep the **same save files**, so your saves move between any of them.
+(KytyPS5 is a PS5 emulator and keeps the PS5's own files; the app changes them for you.)
 It works with a **jailbroken PS5** (Garlic Save Manager) and, through [garlicsaves.com](https://garlicsaves.com/), with a **normal PS5** too.
 
 ## **[⬇ Download GTA6-Save-to-Anything.exe](https://github.com/Noamb15/gta6-save-to-anything/releases/latest/download/GTA6-Save-to-Anything.exe)**
 
 **On Linux: [⬇ Download GTA6-Save-to-Anything-linux.tar.gz](https://github.com/Noamb15/gta6-save-to-anything/releases/latest/download/GTA6-Save-to-Anything-linux.tar.gz)** ([how to open it](#on-linux))
 
-**Don't want to download anything? [Convert in your browser](https://noamb15.github.io/gta6-save-to-anything/).** It works for the PS5 and the 26 PC
-emulators, with picture steps, and your saves stay on your computer. Xbox works only in the app.
+**Don't want to download anything? [Convert in your browser](https://noamb15.github.io/gta6-save-to-anything/).** It works for the PS5 and
+the PC emulators, with picture steps, and your saves stay on your computer. Xbox and KytyPS5 work only in the app.
 
-The app moves saves between the PS5, the Xbox and 26 PC emulators, and puts them in for you.
+The app moves saves between the PS5, the Xbox and 30 PC emulators, and puts them in for you.
 **⚠ The Xbox part is still experimental (BETA), but it works:** Xbox ➜ PC and PC ➜ Xbox were both played. Keep the backup zip the app makes.
 Read [the warnings](#xbox-series-xs-beta) before you use it. Everything else works the same if you never pick Xbox.
 
@@ -61,6 +63,16 @@ The window's design and the Saves page were made by [PonyTrap420](https://github
 
 ---
 
+## Choose which saves to move
+
+![Which saves: two of six picked, and only those two moved](docs/images/m3-which-saves.png)
+
+The app moves **all** your saves, unless you press **Only the ones I pick** under **Which saves**. The list shows the newest save first,
+with its name, story progress and date. The saves you don't pick stay as they are, on both sides.
+
+From an Xbox the list can't be shown, because the app only sees those saves after downloading them. Use `--only=` in the
+[console](#command-line-optional), or pick From **Another emulator** and choose the Xbox backup zip the app made.
+
 ## Save Time Machine: go back to an older save
 
 ![The Time Machine page: every copy of the saves on a timeline](docs/images/m3-time-machine.png)
@@ -77,6 +89,48 @@ and puts any of them back:
 Close the game and the emulator before you go back. Then pick the save in the game's Load menu, because "Continue" may open a newer one.
 It works with every PC emulator the app finds, not with saves on a PS5 or an Xbox. The copies are normal zips in `save-backups`, next to
 the emulator's `data` folder.
+
+---
+
+## Auto Sync: the same saves everywhere
+
+![The Auto Sync page: the emulators, a PS5 and an Xbox have the same saves](docs/images/m3-auto-sync.png)
+
+New in v4.1.0. You voted for it, and it won. Play in one place, close the game, and the others get the new save by themselves:
+your PC emulators, a **jailbroken PS5** and an **Xbox (BETA)**. [Tutorial (pictures included)](https://noamb15.github.io/gta6-save-to-anything/faq.html#auto-sync).
+It is **off until you turn it on**, on the **Auto Sync** page (left side of the window):
+
+- **All of them**, or **only the ones I pick**.
+- **It asks before it replaces something different.** When two places have different saves in the same slot, you choose which one to keep.
+- **It waits until your emulators are closed**, and it makes a copy before every change. The copies are on the Time Machine page
+  (its newest 10 for each emulator, and every one you gave a name).
+- **It never deletes a save.** Your profile and your settings stay as they are.
+
+It works while the app is open (minimized is fine), and catches up when you open it later.
+
+**My consoles**, on the same page:
+
+- **PS5 (jailbroken)**: first open [Garlic SaveMgr](https://github.com/earthonion/garlic-savemgr) 2.0.8 or newer on the PS5. You have to open it again after every
+  restart of the PS5. Then type the PS5's address in the app and press **Connect**. It goes over your home network.
+  [Tutorial (pictures included)](https://noamb15.github.io/gta6-save-to-anything/faq.html#auto-sync-ps5).
+- **Xbox (BETA)**: sign in to the Xbox app on this PC with the account you play on. It goes through your Xbox cloud saves.
+  [Tutorial (pictures included)](https://noamb15.github.io/gta6-save-to-anything/faq.html#auto-sync-xbox).
+- **Quit the game on the console** to get its new save on the PC, and don't start it there while a save goes in (a minute or two).
+- **A save only goes into a slot that already has one on the console.** The app says which slots are missing.
+- **Backups** from before each change are in `Documents\GTA6 Save to Anything`.
+- **An error?** The app says what to do, and [every message is explained here](https://noamb15.github.io/gta6-save-to-anything/faq.html#errors).
+
+**When I stop playing** is a separate choice on the same page, also **off until you turn it on**:
+
+- **Ask me**: you play in VODKA, save and quit, and a small window asks if you want to put the new save into your other emulators. **Sync** does it, **Not now** leaves them alone.
+- **Sync by itself**: the same, without asking.
+
+![The small window: You closed VODKA. Put this save into your other emulators too?](docs/images/auto-sync-ask.png)
+
+With one of these on, it goes on after you close the app, without a window, until you restart the PC. **If you don't want it to keep running after you use it, closing the window with X isn't enough:** press **Close app completely** at the bottom left (your settings stay), or choose **Off**.
+Before you replace or delete the app's file, open the app, choose **Off** and close it, or Windows says the file is in use.
+
+An emulator joins once it has a save, so start the game in it and save once.
 
 ---
 
@@ -110,6 +164,10 @@ the emulator's `data` folder.
 | **[larp-more-better](https://github.com/larp-more-better/larp-more-better)** | straight into its save folder | the `data` folder next to `larp-launcher.exe` | ✔ checked with its own save code |
 | **[Palmline](https://github.com/DismalWraps/Palmline)** | straight into its save folder | `%LOCALAPPDATA%\palmline\data`, or the save you chose in its launcher | ✔ checked with its own save code |
 | **[TEQUILA](https://github.com/neon-agi/tequila)** | straight into its save folder | `runner\data` in your TEQUILA folder (usually `C:\Games\TEQUILA`), or `%LOCALAPPDATA%\tequila\data` | ✔ checked with its own save code |
+| **[Suspect](https://github.com/DKSus17/Suspect)** (VIctory Suspect) | straight into its save folder | `%LOCALAPPDATA%\VIctorySuspect\data` | ✔ checked with its own save code |
+| **coroq** | straight into its save folder | `%LOCALAPPDATA%\Coroq\data`, or the folder or player profile you chose in its launcher | ✔ checked with its own save code |
+| **[vcrr](https://github.com/sh4rron/vcrr)** | straight into its save folder | the `data` folder in your `VCRR` folder (next to `vcrr-launcher.exe`), or the `data_dir` in its `options.ini` | ✔ checked with its own save code |
+| **[KytyPS5](https://github.com/KytyPS5/KytyPS5)** (PS5 emulator, BETA) | straight into its save folder | the `_SaveData` folder next to `kyty_emulator`, or `~/.local/share/KytyPS5-Native/data` on Linux | ✅ a VODKA autosave was loaded in the game on KytyPS5-Native; the other slots were checked with its own save code. [Read this first](#kytyps5-beta) |
 | **Another emulator** | straight into its save folder | you choose its `data` folder (the one with `7952987A` in it) | ✔ only if its saves look the same |
 
 These are the top builds on [PortWatch](https://portwatch-vi.xyz/)'s ranking, plus Victory and Mandy, and five more that players
@@ -163,12 +221,14 @@ share their saves, and the app tells you so. (DelusionFix and bandaid aren't in 
 
 ![PS5 to VODKA, done](docs/images/anything-ps5-to-vodka-done.png)
 
-> **No internet needed.** The `.exe` is all you need: PS5 and PC saves convert offline. Only Xbox (BETA) goes online, and the Vote page when you press Send (it sends your choice, nothing else).
+> **No internet needed.** The `.exe` is all you need: PS5 and PC saves convert offline. Only Xbox (BETA) goes online.
 
 > **Tip:** you can also drop your PS5 zip on the window, or on `GTA6-Save-to-Anything.exe`.
 
 > **"Windows protected your PC"?** The app isn't code-signed (that costs money), so Windows warns about every new `.exe`.
 > Click **More info** ➜ **Run anyway**. All the code is in this repo, and you can build the `.exe` yourself (see [Build it yourself](#build-it-yourself)).
+> **VirusTotal checked v4.1.0 with 68 antivirus scanners, and none of them found anything** (December 27, 2026):
+> [report for the app](https://www.virustotal.com/gui/file/c59c006016f53c63b7795707e7d03be7f1d2abd48ea3a8e2c0ed0fe516b976df), [report for `gta6save.exe`](https://www.virustotal.com/gui/file/0f2659f9ff93bd9b79d9f04bade3c43b7c3078549c73f7cc86ec3327b63d1106).
 
 ### On Linux
 
@@ -209,7 +269,7 @@ so the app puts your saves **straight into the emulator's save folder**, careful
 - **It backs up the saves that are there first**, to a `save-backups` folder next to the emulator's `data` folder,
   for example `%APPDATA%\app.skuza.vodka\save-backups\VODKA saves before PS5 import <date>.zip`.
 - **It won't write while the emulator runs.** It checks for `vodka.exe`, `larp.exe`, `MiniXS.exe`, `bandaid.exe`, `victory.exe`,
-  `victory-amd.exe`, `JustCity.exe`, `darner.exe`, `ReVictory-RDNA3.exe`, `kestrel-next.exe`, `leila.exe`, `DarlingLucia.exe`, `kelvaroq-engine.exe`, `yotikz.exe`, `clancy.exe`, `larp-znver5.exe`, `palmline.exe`, `tequila.exe`, `pengvin` and `revive-runtime.exe`, and asks you to close it first.
+  `victory-amd.exe`, `JustCity.exe`, `darner.exe`, `ReVictory-RDNA3.exe`, `kestrel-next.exe`, `leila.exe`, `DarlingLucia.exe`, `kelvaroq-engine.exe`, `yotikz.exe`, `clancy.exe`, `larp-znver5.exe`, `palmline.exe`, `tequila.exe`, `victory-suspect.exe`, `coroq-engine.exe`, `vcrr.exe`, `pengvin`, `kyty_emulator` and `revive-runtime.exe`, and asks you to close it first.
 - It adds each save **the way the emulator saves by itself**: as a new version, one higher than what's there, so the emulator loads it.
   For LarpCity, clancy-larp and Palmline it also writes the `blobs` file they keep next to each save.
 - **Your profile and settings there stay as they are.** Slots you don't bring over stay too.
@@ -218,13 +278,24 @@ so the app puts your saves **straight into the emulator's save folder**, careful
 **To undo:** close the emulator, empty `…\data\7952987A\saves`, and unzip the backup into it.
 
 **Where's my emulator's data folder?** The app looks in the places in the [table above](#which-emulators-work), in the emulator's own
-setting (`LARP_DATA_DIR`, `VICTORY_DATA_DIR`, `DARNER_DATA_DIR`, `LEONIDA_DATA_DIR`, `KN_DATA_DIR`, `LEILA_DATA_DIR`, `VICTORYX_DATA_DIR`, `KELVAROQ_DATA_DIR`, `YOTIKZ_DATA_DIR`, `CLANCY_DATA_DIR`, `PALMLINE_DATA_DIR`, `TEQUILA_DATA_DIR`) if you set one,
-in the folder chosen in Leila's, ReVive's, vodka-rdna's, DarlingLucia's, Kelvaroq's, clancy-larp's or Palmline's launcher, and for LarpCity, MiniXS, larp-amd, ReVictory-RDNA3, kestrel-next and Gimmzy
+setting (`LARP_DATA_DIR`, `VICTORY_DATA_DIR`, `DARNER_DATA_DIR`, `LEONIDA_DATA_DIR`, `KN_DATA_DIR`, `LEILA_DATA_DIR`, `VICTORYX_DATA_DIR`, `KELVAROQ_DATA_DIR`, `YOTIKZ_DATA_DIR`, `CLANCY_DATA_DIR`, `PALMLINE_DATA_DIR`, `TEQUILA_DATA_DIR`, `SUSPECT_DATA_DIR`, `COROQ_DATA_DIR`, `VCRR_DATA_DIR`) if you set one,
+in the folder chosen in Leila's, ReVive's, vodka-rdna's, DarlingLucia's, Kelvaroq's, clancy-larp's, Palmline's or coroq's launcher, in vcrr's `options.ini`, and for LarpCity, MiniXS, larp-amd, ReVictory-RDNA3, kestrel-next and Gimmzy
 also in a `Larp`, `MiniXS` or `larp-amd` folder on your Desktop, Downloads, Documents, `C:\Games`, `D:\Games`, `C:\` or `D:\`.
-For yotikz, clancy-larp, larp-more-better and TEQUILA it looks there for any folder that starts with `yotikz`, `clancy`, `larp-more-better` or `tequila` (each version has its own), and takes the one you played last.
+For yotikz, clancy-larp, larp-more-better, TEQUILA and vcrr it looks there for any folder that starts with `yotikz`, `clancy`, `larp-more-better`, `tequila` or `vcrr` (each version has its own), and takes the one you played last.
 TEQUILA keeps its saves in `runner\data` inside its folder.
 JustCity can also keep its files in another folder, named in a file `ev-klasoru.txt` next to `JustCity.exe`: then choose that folder's `data` folder yourself.
 If it can't find it, press **Choose…** and pick the folder that has `7952987A` in it (start the game in the emulator once if it has never run).
+
+### KytyPS5 (BETA)
+
+KytyPS5 runs the **PS5** build of GTA VI, so it keeps PS5 save files. The app moves saves both ways: PS5, Xbox or any PC emulator ⇄ KytyPS5.
+You don't need a PS5 save for it, and all your slots come along, not only the ones it already has.
+
+- **Which build plays the game:** GTA VI plays in **[KytyPS5-Native](https://github.com/MastaG/KytyPS5-Native)** (Linux on a BC-250). The regular KytyPS5 still crashes while loading it.
+- **What was tested:** one player loaded an autosave from VODKA in the game there. The other slots open in KytyPS5's own save code, but nobody has confirmed them in the game yet.
+- Start GTA VI in KytyPS5 once first, so its save folder exists. If the app can't find it, press **Choose…** and pick the folder with `_SaveData` in it.
+- Your KytyPS5 saves are backed up first, to `save-backups` next to `_SaveData`. Your profile and settings there stay as they are, so set your controls and picture again.
+- Save Time Machine and Auto Sync don't cover KytyPS5 yet.
 
 ## PC ➜ PC: from one emulator to another
 
@@ -514,12 +585,15 @@ gta6save <from> <to> ...
     from / to: ps5, xbox, victory, mandy, vodka, larpcity, minixs, larp-amd, victory-bogdy,
                justcity, victory-xmem, darner, revictory, revictory-rdna3, kestrel-next,
                victory-rx580, leila, revive, vodka-rdna, darlinglucia, gimmzy,
-               kelvaroq, yotikz, clancy-larp, pengvin, larp-more-better, palmline, tequila, other
+               kelvaroq, yotikz, clancy-larp, pengvin, larp-more-better, palmline, tequila,
+               suspect, coroq, vcrr, kytyps5, other
 
 gta6save ps5 <emulator> <decrypted PS5 save> [where to save]
 gta6save <emulator> ps5 <decrypted PS5 save zip> [its saves, or -] [where to save] [--normal-ps5] [--per-save | --all-in-one]
 gta6save ps5 ps5 <decrypted PS5 save> [where to save] --edition=PPSA01547
 gta6save <emulator> <emulator> [its saves, or -] [where to save]
+
+    --only=1,3,auto    only these saves (slot numbers as the app shows them, auto = the autosave)
 gta6save xbox <emulator> [backup folder, or -] [where to save]
 gta6save xbox ps5 <decrypted PS5 save zip> [backup folder, or -] [where to save]
 gta6save <emulator> xbox [its saves, or -] [backup folder]
@@ -550,7 +624,7 @@ saves go (`Documents\GTA6 Save to Anything\Xbox backups` if left out). The Xbox 
 | `… use a layout this tool does not know` | The emulator or the game changed its save format. The tool stops so nothing breaks. Please open an issue. |
 | `The Xbox app on this PC isn't signed in` | Open the Xbox app and sign in with the account you play GTA VI on, then try again. |
 | `The Xbox app isn't installed` | Install the Xbox app from the Microsoft Store and sign in. |
-| `still using your GTA VI cloud saves` / `in use by another device` | On your Xbox, press the Xbox button, highlight GTA VI, press the Menu button and choose **Quit** (a restart may not be enough: Quick Resume can keep the game paused). Wait a few minutes, then try again. |
+| `still using your GTA VI cloud saves` / `in use by another device` | On your Xbox, press the Xbox button, highlight GTA VI, press the Menu button and choose **Quit** (a restart may not be enough: Quick Resume can keep the game paused). Wait a few minutes, then try again. **The game isn't open anywhere?** Then the Xbox probably never told Xbox Live that it was closed. Start GTA VI on it while it's online, load your story, wait a minute, quit the game and wait 2 more minutes. If it still stays in use, pick **Take over** under **Cloud saves in use** in the app (`--take-over` in the console) and send again. Progress that Xbox hasn't uploaded yet can be lost. If it doesn't work, tell me in an issue. |
 | `SKIPPED: your Xbox has no save in this slot yet` | Save once in that slot on your Xbox, quit the game, then send again. |
 | `no GTA VI story saves in the cloud yet` | Save in GTA VI on your Xbox, quit it, wait a minute for the cloud sync, then try again. |
 | The game says **"Couldn't load"** | Your PS5 game is probably on a newer update than your PC game dump. Update the dump to the same version. |
@@ -641,7 +715,10 @@ This was only possible thanks to:
   **[ka1qux](https://github.com/ka1qux)**: [clancy-larp](https://github.com/ka1qux/clancy-larp), **PengVIn**'s developers,
   **[larp-more-better](https://github.com/larp-more-better/larp-more-better)**'s contributors,
   **[DismalWraps](https://github.com/DismalWraps)**: [Palmline](https://github.com/DismalWraps/Palmline)
-  and **[neon-agi](https://github.com/neon-agi)**: [TEQUILA](https://github.com/neon-agi/tequila), whose save code (`xgamesave.rs`) and data folders the support for each follows.
+  **[neon-agi](https://github.com/neon-agi)**: [TEQUILA](https://github.com/neon-agi/tequila),
+  **[DKSus17](https://github.com/DKSus17)**: [Suspect](https://github.com/DKSus17/Suspect), **coroq**'s contributors
+  and **[sh4rron](https://github.com/sh4rron)**: [vcrr](https://github.com/sh4rron/vcrr), whose save code (`xgamesave.rs`) and data folders the support for each follows.
+- **[KytyPS5](https://github.com/KytyPS5/KytyPS5)**'s contributors and **[MastaG](https://github.com/MastaG)** ([KytyPS5-Native](https://github.com/MastaG/KytyPS5-Native)), whose save code (`libSaveData.cpp`) the KytyPS5 support follows. None of it is copied.
 - **[NotHGM](https://github.com/NotHGM)**: [Save Garage](https://github.com/NotHGM/save-garage), and **[LotteWS](https://github.com/LotteWS)**,
   whose Xbox cloud transfer for it ([NotHGM/save-garage#120](https://github.com/NotHGM/save-garage/pull/120)) first showed how
   GTA VI's Xbox cloud saves can be downloaded and sent back from a Windows PC, signed by the Xbox app. The Xbox support here

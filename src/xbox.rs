@@ -28,7 +28,7 @@ use crate::{Error, Log, Result};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 /// GTA VI's service configuration (its title ID 0x7952987A at the end).
 pub const SCID: &str = VICTORY_SCID;
@@ -210,7 +210,7 @@ pub trait Transport {
 /// True when the Xbox app is installed for this Windows user (or the test stand-in is set).
 pub fn app_installed() -> bool {
     if std::env::var_os(FAKE_ENV).is_some() {
-        return true;
+        return std::env::var_os("GTA6SAVE_FAKE_NO_APP").is_none();
     }
     std::env::var_os("LOCALAPPDATA").map(|l| Path::new(&l).join("Packages").join(XBOX_APP).is_dir()).unwrap_or(false)
 }
@@ -242,6 +242,24 @@ impl SignIn {
             SignIn::App => "Check the Xbox app on this PC.",
             SignIn::Code => "If not, convert again and sign in with the other one.",
         }
+    }
+}
+
+/// This program started with it, inside the Xbox app's package, starts the sign-in helper there and ends.
+pub const HELPER_ARG: &str = "--xbox-helper";
+
+/// Does that when `args` ask for it: the exit code.
+pub fn helper(args: &[String]) -> Option<i32> {
+    if args.first().map(String::as_str) != Some(HELPER_ARG) {
+        return None;
+    }
+    #[cfg(windows)]
+    {
+        Some(broker::helper(&args[1..]))
+    }
+    #[cfg(not(windows))]
+    {
+        Some(2)
     }
 }
 
@@ -277,6 +295,8 @@ mod broker {
     use std::path::PathBuf;
 
     const SCRIPT: &str = include_str!("xbox_broker.ps1");
+    const SCRIPT_NAME: &str = "xbox-helper.ps1";
+    const PIPE: &str = "GTA6SaveToAnything-";
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
     pub struct Broker {
@@ -292,6 +312,25 @@ mod broker {
         root.join("System32").join("WindowsPowerShell").join("v1.0").join("powershell.exe")
     }
 
+    /// Starts the helper script without a window; this program does it when it was started inside the Xbox app's
+    /// package with `HELPER_ARG`. PowerShell started there directly gets a window: with Windows Terminal as the
+    /// default terminal, "-WindowStyle Hidden" leaves an empty one open for as long as the helper runs.
+    pub fn helper(args: &[String]) -> i32 {
+        let [script, pipe] = args else { return 2 };
+        let ours = pipe.strip_prefix(PIPE).is_some_and(|id| id.len() == 32 && id.bytes().all(|c| c.is_ascii_hexdigit()));
+        if !ours || !std::path::Path::new(script).ends_with(SCRIPT_NAME) {
+            return 2;
+        }
+        let started = std::process::Command::new(powershell())
+            .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-PipeName", pipe])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn();
+        started.is_err() as i32
+    }
+
     impl Broker {
         pub fn start(log: Log) -> Result<Broker> {
             if !super::app_installed() {
@@ -301,18 +340,19 @@ mod broker {
             }
             log("Signing in with the Xbox app on this PC...");
             let id: String = super::random_bytes(16).iter().map(|b| format!("{:02x}", b)).collect();
-            let pipe = format!("GTA6SaveToAnything-{}", id);
+            let pipe = format!("{PIPE}{id}");
             let dir = std::env::temp_dir().join(format!("gta6save-xbox-{}", &id[..12]));
             std::fs::create_dir_all(&dir)?;
-            let script = dir.join("xbox-helper.ps1");
+            let script = dir.join(SCRIPT_NAME);
             std::fs::write(&script, SCRIPT)?;
             let ps = powershell();
-            let (s, p) = (script.to_string_lossy().to_string(), ps.to_string_lossy().to_string());
-            if s.contains(['\'', '"']) || p.contains(['\'', '"']) {
+            let me = std::env::current_exe()?;
+            let (s, p) = (script.to_string_lossy().to_string(), me.to_string_lossy().replace('\'', "''"));
+            if s.contains(['\'', '"']) {
                 let _ = std::fs::remove_dir_all(&dir);
                 return Err(Error::user("The temp folder's path has a quote in it, which the Xbox sign-in can't use. Set TEMP to a plain folder."));
             }
-            let args = format!("-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{}\" -PipeName {}", s, pipe);
+            let args = format!("{} \"{}\" {}", super::HELPER_ARG, s, pipe);
             let cmd = format!(
                 "Invoke-CommandInDesktopPackage -PackageFamilyName '{}' -AppId 'Microsoft.Xbox.App' -Command '{}' -Args '{}' -PreventBreakaway -ErrorAction Stop",
                 super::XBOX_APP,
@@ -634,10 +674,98 @@ impl Cloud {
         Ok(out)
     }
 
+    /// The story saves' names and versions: something else here means that a save changed.
+    pub fn versions(&mut self) -> Result<Vec<String>> {
+        let mut v: Vec<String> = self.list()?.iter().filter(|e| story_slot(e["fileName"].as_str().unwrap_or("")).is_some()).map(|e| e.to_string()).collect();
+        v.sort();
+        Ok(v)
+    }
+
+    /// The story saves by slot, and the slots that are there but can't be read.
+    pub fn stories(&mut self) -> Result<(BTreeMap<String, Vec<u8>>, std::collections::BTreeSet<String>)> {
+        let (mut saves, mut broken) = (BTreeMap::new(), std::collections::BTreeSet::new());
+        for entry in self.list()? {
+            let file_name = entry["fileName"].as_str().unwrap_or("").to_string();
+            let Some(slot) = story_slot(&file_name) else { continue };
+            let (manifest, etag) = self.manifest(&file_name)?;
+            let mut atoms = Vec::new();
+            for (name, atom) in manifest_atoms(&manifest)? {
+                if name == DATA || name == HEADER {
+                    let bytes = self.download(&atom)?;
+                    atoms.push((name, atom, bytes));
+                }
+            }
+            let c = CloudFile { file_name, display_name: String::new(), entry, manifest, etag, atoms };
+            match story(&c, &mut |_: &str| {}) {
+                Some((s, data, _)) if s == slot => drop(saves.insert(slot, data)),
+                _ => drop(broken.insert(slot)),
+            }
+        }
+        broken.retain(|s| !saves.contains_key(s));
+        Ok((saves, broken))
+    }
+
+    /// `send` for Auto Sync: nothing is asked, waited for or taken over, and nothing is said to the Convert page.
+    /// `expect`: the saves the decision was made from. When the cloud has others by now, nothing is written.
+    pub fn send_quietly(&mut self, slots: Vec<(String, Vec<u8>)>, expect: &BTreeMap<String, Vec<u8>>, backup_dir: &Path) -> Result<Quiet> {
+        let _one = SENDING.lock().unwrap_or_else(|e| e.into_inner());
+        let log: Log = &mut |_: &str| {};
+        release_leftover(self, backup_dir, "", log);
+        let (xuid, ext, gamertag) = (self.xuid(), b64(&random_bytes(16)), self.gamertag());
+        remember_lock(backup_dir, &xuid, &ext, false);
+        match self.try_lock(&ext, false) {
+            Ok(Ok(())) => {}
+            Ok(Err(_)) => {
+                forget_lock(backup_dir, &ext);
+                return Ok(Quiet::InUse);
+            }
+            Err(e) => {
+                if self.unlock(false).is_ok() {
+                    forget_lock(backup_dir, &ext);
+                }
+                return Err(e);
+            }
+        }
+        // under the lock nothing else changes them
+        let mut skipped = Vec::new();
+        let result = match self.stories() {
+            Err(e) => Err((e, false)),
+            Ok((now, _)) if slots.iter().any(|(s, _)| !now.contains_key(s) || now.get(s) != expect.get(s)) => Ok(None),
+            Ok(_) => send_locked(self, &slots, &mut skipped, backup_dir, SYNC, &gamertag, log).map(|(_, n)| Some(n)),
+        };
+        let uploaded = match &result {
+            Ok(n) => n.is_some_and(|n| n > 0),
+            Err((_, attempted)) => *attempted,
+        };
+        remember_lock(backup_dir, &xuid, &ext, uploaded);
+        if self.unlock(uploaded).is_ok() {
+            forget_lock(backup_dir, &ext);
+        }
+        match result {
+            Ok(None) => Ok(Quiet::Changed),
+            Ok(Some(_)) if skipped.is_empty() => Ok(Quiet::Sent),
+            Ok(Some(_)) => Err(Error::other(format!("Not every save could be sent. Left out: {}", skipped.join(", ")))),
+            Err((e, _)) => Err(e),
+        }
+    }
+
     /// Takes the cloud's lock for this account's GTA VI saves. Err(what it answered) while another device has it.
-    fn try_lock(&mut self, ext: &str) -> Result<std::result::Result<(), String>> {
+    /// `take_over`: also from the device that has it, the way Windows' own save service does when the player picks
+    /// this device (XblGameSave: breakLock=true).
+    fn try_lock(&mut self, ext: &str, take_over: bool) -> Result<std::result::Result<(), String>> {
+        if !take_over {
+            return self.lock_with(ext, "/lock?friendlyName=GTA6%20Save%20to%20Anything");
+        }
+        match self.lock_with(ext, "/lock?friendlyName=GTA6%20Save%20to%20Anything&breakLock=true")? {
+            Ok(()) => Ok(Ok(())),
+            // the form Windows' save service sends, with nothing else in it
+            Err(_) => self.lock_with(ext, "/lock?breakLock=true"),
+        }
+    }
+
+    fn lock_with(&mut self, ext: &str, suffix: &str) -> Result<std::result::Result<(), String>> {
         self.lock = Some(ext.to_string());
-        let r = self.call("PUT", "/lock?friendlyName=GTA6%20Save%20to%20Anything", None, &[("x-xbl-lock-ver", "1")], false);
+        let r = self.call("PUT", suffix, None, &[("x-xbl-lock-ver", "1")], false);
         match r {
             Ok(r) if r.status == 200 || r.status == 201 => Ok(Ok(())),
             Ok(r) if r.status == 409 || r.status == 423 => {
@@ -779,6 +907,30 @@ fn story(c: &CloudFile, log: Log) -> Option<(String, Vec<u8>, asav::Header)> {
     }
     Some((hdr.slot.clone(), data.clone(), hdr))
 }
+
+/// "SARC0003" of "SARC0003,savedGame".
+fn story_slot(file_name: &str) -> Option<String> {
+    let (name, kind) = file_name.split_once(',')?;
+    (kind.eq_ignore_ascii_case("savedGame") && name.len() == 8 && name.starts_with("SARC")).then(|| name.to_string())
+}
+
+/// How `send_quietly` ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Quiet {
+    Sent,
+    /// the Xbox (or something else) uses the cloud saves now
+    InUse,
+    /// they aren't the ones the decision was made from
+    Changed,
+}
+
+/// Where the saves came from, in a backup's name.
+const SYNC: &str = "Auto Sync";
+/// How the names of Auto Sync's backups start.
+pub const SYNC_BACKUP: &str = "Xbox cloud saves before Auto Sync ";
+
+/// One send at a time in this app: a second one would give back the first one's lock.
+static SENDING: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 fn safe_name(s: &str) -> String {
     let t: String = s.chars().map(|c| if c.is_control() || "<>:\"/\\|?*".contains(c) { '_' } else { c }).collect();
@@ -957,6 +1109,14 @@ pub fn waiting_for_cloud() -> Option<usize> {
     Some(IN_USE.load(Ordering::SeqCst)).filter(|n| *n > 0)
 }
 
+/// The last send gave up because the cloud saves stayed in use.
+static STAYED_IN_USE: AtomicBool = AtomicBool::new(false);
+
+/// For the window: whether taking the cloud saves over can be offered.
+pub fn stayed_in_use() -> bool {
+    STAYED_IN_USE.load(Ordering::SeqCst)
+}
+
 /// Ends the waiting for the window, however the wait ends.
 struct InUse;
 
@@ -968,16 +1128,24 @@ impl Drop for InUse {
 
 pub const QUIT_THE_GAME: &str = "On your Xbox: press the Xbox button, highlight GTA VI, press the Menu button and choose Quit.\nA restart may not be enough: Quick Resume can keep the game paused.\nAlso close it on any other Xbox or cloud gaming with the same account.";
 
+/// An Xbox that was turned off or lost its connection in the game keeps the cloud's lock until the game ends there.
+const STUCK: &str = "If the game isn't open anywhere, your Xbox probably never told Xbox Live that it was closed. To fix that:\nstart GTA VI on the Xbox while it's online, load your story, wait a minute, quit the game, and wait 2 more minutes.\n\nIf it still stays in use, pick \"Take over\" under \"Cloud saves in use\" and send again.";
+
+/// The Xbox that lost the lock compares its own saves with the cloud's at the game's next start, and may ask.
+const AFTER_TAKING_OVER: &str = "You took the cloud saves over, so your Xbox may ask which saves to keep when GTA VI starts.\nPick the ones from the CLOUD. The ones on the console are the old saves.\n";
+
 const NO_STORY_TO_REPLACE: &str = "Your Xbox has no GTA VI story saves in the cloud yet, so there is nothing to replace.\n\nOn your Xbox: start GTA VI, make a manual save in each slot you want to bring over,\nquit the game and wait a minute, then press Convert again.";
 
 /// Sends finished saves (name, Xbox save bytes) to the Xbox's cloud saves, replacing the same slots there.
-/// `what` names where they came from ("PS5", "VODKA", ...), for the backup's name.
-pub fn send(how: SignIn, slots: Vec<(String, Vec<u8>)>, mut skipped: Vec<String>, backup_dir: &Path, what: &str, log: Log) -> Result<Outcome> {
+/// `what` names where they came from ("PS5", "VODKA", ...), for the backup's name. `take_over`: when the cloud saves
+/// are still in use at the second try, take them over from the device that holds them.
+pub fn send(how: SignIn, take_over: bool, slots: Vec<(String, Vec<u8>)>, mut skipped: Vec<String>, backup_dir: &Path, what: &str, log: Log) -> Result<Outcome> {
     log(BETA_NOTE);
     if how == SignIn::Code {
         log(crate::xbox_code::WARNING);
     }
     let mut cloud = Cloud::new(connect(how, log)?);
+    let _one = SENDING.lock().unwrap_or_else(|e| e.into_inner());
     let gamertag = cloud.gamertag();
     let xuid = cloud.xuid();
     log(&format!("Signed in as {} ({}).", gamertag, how.whose()));
@@ -991,27 +1159,33 @@ pub fn send(how: SignIn, slots: Vec<(String, Vec<u8>)>, mut skipped: Vec<String>
     // the cloud's lock: while another device (the Xbox running GTA VI) holds it, wait a little
     let ext = b64(&random_bytes(16));
     remember_lock(backup_dir, &xuid, &ext, false);
-    let mut got = false;
+    let (mut got, mut took_over) = (false, false);
     // the tests' stand-in: no real waiting, or GTA6SAVE_FAKE_LOCK_SECONDS each time
     let fake = std::env::var_os(FAKE_ENV).map(|_| std::env::var("GTA6SAVE_FAKE_LOCK_SECONDS").ok().and_then(|s| s.parse().ok()).unwrap_or(0u64));
     let in_use = InUse;
     let mut answer = String::new();
     for (n, wait) in [0u64, 15, 30, 30, 45].into_iter().enumerate() {
-        if n == 1 {
+        let take_over = take_over && n > 0;
+        if take_over && n == 1 {
+            log("\nYour cloud saves are still in use, so this send takes them over, as you chose.");
+            log(&format!("(Xbox Live's answer: {})", answer));
+        } else if n == 1 {
             log("\nSomething is still using your GTA VI cloud saves, most likely the game on your Xbox.");
             log(QUIT_THE_GAME);
             log("The app tries again by itself for about 2 minutes, so leave it open.");
             log(&format!("(Xbox Live's answer: {})", answer));
         }
-        if wait > 0 {
+        // taken over at once the first time; if Xbox Live says no even then, it's asked again after each wait
+        if wait > 0 && !(take_over && n == 1) {
             log(&format!("  try {} of 5: still in use, waiting {} seconds...", n, wait));
             IN_USE.store(n, Ordering::SeqCst);
             std::thread::sleep(std::time::Duration::from_secs(fake.unwrap_or(wait)));
             release_leftover(&mut cloud, backup_dir, &ext, log);
         }
-        match cloud.try_lock(&ext) {
+        match cloud.try_lock(&ext, take_over) {
             Ok(Ok(())) => {
                 got = true;
+                took_over = take_over;
                 break;
             }
             Ok(Err(a)) => answer = a,
@@ -1028,12 +1202,13 @@ pub fn send(how: SignIn, slots: Vec<(String, Vec<u8>)>, mut skipped: Vec<String>
         }
     }
     drop(in_use);
+    STAYED_IN_USE.store(!got, Ordering::SeqCst);
     if !got {
         forget_lock(backup_dir, &ext);
         log(&format!("(Xbox Live's last answer: {})", answer));
         return Err(Error::user(format!(
-            "Your Xbox cloud saves are in use by another device. Nothing on your Xbox was changed.\n\n{}\nThen wait a few minutes and try again.",
-            QUIT_THE_GAME
+            "Your Xbox cloud saves are in use by another device. Nothing on your Xbox was changed.\n\n{}\nThen wait a few minutes and try again.\n\n{}",
+            QUIT_THE_GAME, STUCK
         )));
     }
     let result = send_locked(&mut cloud, &slots, &mut skipped, backup_dir, what, &gamertag, log);
@@ -1053,6 +1228,9 @@ pub fn send(how: SignIn, slots: Vec<(String, Vec<u8>)>, mut skipped: Vec<String>
             log(&format!(
                 "\nDone! Your saves are in {}'s Xbox cloud saves now.\nOn your Xbox: start GTA VI (it gets the cloud saves first) and load your save.\n"
             , gamertag));
+            if took_over {
+                log(AFTER_TAKING_OVER);
+            }
             log(&format!(
                 "To undo: in this app pick From \"Another emulator\", choose the backup zip\n  {}\n(the Zip... button, or drop it on the window), pick To \"Xbox\" and press Convert.\n",
                 zip.to_string_lossy()
@@ -1209,7 +1387,7 @@ mod tests {
         assert_eq!(before[0].atoms[0].2, b"old");
         // without the lock nothing can be written
         assert!(c.upload_atom(b"x").is_err());
-        c.try_lock("mine").unwrap().unwrap();
+        c.try_lock("mine", false).unwrap().unwrap();
         let data: Vec<u8> = (0..BLOCK + 1000).map(|i| (i % 251) as u8).collect(); // two blocks
         let new = c.upload_atom(&data).unwrap();
         let atoms = [(DATA.to_string(), new)];
@@ -1233,6 +1411,46 @@ mod tests {
         let t = in_use_reply(&Resp { status: 409, headers, body });
         assert_eq!(t, "HTTP 409, try again after 30, code 2019, fields: code description friendlyName");
         assert_eq!(in_use_reply(&Resp { status: 423, headers: BTreeMap::new(), body: b"Sam".to_vec() }), "HTTP 423");
+    }
+
+    /// On the REAL service: takes the lock, takes it over from itself in both forms, and gives it back. No save is
+    /// uploaded or changed. Stops at the start when something else has the lock.
+    #[test]
+    #[ignore = "needs GTA6SAVE_REAL_LOCK_TEST=1, the Xbox app signed in, and the account owner's OK"]
+    fn a_real_lock_is_taken_over() {
+        assert_eq!(std::env::var("GTA6SAVE_REAL_LOCK_TEST").as_deref(), Ok("1"));
+        assert!(std::env::var_os(FAKE_ENV).is_none());
+        let mut c = Cloud::new(connect(SignIn::App, &mut |_: &str| {}).unwrap());
+        let before = c.list().unwrap();
+        println!("SAVES {}", before.len());
+        let forms = ["/lock?friendlyName=GTA6%20Save%20to%20Anything&breakLock=true", "/lock?breakLock=true"];
+        for form in forms {
+            let (a, b) = (b64(&random_bytes(16)), b64(&random_bytes(16)));
+            let give_back = |c: &mut Cloud, who: &str, ext: &str| {
+                c.lock = Some(ext.to_string());
+                println!("  {who} gives it back: {:?}", c.unlock(false).map_err(|e| e.to_string()));
+            };
+            match c.try_lock(&a, false) {
+                Ok(Ok(())) => println!("FORM {form}\n  A locked"),
+                other => {
+                    println!("STOP: A didn't get it: {:?}", other.map_err(|e| e.to_string()));
+                    if c.lock.is_some() {
+                        give_back(&mut c, "A", &a);
+                    }
+                    return;
+                }
+            }
+            println!("  B asks normally: {:?}", c.try_lock(&b, false).map_err(|e| e.to_string()));
+            println!("  B takes over: {:?}", c.lock_with(&b, form).map_err(|e| e.to_string()));
+            println!("  A asks normally: {:?}", c.try_lock(&a, false).map_err(|e| e.to_string()));
+            give_back(&mut c, "B", &b);
+            give_back(&mut c, "A", &a);
+        }
+        let z = b64(&random_bytes(16));
+        println!("FREE AT THE END {:?}", c.try_lock(&z, false).map_err(|e| e.to_string()));
+        c.lock = Some(z);
+        println!("  {:?}", c.unlock(false).map_err(|e| e.to_string()));
+        println!("LIST UNCHANGED {}", c.list().unwrap() == before);
     }
 
     /// The lock file older versions of the app wrote is read, and remembering a new lock keeps the old ones.

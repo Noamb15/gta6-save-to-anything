@@ -99,14 +99,17 @@ pub fn convert(from: &str, to: &str, saves: &Path, ps5: Option<&Path>, keep: Opt
         return Ok(Made { file: name_of(&zip), converted: o.converted, skipped: o.skipped, top });
     }
     let to = emu(to)?;
+    if to == Emu::Kyty {
+        return Err(Error::user("Only the app can put saves into KytyPS5, because they go into the folder it already has."));
+    }
     if to == Emu::Other {
         return Err(Error::user("Only the app can put saves into another emulator: it first checks how that emulator keeps its saves."));
     }
     let ((slots, skipped), what) = if from == "ps5" {
-        (ps5_to_victory::convert_ps5(saves, log)?, "PS5")
+        (ps5_to_victory::convert_ps5(saves, Options::default(), log)?, "PS5")
     } else {
         let from = emu(from)?;
-        (emu_to_emu::read_checked(Some(saves), from, log)?, if from == Emu::Other { "Emulator" } else { from.display() })
+        (emu_to_emu::read_checked(Some(saves), from, Options::default(), log)?, if from == Emu::Other { "Emulator" } else { from.display() })
     };
     let zip = if to.is_direct() {
         let zip = out.join(format!("{} save for {}.zip", what, to.display()));

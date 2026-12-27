@@ -14,6 +14,8 @@
 
 use crate::m3::{self, icon, ButtonKind, CardKind, IconButtonKind, Tone};
 use crate::party::{self, Confetti, Pressed};
+use crate::pick::Pick;
+use crate::sync_page::{SyncPage, Way};
 use crate::time_page::TimePage;
 use crate::viewer::Viewer;
 use crate::vote_page::VotePage;
@@ -38,6 +40,35 @@ pub fn linux_look() -> bool {
 /// Puts text on the clipboard (through egui).
 fn copy(ui: &egui::Ui, text: &str) {
     ui.ctx().copy_text(text.to_string());
+}
+
+/// The Xbox sign-in code, while Microsoft waits for the person.
+pub fn sign_in_code(ui: &mut egui::Ui, w: &xbox_code::Waiting) -> egui::Rect {
+    let s = m3::scheme(ui.ctx());
+    m3::card(ui, CardKind::Elevated, |ui| {
+        ui.spacing_mut().item_spacing.y = 8.0;
+        m3::text(ui, "Your Xbox sign-in code", m3::title_medium(), s.on_surface);
+        ui.label(RichText::new(&w.code).font(m3::bold(40.0)).color(s.primary));
+        m3::text(ui, "1.  Open microsoft.com/link, on this PC or on your phone, and type the code.", m3::body_medium(), s.on_surface);
+        m3::text(ui, "2.  Sign in with the account you play GTA VI on. Microsoft will show \"Minecraft for Android\".", m3::body_medium(), s.on_surface);
+        m3::text(ui, "3.  Come back here. The app goes on by itself.", m3::body_medium(), s.on_surface);
+        let left = w.until.saturating_duration_since(std::time::Instant::now()).as_secs().div_ceil(60);
+        m3::text(ui, format!("Waiting for you. The code works for {} more minute{}.", left, if left == 1 { "" } else { "s" }), m3::body_small(), s.on_surface_variant);
+        ui.add_space(4.0);
+        ui.horizontal(|ui| {
+            if m3::button(ui, ButtonKind::Filled, Some(icon::OPEN_EXTERNAL), "Open microsoft.com/link", true).clicked() {
+                open_url(xbox_code::LINK);
+            }
+            if m3::button(ui, ButtonKind::Tonal, Some(icon::FILE), "Copy the code", true).clicked() {
+                copy(ui, &w.code);
+            }
+            if m3::button(ui, ButtonKind::Text, None, "Cancel", true).clicked() {
+                xbox_code::cancel();
+            }
+        });
+    })
+    .response
+    .rect
 }
 
 /// Opens a web page in the default browser (the standard Windows way, with a fallback).
@@ -198,7 +229,7 @@ pub struct TestScript {
     pub decline: bool,
     /// show questions in the window instead of answering them (for pictures and clicks)
     pub real_questions: bool,
-    /// show the 25,000 downloads window (tests leave it out by default)
+    /// show the 30,000 downloads window (tests leave it out by default)
     pub party: bool,
     /// answer a step that has both buttons with its "Zip..." button (from `open`) instead of "Folder..."
     pub zip_button: bool,
@@ -207,6 +238,7 @@ pub struct TestScript {
     /// the route to pick first: (from, to)
     pub route: Option<(usize, usize)>,
     /// the window's height for screenshots (default 1300)
+    pub width: Option<f32>,
     pub height: Option<f32>,
     /// after the result: scroll down to the end of the details (for pictures of them)
     pub scroll_end: bool,
@@ -252,6 +284,7 @@ impl TestScript {
             party: v.get("party").and_then(|x| x.as_bool()).unwrap_or(false),
             zip_button: v.get("zip_button").and_then(|x| x.as_bool()).unwrap_or(false),
             options: v.get("options").and_then(|a| a.as_array()).map(|a| a.iter().filter_map(|x| x.as_u64().map(|n| n as usize)).collect()).unwrap_or_default(),
+            width: v.get("width").and_then(|x| x.as_f64()).map(|w| w as f32),
             height: v.get("height").and_then(|x| x.as_f64()).map(|h| h as f32),
             scroll_end: v.get("scroll_end").and_then(|x| x.as_bool()).unwrap_or(false),
             view: s("view"),
@@ -543,6 +576,12 @@ pub trait Converter {
         0
     }
     fn set_option(&mut self, _i: usize, _choice: usize) {}
+    /// The saves whose "Which saves" list can be shown, once they are chosen.
+    fn saves_to_pick(&self) -> Option<&str> {
+        None
+    }
+    /// The slots that list leaves behind.
+    fn leave_out(&mut self, _slots: u32) {}
     /// The picked (from, to) of the route card (see Look::route).
     fn route(&self) -> (usize, usize) {
         (0, 0)
@@ -582,6 +621,7 @@ enum Page {
     Convert,
     Saves,
     Time,
+    Sync,
     Vote,
 }
 
@@ -619,10 +659,13 @@ pub struct Shell<C: Converter> {
     /// test screenshots: when the result came (the picture waits for the scroll to it)
     shot_since: Option<std::time::Instant>,
     page: Page,
+    pick: Pick,
     viewer: Viewer,
     time: TimePage,
+    /// made with the first frame, which it needs to ask for new ones
+    sync: Option<SyncPage>,
     vote: VotePage,
-    /// the 25,000 downloads window is still to be closed
+    /// the 30,000 downloads window is still to be closed
     party: bool,
     confetti: Confetti,
     /// the app icon, for the app bar
@@ -648,7 +691,7 @@ impl<C: Converter> Shell<C> {
         }
         let ui_settings = Settings::load("settings-ui.json");
         // not in the scripted pictures, which it would cover, unless they ask for it
-        let party = ui_settings.get("party25k").is_empty() && test.as_ref().is_none_or(|t| t.party);
+        let party = ui_settings.get("party30k").is_empty() && test.as_ref().is_none_or(|t| t.party);
         let look = conv.look(); // again: the route and options above can change the steps
         let shot = if test.as_ref().and_then(|t| t.shots_dir.as_ref()).is_some() { Shot::Opened } else { Shot::Idle };
         Shell {
@@ -674,9 +717,11 @@ impl<C: Converter> Shell<C> {
             shot_rx: None,
             scroll_to_result: 0,
             shot_since: None,
-            page: Page::Convert,
+            page: if std::env::args().nth(1).as_deref() == Some(gta6save::auto_sync::PAGE_ARG) { Page::Sync } else { Page::Convert },
+            pick: Pick::default(),
             viewer: Viewer::default(),
             time: TimePage::default(),
+            sync: None,
             vote: VotePage::default(),
             party,
             confetti: Confetti::default(),
@@ -695,7 +740,7 @@ impl<C: Converter> Shell<C> {
         if self.busy() {
             return;
         }
-        if let Some(missing) = self.conv.ready() {
+        if let Some(missing) = self.conv.ready().or_else(|| self.pick.missing().map(String::from)) {
             self.dialogs.warn(self.look.window_title, &missing);
             return;
         }
@@ -1066,11 +1111,23 @@ impl<C: Converter> Shell<C> {
                         // dark, light, gold, and around again; the icon is the next one
                         let (next, ic, tip) = match m3::theme(&ctx) {
                             m3::Theme::Dark => (m3::Theme::Light, icon::SUN, "Switch to the light theme"),
-                            m3::Theme::Light => (m3::Theme::Gold, icon::STAR, "Switch to the gold 25K theme"),
+                            m3::Theme::Light => (m3::Theme::Gold, icon::STAR, "Switch to the gold theme"),
                             m3::Theme::Gold => (m3::Theme::Dark, icon::MOON, "Switch to the dark theme"),
                         };
                         if m3::icon_button(ui, IconButtonKind::Standard, ic, tip, true).clicked() {
                             new_theme = Some(next);
+                        }
+                        // down to the consoles, and from there back up to the emulators
+                        if let Some(sync) = self.sync.as_mut().filter(|_| self.page == Page::Sync) {
+                            if let Some(way) = sync.way() {
+                                let (ic, text) = match way {
+                                    Way::Consoles => (icon::CHEVRON_DOWN, "Scroll straight to Xbox / PS5"),
+                                    Way::Emulators => (icon::CHEVRON_UP, "Scroll straight to emulators"),
+                                };
+                                if m3::button(ui, ButtonKind::Tonal, Some(ic), text, true).clicked() {
+                                    sync.go(way);
+                                }
+                            }
                         }
                     });
                 });
@@ -1087,9 +1144,10 @@ impl<C: Converter> Shell<C> {
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 0.0;
+                    let wide = ui.available_width() > 960.0;
                     let links = [
-                        (icon::LINK, "Made by Noamb15  ·  @BusiNoam on X", X_URL, "Open @BusiNoam on X"),
-                        (icon::CODE, "GitHub: Noamb15/gta6-save-to-anything", REPO_URL, "Open this project on GitHub"),
+                        (icon::LINK, if wide { "Made by Noamb15  ·  @BusiNoam on X" } else { "Made by Noamb15" }, X_URL, "Open @BusiNoam on X"),
+                        (icon::CODE, if wide { "GitHub: Noamb15/gta6-save-to-anything" } else { "GitHub" }, REPO_URL, "Open this project on GitHub"),
                         (icon::HEART, "Support me on Ko-fi", KOFI_URL, "Support Noamb15 on Ko-fi"),
                     ];
                     for (ic, label, url, tip) in links {
@@ -1109,10 +1167,17 @@ impl<C: Converter> Shell<C> {
         self.confetti.draw(&ctx);
 
         // navigation rail
+        let sync = self.sync.get_or_insert_with(|| SyncPage::new(&ctx));
+        let in_use = ctx.input(|i| i.viewport().focused.unwrap_or(true) && !i.viewport().minimized.unwrap_or(false));
+        if sync.frame(self.page == Page::Sync && in_use) {
+            self.page = Page::Sync;
+            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+        }
         let mut go_to = None;
         egui::Panel::left("rail")
             .resizable(false)
-            .exact_size(96.0)
+            .exact_size(114.0)
             .show_separator_line(false)
             .frame(egui::Frame::new().fill(s.surface).inner_margin(Margin { left: 8, right: 8, top: 12, bottom: 8 }))
             .show(ui, |ui| {
@@ -1127,14 +1192,26 @@ impl<C: Converter> Shell<C> {
                     if m3::rail_item(ui, icon::CLOCK, "Time Machine", self.page == Page::Time).on_hover_text("Go back to an older save").clicked() {
                         go_to = Some(Page::Time);
                     }
+                    if m3::rail_item(ui, icon::SYNC, "Auto Sync", self.page == Page::Sync).on_hover_text("Keep your emulators on the same saves").clicked() {
+                        go_to = Some(Page::Sync);
+                    }
                     if gta6save::vote::is_open() && m3::rail_item(ui, icon::CHECK, "Vote", self.page == Page::Vote).on_hover_text("Choose what I add next").clicked() {
                         go_to = Some(Page::Vote);
+                    }
+                });
+                ui.with_layout(Layout::bottom_up(Align::Center), |ui| {
+                    let tip = "Nothing of it keeps running on this PC until you open it again. Your settings stay.";
+                    if m3::rail_item(ui, icon::CLOSE, "Close app\ncompletely", false).on_hover_text(tip).clicked() {
+                        sync.close_completely(&ctx);
                     }
                 });
             });
         if let Some(p) = go_to {
             if p == Page::Time && self.page != p {
                 self.time.refresh(&ctx);
+            }
+            if p == Page::Sync {
+                sync.look();
             }
             self.page = p;
         }
@@ -1161,6 +1238,11 @@ impl<C: Converter> Shell<C> {
                                 let converting = self.busy();
                                 self.time.ui(ui, converting);
                             }
+                            Page::Sync => {
+                                if let Some(p) = &mut self.sync {
+                                    p.ui(ui);
+                                }
+                            }
                             Page::Vote => {
                                 if self.vote.ui(ui, &mut self.ui_settings) {
                                     self.confetti.throw();
@@ -1182,21 +1264,23 @@ impl<C: Converter> Shell<C> {
         }
     }
 
-    /// The first time this version opens: "25,000 downloads. Thank you!", with confetti.
+    /// The first time this version opens: "30,000 downloads. Thank you!", with confetti.
     fn party_window(&mut self, ctx: &egui::Context) {
         if self.frames < 5 || !self.party || self.question.is_some() || !self.dialogs.notes.is_empty() {
             return;
         }
-        if self.ui_settings.get("party25k").is_empty() {
-            self.ui_settings.set("party25k", "seen");
+        if self.ui_settings.get("party30k").is_empty() {
+            self.ui_settings.set("party30k", "seen");
             self.confetti.throw();
         }
         let Some(pressed) = party::window(ctx) else { return };
         self.party = false;
         match pressed {
-            Pressed::TimeMachine => {
-                self.time.refresh(ctx);
-                self.page = Page::Time;
+            Pressed::AutoSync => {
+                if let Some(sync) = &self.sync {
+                    sync.look();
+                }
+                self.page = Page::Sync;
             }
             Pressed::Vote => self.page = Page::Vote,
             Pressed::Gold => self.use_theme(ctx, m3::Theme::Gold),
@@ -1210,10 +1294,7 @@ impl<C: Converter> Shell<C> {
         let asking = self.question.is_some();
         let Some((title, text, yes)) = self.question.clone().or_else(|| self.dialogs.notes.first().map(|(t, x)| (t.clone(), x.clone(), "OK"))) else { return };
         let mut answer: Option<bool> = None;
-        let modal = egui::Modal::new(egui::Id::unique("question"))
-            .backdrop_color(s.scrim)
-            .frame(egui::Frame::new().fill(s.surface_container_high).corner_radius(CornerRadius::same(m3::XL)).inner_margin(Margin::same(24)))
-            .show(ctx, |ui| {
+        let modal = m3::window(ctx, "question", 24, |ui| {
                 ui.set_width(500.0);
                 ui.spacing_mut().item_spacing.y = 14.0;
                 m3::text(ui, title, m3::headline_small(), s.on_surface);
@@ -1248,10 +1329,7 @@ impl<C: Converter> Shell<C> {
         }
         let s = m3::scheme(ctx);
         let mut close = false;
-        let modal = egui::Modal::new(egui::Id::unique("thanks"))
-            .backdrop_color(s.scrim)
-            .frame(egui::Frame::new().fill(s.surface_container_high).corner_radius(CornerRadius::same(m3::XL)).inner_margin(Margin::same(24)))
-            .show(ctx, |ui| {
+        let modal = m3::window(ctx, "thanks", 24, |ui| {
                 ui.set_width(360.0);
                 ui.spacing_mut().item_spacing.y = 12.0;
                 ui.vertical_centered(|ui| {
@@ -1274,34 +1352,11 @@ impl<C: Converter> Shell<C> {
         }
     }
 
-    /// The Xbox sign-in code, while Microsoft waits for the person.
     fn code_card(&mut self, ui: &mut egui::Ui, w: &xbox_code::Waiting) {
-        let s = m3::scheme(ui.ctx());
-        let card = m3::card(ui, CardKind::Elevated, |ui| {
-            ui.spacing_mut().item_spacing.y = 8.0;
-            m3::text(ui, "Your Xbox sign-in code", m3::title_medium(), s.on_surface);
-            ui.label(RichText::new(&w.code).font(m3::bold(40.0)).color(s.primary));
-            m3::text(ui, "1.  Open microsoft.com/link, on this PC or on your phone, and type the code.", m3::body_medium(), s.on_surface);
-            m3::text(ui, "2.  Sign in with the account you play GTA VI on. Microsoft will show \"Minecraft for Android\".", m3::body_medium(), s.on_surface);
-            m3::text(ui, "3.  Come back here. The app goes on by itself.", m3::body_medium(), s.on_surface);
-            let left = w.until.saturating_duration_since(std::time::Instant::now()).as_secs().div_ceil(60);
-            m3::text(ui, format!("Waiting for you. The code works for {} more minute{}.", left, if left == 1 { "" } else { "s" }), m3::body_small(), s.on_surface_variant);
-            ui.add_space(4.0);
-            ui.horizontal(|ui| {
-                if m3::button(ui, ButtonKind::Filled, Some(icon::OPEN_EXTERNAL), "Open microsoft.com/link", true).clicked() {
-                    open_url(xbox_code::LINK);
-                }
-                if m3::button(ui, ButtonKind::Tonal, Some(icon::FILE), "Copy the code", true).clicked() {
-                    copy(ui, &w.code);
-                }
-                if m3::button(ui, ButtonKind::Text, None, "Cancel", true).clicked() {
-                    xbox_code::cancel();
-                }
-            });
-        });
+        let rect = sign_in_code(ui, w);
         if !self.code_seen {
             self.code_seen = true;
-            ui.scroll_to_rect(card.response.rect, Some(Align::Max));
+            ui.scroll_to_rect(rect, Some(Align::Max));
         }
     }
 
@@ -1332,11 +1387,11 @@ impl<C: Converter> Shell<C> {
                 ui.spacing_mut().button_padding = Vec2::new(14.0, 12.0);
                 egui::ComboBox::from_id_salt(id)
                     .width(width)
-                    .height(600.0)
+                    .height(683.0)
                     .selected_text(RichText::new(shown).font(m3::body_large()).color(s.on_surface))
                     .show_ui(ui, |ui| {
                         ui.spacing_mut().item_spacing.y = 0.0;
-                        // 29 choices: tight rows, so the whole list shows without scrolling (m3.rs sets how high a popup may be)
+                        // 33 choices: tight rows, so the whole list shows without scrolling (m3.rs sets how high a popup may be)
                         ui.spacing_mut().interact_size.y = 20.0;
                         ui.spacing_mut().button_padding = Vec2::new(12.0, 0.0);
                         let v = ui.visuals_mut();
@@ -1465,7 +1520,9 @@ impl<C: Converter> Shell<C> {
                                 let can_view = done && self.conv.viewable(i);
                                 // a Windows file window picks files or folders, not both: such a step has two buttons
                                 let both = self.conv.takes_zip_too(i);
-                                let reserve = if both { 228.0 } else { 132.0 } + if can_view { 48.0 } else { 0.0 };
+                                let gap = ui.spacing().item_spacing.x;
+                                let buttons = if both { m3::button_width(ui, "Zip…") + gap + m3::button_width(ui, "Folder…") } else { m3::button_width(ui, "Choose…") };
+                                let reserve = buttons + gap + if can_view { 40.0 + gap } else { 0.0 } + 2.0;
                                 let w = (ui.available_width() - reserve).max(120.0);
                                 let shown = if done { value.clone() } else { "Not chosen yet".to_string() };
                                 let is_dir = Path::new(&value).is_dir();
@@ -1507,6 +1564,12 @@ impl<C: Converter> Shell<C> {
         if let Some(p) = view {
             self.show_saves(&p, ctx);
         }
+        let busy = self.busy();
+        match self.conv.saves_to_pick() {
+            Some(p) => self.pick.ui(ui, p, !busy),
+            None => self.pick = Pick::default(),
+        }
+        self.conv.leave_out(self.pick.leave_out());
 
         // convert
         let busy = self.busy();
@@ -1790,6 +1853,15 @@ pub fn setup(ctx: &egui::Context, theme: m3::Theme) {
     m3::set_scheme(ctx, theme);
     ctx.all_styles_mut(|st| {
         st.spacing.scroll = egui::style::ScrollStyle::floating();
+        // what has no size of its own: the tips, and the log
+        for (style, font) in st.text_styles.iter_mut() {
+            font.size = match style {
+                egui::TextStyle::Small => 14.0,
+                egui::TextStyle::Monospace => 15.0,
+                egui::TextStyle::Heading => 24.0,
+                _ => 16.0,
+            };
+        }
         st.spacing.button_padding = Vec2::new(12.0, 6.0);
     });
 }
@@ -1812,7 +1884,7 @@ pub fn options(title: &str, icon: &[u8]) -> eframe::NativeOptions {
     eframe::NativeOptions {
         viewport: viewport
             .with_title(title)
-            .with_inner_size(match tall { Some(h) => [1040.0, h], None => [1040.0, 800.0] })
+            .with_inner_size([test.as_ref().and_then(|t| t.width).unwrap_or(1040.0), tall.unwrap_or(800.0)])
             .with_min_inner_size([780.0, 560.0])
             .with_drag_and_drop(true)
             .with_icon(egui::IconData { rgba: icon.to_vec(), width: 64, height: 64 }),
@@ -1821,7 +1893,7 @@ pub fn options(title: &str, icon: &[u8]) -> eframe::NativeOptions {
 }
 
 /// Writes a screenshot as PNG (8-bit RGB).
-fn save_png(path: &Path, img: &egui::ColorImage) -> std::io::Result<()> {
+pub fn save_png(path: &Path, img: &egui::ColorImage) -> std::io::Result<()> {
     use std::io::Write;
     let (w, h) = (img.size[0], img.size[1]);
     let mut raw = Vec::with_capacity((w * 3 + 1) * h);
