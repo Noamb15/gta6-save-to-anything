@@ -37,12 +37,21 @@ code { font: .9em/1.4 Consolas, ui-monospace, Menlo, monospace; background: var(
 .top nav a { color: var(--soft); text-decoration: none; padding: .45rem 0; font-size: .97rem; }
 .top nav a:hover, .top nav [aria-current] { color: #fff; box-shadow: inset 0 -2px var(--hot); }
 
-/* the 30,000 downloads strip (party.js) */
+/* the 200 stars strip (party.js, stars.js) */
 .party { background: var(--sun); color: #2b1300; }
-.party .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem 1.4rem; padding-block: .75rem; }
-.party strong { font-size: 1.3rem; font-weight: 800; }
-.party button { font: inherit; font-weight: 700; color: #fff; background: #2a0640; border: 0; border-radius: 10px; padding: .5rem 1.1rem; min-height: 44px; cursor: pointer; }
-.party button:hover { background: #4a1170; }
+.party .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .7rem 2rem; padding-block: .9rem; }
+.party .wrap > :first-child { flex: 1 1 20rem; }
+.party strong { font-size: 1.3rem; font-weight: 800; line-height: 1.3; }
+.party .stars { flex: 0 1 13rem; font-weight: 700; }
+.party .stars[hidden] { display: none; }
+@media (max-width: 40rem) { .party .stars, .party .do { flex-basis: 100%; } }
+.party progress { appearance: none; display: block; width: 100%; height: .8rem; border: 0; border-radius: 99px; overflow: hidden; background: #2b13003d; }
+.party progress::-webkit-progress-bar { background: transparent; }
+.party progress::-webkit-progress-value { background: #2a0640; border-radius: 99px; }
+.party progress::-moz-progress-bar { background: #2a0640; border-radius: 99px; }
+.party .do { display: flex; flex-wrap: wrap; gap: .6rem; }
+.party .btn, .party button { font: inherit; font-weight: 700; color: #fff; background: #2a0640; border: 0; border-radius: 10px; padding: .5rem 1.1rem; min-height: 44px; cursor: pointer; }
+.party .btn:hover, .party button:hover { background: #4a1170; }
 .party :focus-visible { outline-color: #2a0640; }
 .confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
 
