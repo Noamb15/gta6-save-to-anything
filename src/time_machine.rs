@@ -26,7 +26,7 @@ impl Place {
         self.emus.iter().map(|e| e.display()).collect::<Vec<_>>().join(" / ")
     }
     /// The emulator the files are written for: builds that share a folder read each other's saves.
-    fn emu(&self) -> Emu {
+    pub(crate) fn emu(&self) -> Emu {
         self.emus.first().copied().unwrap_or(Emu::Other)
     }
     /// Where its copies are kept.
@@ -41,7 +41,8 @@ impl Place {
 /// Every emulator's save folder on this PC, each folder once.
 pub fn places() -> Vec<Place> {
     let mut out: Vec<Place> = Vec::new();
-    for e in Emu::ALL {
+    // KytyPS5 keeps its saves the PS5's way, without versions: not here (and so not in Auto Sync) yet
+    for e in Emu::ALL.into_iter().filter(|e| *e != Emu::Kyty) {
         let Some(folder) = e.save_folder() else { continue };
         let real = std::fs::canonicalize(&folder).unwrap_or_else(|_| folder.clone());
         match out.iter_mut().find(|p| std::fs::canonicalize(&p.folder).unwrap_or_else(|_| p.folder.clone()) == real) {
@@ -61,11 +62,14 @@ pub enum Why {
     BeforeImport(String),
     /// before an older copy was put back
     BeforeGoingBack,
+    /// before Auto Sync put a newer save in
+    BeforeSync,
     Unknown,
 }
 
 const ASKED: &str = "copy";
 const GOING_BACK: &str = "before going back";
+pub(crate) const SYNC: &str = "before Auto Sync";
 
 /// One copy on the timeline.
 #[derive(Clone, Debug)]
@@ -92,6 +96,7 @@ fn read_name(stem: &str) -> Option<(String, Why)> {
     let why = match head.split_once(" saves ").map(|x| x.1) {
         Some(ASKED) => Why::Asked,
         Some(GOING_BACK) => Why::BeforeGoingBack,
+        Some(SYNC) => Why::BeforeSync,
         Some(w) => match w.strip_prefix("before ").and_then(|w| w.strip_suffix(" import")) {
             Some(from) => Why::BeforeImport(from.to_string()),
             None => Why::Unknown,
@@ -156,6 +161,7 @@ pub struct Back {
 
 /// Puts the saves of a copy back into the emulator: all of them, or only the slots in `only`.
 pub fn go_back(place: &Place, zip: &Path, only: Option<&[String]>, log: Log) -> Result<Back> {
+    let _writing = put::writing();
     for e in &place.emus {
         if let Some(exe) = put::running(e.exes()) {
             let exe = if *e == Emu::PengVin { e.display().to_string() } else { exe };
@@ -188,6 +194,27 @@ fn put_back(place: &Place, zip: &Path, only: Option<&[String]>, log: Log) -> Res
         }
     }
     Ok(Back { slots: slots.into_iter().map(|s| s.0).collect(), before, skipped })
+}
+
+/// Auto Sync makes a copy every time, so only its newest `newest` are kept. Copies with a name stay, and so does every
+/// copy made for another reason.
+pub(crate) fn tidy_sync_copies(place: &Place, newest: usize, named: &dyn Fn(&Path) -> bool) {
+    let mut found: Vec<(String, PathBuf)> = std::fs::read_dir(place.copies_folder())
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "zip"))
+        .filter_map(|p| match read_name(&p.file_stem()?.to_string_lossy())? {
+            (when, Why::BeforeSync) => Some((when, p)),
+            _ => None,
+        })
+        .collect();
+    found.sort();
+    let old = found.len().saturating_sub(newest);
+    for (_, zip) in found.into_iter().take(old).filter(|(_, z)| !named(z)) {
+        let _ = std::fs::remove_file(zip);
+    }
 }
 
 /// Deletes a copy. Only a zip in this place's own copies folder is ever deleted.

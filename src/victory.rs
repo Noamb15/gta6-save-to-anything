@@ -131,6 +131,18 @@ pub enum Emu {
     /// TEQUILA (neon-agi/tequila): VODKA's save layout; its launch.exe keeps the data folder in runner\data of its
     /// install folder (C:\Games\TEQUILA by default), tequila.exe on its own in %LOCALAPPDATA%\tequila\data
     Tequila,
+    /// Suspect (DKSus17/Suspect, "VIctory Suspect"): VODKA's save layout; its launcher keeps the data folder in
+    /// %LOCALAPPDATA%\VIctorySuspect, which VICTORY_SUSPECT_HOME moves
+    Suspect,
+    /// coroq (on Radicle): VODKA's save layout; its launcher keeps the data folder in %LOCALAPPDATA%\Coroq, or
+    /// where its settings file says (a folder, or the player profile in use), like Kelvaroq's
+    Coroq,
+    /// vcrr (sh4rron/vcrr): VODKA's save layout; its launchers keep the data folder in the VCRR folder, or where
+    /// options.ini there says (data_dir)
+    Vcrr,
+    /// KytyPS5 (KytyPS5/KytyPS5 and its forks, like KytyPS5-Native): runs the PS5 build of the game and keeps the
+    /// PS5's save files, so it has a module of its own (kyty.rs)
+    Kyty,
     /// Any other build with the same save files: the user picks its data folder, and the saves already in it
     /// must read with this layout before anything is written
     Other,
@@ -138,7 +150,7 @@ pub enum Emu {
 
 impl Emu {
     /// Every emulator, in the order they are offered.
-    pub const ALL: [Emu; 27] = [
+    pub const ALL: [Emu; 31] = [
         Emu::Victory,
         Emu::Mandy,
         Emu::Vodka,
@@ -165,6 +177,10 @@ impl Emu {
         Emu::LarpMoreBetter,
         Emu::Palmline,
         Emu::Tequila,
+        Emu::Suspect,
+        Emu::Coroq,
+        Emu::Vcrr,
+        Emu::Kyty,
         Emu::Other,
     ];
 
@@ -197,6 +213,10 @@ impl Emu {
             Emu::LarpMoreBetter => "larp-more-better",
             Emu::Palmline => "palmline",
             Emu::Tequila => "tequila",
+            Emu::Suspect => "suspect",
+            Emu::Coroq => "coroq",
+            Emu::Vcrr => "vcrr",
+            Emu::Kyty => "kytyps5",
             Emu::Other => "other",
         }
     }
@@ -215,6 +235,7 @@ impl Emu {
             "victoryx" => Some(Emu::ReVive),
             "vodkardna" => Some(Emu::VodkaRdna),
             "gimzzy" => Some(Emu::Gimmzy),
+            "kyty" | "kytyps5-native" | "kytyplus" => Some(Emu::Kyty),
             "clancy" | "clancylarp" => Some(Emu::ClancyLarp),
             "lmb" | "larpmorebetter" => Some(Emu::LarpMoreBetter),
             _ => None,
@@ -250,6 +271,10 @@ impl Emu {
             Emu::LarpMoreBetter => "larp-more-better",
             Emu::Palmline => "Palmline",
             Emu::Tequila => "TEQUILA",
+            Emu::Suspect => "Suspect",
+            Emu::Coroq => "coroq",
+            Emu::Vcrr => "vcrr",
+            Emu::Kyty => "KytyPS5",
             Emu::Other => "your emulator",
         }
     }
@@ -289,6 +314,11 @@ impl Emu {
             Emu::Palmline => &["palmline.exe"],
             // launch.exe only starts runner\bin\tequila.exe, which the game runs in
             Emu::Tequila => &["tequila.exe"],
+            // the other ones are for AMD's Zen 4 and Zen 5 processors
+            Emu::Suspect => &["victory-suspect.exe", "victory-suspect-znver5.exe"],
+            Emu::Coroq => &["coroq-engine.exe", "coroq-engine-znver4.exe", "coroq-engine-znver5.exe"],
+            Emu::Vcrr => &["vcrr.exe"],
+            Emu::Kyty => &["kyty_emulator.exe"],
             // the runtime was called victory.exe while the project was VictoryX (and in older source builds)
             Emu::ReVive => &["revive-runtime.exe", "victory.exe"],
             // JustCity.exe is darner.exe when built from source, and both follow DARNER_HOME / DARNER_DATA_DIR
@@ -306,11 +336,14 @@ impl Emu {
                 Emu::VictoryXmem => "local/data in your VIctory-xmem folder",
                 Emu::Victory | Emu::VictoryRx580 | Emu::VictoryBogdy => "usually ~/.local/share/victory-proton/profiles/<profile>/data, or AppData/Local in its Wine folder",
                 Emu::ReVictoryRdna3 | Emu::KestrelNext | Emu::MiniXs | Emu::LarpAmd | Emu::Gimmzy | Emu::Yotikz | Emu::ClancyLarp | Emu::LarpMoreBetter => "the data folder next to its .exe, or AppData/Local in its Wine folder",
-                Emu::ReVictory | Emu::Leila | Emu::ReVive | Emu::Mandy | Emu::JustCity | Emu::Darner | Emu::DarlingLucia | Emu::Kelvaroq => "usually AppData/Local in its Wine folder",
+                Emu::ReVictory | Emu::Leila | Emu::ReVive | Emu::Mandy | Emu::JustCity | Emu::Darner | Emu::DarlingLucia | Emu::Kelvaroq | Emu::Coroq => "usually AppData/Local in its Wine folder",
                 Emu::VodkaRdna => "usually AppData/Roaming in its Wine folder",
                 Emu::PengVin => "usually ~/.local/share/PengVIn/saves",
                 Emu::Palmline => "usually ~/.local/share/palmline/data",
                 Emu::Tequila => "runner/data in your TEQUILA folder, or AppData/Local in its Wine folder",
+                Emu::Suspect => "usually ~/.local/share/VIctorySuspect/data",
+                Emu::Vcrr => "usually ~/.local/share/vcrr/data",
+                Emu::Kyty => "the one with _SaveData in it, for KytyPS5-Native usually ~/.local/share/KytyPS5-Native/data",
                 Emu::Other => "the folder that holds 7952987A",
             };
         }
@@ -334,6 +367,10 @@ impl Emu {
             Emu::LarpMoreBetter => "the data folder next to larp-launcher.exe",
             Emu::Palmline => "usually %LOCALAPPDATA%\\palmline\\data",
             Emu::Tequila => "runner\\data in your TEQUILA folder, usually C:\\Games\\TEQUILA\\runner\\data",
+            Emu::Suspect => "usually %LOCALAPPDATA%\\VIctorySuspect\\data",
+            Emu::Coroq => "the saves folder in coroq's launcher, usually %LOCALAPPDATA%\\Coroq\\data",
+            Emu::Vcrr => "the data folder in your VCRR folder, next to vcrr-launcher.exe",
+            Emu::Kyty => "the one with _SaveData in it, usually next to kyty_emulator.exe",
             Emu::MiniXs | Emu::LarpAmd | Emu::Gimmzy => "the data folder next to its .exe, or %LOCALAPPDATA%\\larp\\data",
             Emu::JustCity => "usually %LOCALAPPDATA%\\JustCity\\data",
             Emu::Darner => "usually %LOCALAPPDATA%\\darner\\data",
@@ -371,6 +408,10 @@ impl Emu {
             Emu::LarpMoreBetter => env_dir("LARP_DATA_DIR").into_iter().chain(folders_called("larpmorebetter", &unzip_parents())).collect(),
             Emu::Palmline => palmline_data_dirs(),
             Emu::Tequila => tequila_data_dirs(),
+            Emu::Suspect => suspect_data_dirs(),
+            Emu::Coroq => coroq_data_dirs(),
+            Emu::Vcrr => vcrr_data_dirs(),
+            Emu::Kyty => crate::kyty::data_dirs(),
             Emu::Gimmzy => larp_data_dirs(&["Gimmzy", "GIMZZY", "GimmzyLARP", "GIMZZY LARP"]),
             Emu::VictoryBogdy => {
                 let mut v = local(&["VIctoryBogdy", "data"]);
@@ -393,6 +434,9 @@ impl Emu {
     }
     /// The emulator's GTA VI save folder on this PC (…\saves\<user>\<scid>), or None.
     pub fn save_folder(self) -> Option<PathBuf> {
+        if self == Emu::Kyty {
+            return self.data_dirs().iter().find_map(|d| crate::kyty::title_folder(d));
+        }
         saves_in(self.data_dirs())
     }
     /// True for a path in Darner's own default data folder, %LOCALAPPDATA%\darner\data.
@@ -401,6 +445,9 @@ impl Emu {
     }
     /// The data folder on this PC that already has GTA VI's title folder (7952987A) in it, or None.
     pub fn data_folder(self) -> Option<PathBuf> {
+        if self == Emu::Kyty {
+            return self.data_dirs().into_iter().find(|d| crate::kyty::title_folder(d).is_some());
+        }
         self.data_dirs().into_iter().find(|d| d.join(TITLE_ID).is_dir())
     }
 }
@@ -462,7 +509,7 @@ pub fn larp_data_dirs(folders: &[&str]) -> Vec<PathBuf> {
 }
 
 /// The usual places people unzip things.
-fn unzip_parents() -> Vec<PathBuf> {
+pub(crate) fn unzip_parents() -> Vec<PathBuf> {
     let mut places = home_places();
     if !cfg!(unix) {
         places.extend(["C:\\Games", "D:\\Games", "E:\\Games", "C:\\", "D:\\", "E:\\"].map(PathBuf::from));
@@ -567,16 +614,27 @@ pub fn darlinglucia_data_dirs() -> Vec<PathBuf> {
 /// Kelvaroq's data folders: a set KELVAROQ_DATA_DIR, then the one its launcher uses (its settings file is
 /// %APPDATA%\Kelvaroq\settings), or the default, %LOCALAPPDATA%\Kelvaroq\data.
 pub fn kelvaroq_data_dirs() -> Vec<PathBuf> {
-    let mut out: Vec<PathBuf> = env_dir("KELVAROQ_DATA_DIR").into_iter().collect();
+    env_dir("KELVAROQ_DATA_DIR").into_iter().chain(chosen_in_settings("Kelvaroq")).collect()
+}
+
+/// coroq's data folders: a set COROQ_DATA_DIR, then the one its launcher uses (its settings file is
+/// %APPDATA%\Coroq\settings, written like Kelvaroq's), or the default, %LOCALAPPDATA%\Coroq\data.
+pub fn coroq_data_dirs() -> Vec<PathBuf> {
+    env_dir("COROQ_DATA_DIR").into_iter().chain(chosen_in_settings("Coroq")).collect()
+}
+
+/// The data folder in %APPDATA%\<name>\settings, or %LOCALAPPDATA%\<name>\data when none is chosen there.
+fn chosen_in_settings(name: &str) -> Vec<PathBuf> {
+    let mut out = Vec::new();
     for a in places::app_data() {
-        let set = a.roaming.as_ref().and_then(|r| std::fs::read_to_string(r.join("Kelvaroq").join("settings")).ok());
+        let set = a.roaming.as_ref().and_then(|r| std::fs::read_to_string(r.join(name).join("settings")).ok());
         let chosen = set.and_then(|t| kelvaroq_chosen(&t)).map(|d| a.real(&d));
-        out.extend(chosen.or_else(|| a.local.as_ref().map(|l| l.join("Kelvaroq").join("data"))));
+        out.extend(chosen.or_else(|| a.local.as_ref().map(|l| l.join(name).join("data"))));
     }
     out
 }
 
-/// The data folder in Kelvaroq's settings: that of the player profile in use, else "data".
+/// The data folder in Kelvaroq's (and coroq's) settings: that of the player profile in use, else "data".
 fn kelvaroq_chosen(text: &str) -> Option<PathBuf> {
     let v: serde_json::Value = serde_json::from_str(text.trim_start_matches('\u{feff}')).ok()?;
     let path = |v: &serde_json::Value, k: &str| v.get(k)?.as_str().map(str::trim).filter(|s| !s.is_empty()).map(PathBuf::from);
@@ -604,7 +662,7 @@ fn folders_called(start: &str, parents: &[PathBuf]) -> Vec<PathBuf> {
 }
 
 /// Like [`folders_called`], with the data folder at `inside` (["runner", "data"] for TEQUILA).
-fn folders_called_with(start: &str, parents: &[PathBuf], inside: &[&str]) -> Vec<PathBuf> {
+pub(crate) fn folders_called_with(start: &str, parents: &[PathBuf], inside: &[&str]) -> Vec<PathBuf> {
     let mut found: Vec<(Option<std::time::SystemTime>, PathBuf)> = Vec::new();
     for e in parents.iter().filter_map(|p| std::fs::read_dir(p).ok()).flatten().flatten() {
         let data = inside.iter().fold(e.path(), |p, s| p.join(s));
@@ -665,6 +723,66 @@ pub fn tequila_data_dirs() -> Vec<PathBuf> {
     out.extend(folders_called_with("tequila", &unzip_parents(), &["runner", "data"]));
     out.extend(local(&["tequila", "data"]));
     out
+}
+
+/// Suspect's data folders: a set SUSPECT_DATA_DIR, then its launcher's: "data" in a set VICTORY_SUSPECT_HOME, or
+/// %LOCALAPPDATA%\VIctorySuspect\data (on Linux ~/.local/share/VIctorySuspect/data).
+pub fn suspect_data_dirs() -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = env_dir("SUSPECT_DATA_DIR").into_iter().collect();
+    out.extend(env_dir("VICTORY_SUSPECT_HOME").map(|h| h.join("data")));
+    out.extend(linux_data(&["VIctorySuspect", "data"]));
+    out.extend(local(&["VIctorySuspect", "data"]));
+    out
+}
+
+/// vcrr's data folders: a set VCRR_DATA_DIR, then (Linux) its own script's ~/.local/share/vcrr/data, then the one
+/// its launchers use: the data folder in the VCRR folder, or the one chosen in options.ini there. Each "vcrr..."
+/// folder in the usual places is looked in, the one saved in last first. Last, vcrr.exe's own default when it is
+/// started without a launcher, %LOCALAPPDATA%\vcrr\data.
+pub fn vcrr_data_dirs() -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = env_dir("VCRR_DATA_DIR").into_iter().collect();
+    out.extend(env_dir("VCRR_HOME").filter(|_| cfg!(unix)).map(|h| h.join("data")));
+    out.extend(linux_data(&["vcrr", "data"]));
+    out.extend(vcrr_folders(&unzip_parents()));
+    out.extend(local(&["vcrr", "data"]));
+    out
+}
+
+/// The data folders of the VCRR folders ("vcrr..." with its launcher or bin\vcrr.exe in it, or one folder deeper,
+/// where "Extract all" puts it) in these places, the one saved in last first.
+fn vcrr_folders(parents: &[PathBuf]) -> Vec<PathBuf> {
+    let mut found: Vec<(Option<std::time::SystemTime>, PathBuf)> = Vec::new();
+    for e in parents.iter().filter_map(|p| std::fs::read_dir(p).ok()).flatten().flatten() {
+        if !e.file_name().to_string_lossy().to_lowercase().starts_with("vcrr") {
+            continue;
+        }
+        for dir in [e.path(), e.path().join("VCRR")] {
+            if !dir.join("vcrr-launcher.exe").is_file() && !dir.join("bin").join("vcrr.exe").is_file() {
+                continue;
+            }
+            let ini = std::fs::read(dir.join("options.ini")).unwrap_or_default();
+            let data = vcrr_chosen(&String::from_utf8_lossy(&ini), &dir);
+            if !found.iter().any(|(_, d)| *d == data) {
+                found.push((last_saved(&data), data));
+            }
+        }
+    }
+    found.sort_by_key(|f| std::cmp::Reverse(f.0));
+    found.into_iter().map(|(_, d)| d).collect()
+}
+
+/// The data folder vcrr's launchers use for this options.ini: the last "data_dir = ..." in it (from the VCRR folder
+/// when it isn't a whole path), or "data" in the VCRR folder when it isn't set or is "default".
+fn vcrr_chosen(ini: &str, dir: &Path) -> PathBuf {
+    let set = ini.trim_start_matches('\u{feff}').lines().filter_map(|l| {
+        let (k, v) = l.split_once('=')?;
+        k.trim().eq_ignore_ascii_case("data_dir").then(|| v.trim().trim_matches('"'))
+    });
+    match set.last() {
+        None | Some("" | "default") => dir.join("data"),
+        // (join keeps a whole path as it is)
+        Some(d) => dir.join(d),
+    }
 }
 
 /// Palmline's data folders: a set PALMLINE_DATA_DIR, then (Linux) its own script's ~/.local/share/palmline/data,
@@ -1041,6 +1159,32 @@ mod tests {
     }
 
     #[test]
+    fn vcrrs_folders_are_found_with_the_chosen_data_folder() {
+        let root = std::env::temp_dir().join(format!("gta6save-vcrr-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let put = |f: PathBuf, text: &str| {
+            std::fs::create_dir_all(f.parent().unwrap()).unwrap();
+            std::fs::write(f, text).unwrap();
+        };
+        put(root.join("VCRR").join("bin").join("vcrr.exe"), "");
+        // unzipped with "Extract all": the VCRR folder is one deeper
+        let deep = root.join("vcrr-v0.5.1-windows-nvidia-FULL").join("VCRR");
+        put(deep.join("vcrr-launcher.exe"), "");
+        put(deep.join("options.ini"), "\u{feff}; data_dir = x\r\ngame_dir = C:\\g\r\ndata_dir = \"my saves\"\r\n");
+        std::fs::create_dir_all(root.join("vcrr notes").join("data")).unwrap(); // no vcrr in it
+        std::fs::create_dir_all(deep.join("my saves").join(TITLE_ID).join("saves").join(VICTORY_USER).join(VICTORY_SCID).join("SARC0000~1")).unwrap();
+        let found = vcrr_folders(&[root.clone()]);
+        let _ = std::fs::remove_dir_all(&root);
+        assert_eq!(found, vec![deep.join("my saves"), root.join("VCRR").join("data")]);
+
+        let dir = Path::new("v");
+        assert_eq!(vcrr_chosen("data_dir = default\n", dir), dir.join("data"));
+        assert_eq!(vcrr_chosen("data_dir =\n", dir), dir.join("data"));
+        let whole = std::env::temp_dir();
+        assert_eq!(vcrr_chosen(&format!("data_dir = a\nDATA_DIR = {}\n", whole.display()), dir), whole);
+    }
+
+    #[test]
     fn pengvins_config_gives_its_save_folders() {
         let (home, def) = (Path::new("/home/me"), Path::new("/home/me/.local/share/PengVIn/saves"));
         let p = |t: &str| pengvin_chosen(t, home, def);
@@ -1064,6 +1208,9 @@ mod tests {
         assert_eq!(Emu::from_key("LMB"), Some(Emu::LarpMoreBetter));
         assert!(Emu::Palmline.writes_blobs() && !Emu::PengVin.writes_blobs());
         assert!(!Emu::Tequila.writes_blobs() && Emu::Tequila.is_direct());
+        for e in [Emu::Suspect, Emu::Coroq, Emu::Vcrr] {
+            assert!(e.is_direct() && !e.writes_blobs() && !e.exes().is_empty());
+        }
         assert!(Emu::ClancyLarp.writes_blobs() && !Emu::Vodka.writes_blobs());
     }
 }

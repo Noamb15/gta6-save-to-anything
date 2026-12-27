@@ -4,7 +4,7 @@
 //! sign-in on this PC), or any of the PC emulators (Victory, Mandy, VODKA, LarpCity,
 //! MiniXS, larp-amd, victory-bogdy, JustCity, VIctory-xmem, Darner, ReVIctory, ReVictory-RDNA3,
 //! kestrel-next, victory-rx580, Leila, ReVive, vodka-rdna, DarlingLucia, Gimmzy, Kelvaroq, yotikz,
-//! clancy-larp, PengVIn, larp-more-better, Palmline, TEQUILA, or another build with the same save files). The steps follow the choice:
+//! clancy-larp, PengVIn, larp-more-better, Palmline, TEQUILA, Suspect, coroq, vcrr, KytyPS5, or another build with the same save files). The steps follow the choice:
 //!   PS5 -> PC:  your decrypted PS5 save, then where it goes
 //!   PC -> PS5:  your PC saves (found by themselves), your decrypted PS5 save (the template), save as
 //!   PC -> PC:   your PC saves (found by themselves), then where they go
@@ -24,13 +24,22 @@ mod m3;
 mod ui;
 #[path = "../gui/viewer.rs"]
 mod viewer;
+#[path = "../gui/pick.rs"]
+mod pick;
 #[path = "../gui/party.rs"]
 mod party;
 #[path = "../gui/time_page.rs"]
 mod time_page;
+#[path = "../gui/console_cards.rs"]
+mod console_cards;
+#[path = "../gui/sync_page.rs"]
+mod sync_page;
+#[path = "../gui/ask.rs"]
+mod ask;
 #[path = "../gui/vote_page.rs"]
 mod vote_page;
 
+use gta6save::auto_sync;
 use gta6save::cli::{self, Side};
 use gta6save::victory::Emu;
 use gta6save::xbox::{self, SignIn};
@@ -41,6 +50,7 @@ use ui::{Converter, Dialogs, Done, Job, Look, Settings};
 
 const XBOX_READ_WARNING: &str = "Xbox to PC works in game, for Xbox Series X and Series S; Xbox to PS5 is not tested on a real PS5 yet. It uses Xbox Live in a way Microsoft doesn't officially support, so it may stop working. Downloading only READS your Xbox cloud saves: it never changes anything on your Xbox. Use it at your own risk.";
 const XBOX_SEND_WARNING: &str = "Sending PC saves to a real Xbox worked for two testers so far. It uses Xbox Live in a way Microsoft doesn't officially support. Sending REPLACES saves on your Xbox, and if something goes wrong your Xbox may not load them. All your Xbox cloud saves are backed up first: keep that zip. Use it at your own risk.";
+const KYTY_NOTE: &str = "One player loaded a converted VODKA autosave in the game on KytyPS5-Native; story saves in other slots aren't confirmed in the game yet. GTA VI plays in KytyPS5-Native (Linux on a BC-250); in the regular KytyPS5 it still crashes while loading. Your KytyPS5 saves are backed up first.";
 const XBOX_CODE_WARNING: &str = "Much more experimental than the Xbox app's sign-in. Microsoft will show \"Minecraft for Android\". This isn't official and your account could be at risk, but we found no reports of anyone getting banned for it so far. It only downloads: it never changes anything on your Xbox.";
 const XBOX_CODE_SEND_WARNING: &str = "Sending REPLACES saves on your Xbox, so it is riskier than downloading, and the code sign-in is much more experimental than the Xbox app. Microsoft will show \"Minecraft for Android\". This isn't official and your account could be at risk, but we found no reports of anyone getting banned for it so far. All your Xbox cloud saves are backed up first: keep that zip.";
 const APP_NAME: &str = "GTA VI Save to Anything";
@@ -70,6 +80,8 @@ struct App {
     dest: String,
     xbox: String,
     opts: Options,
+    /// the slots that stay behind (Options::leave_out)
+    leave_out: u32,
     /// PS5 to PS5: the edition the saves go to
     edition: Edition,
     how: SignIn,
@@ -83,6 +95,8 @@ enum Card {
     Console,
     Files,
     SignIn,
+    /// after a send that gave up because the cloud saves stayed in use
+    InUse,
 }
 
 /// The sides in the dropdowns' order: the PS5, the Xbox, then every emulator.
@@ -100,6 +114,10 @@ fn side_key(s: Side) -> &'static str {
 
 /// The emulator's saves on this PC, as shown in step 1 (…\data\7952987A\saves), or "".
 fn found_saves(e: Emu) -> String {
+    if e == Emu::Kyty {
+        // only the game's own folder: KytyPS5 keeps its caches next to it
+        return e.save_folder().map(|f| ui::norm(&f)).unwrap_or_default();
+    }
     e.save_folder().and_then(|f| f.parent().and_then(|p| p.parent()).map(ui::norm)).unwrap_or_default()
 }
 
@@ -127,6 +145,9 @@ impl App {
         if (self.from == Side::Xbox) != (self.to == Side::Xbox) && cfg!(windows) && !ui::linux_look() {
             v.push(Card::SignIn);
         }
+        if self.to == Side::Xbox && self.from != Side::Xbox && xbox::stayed_in_use() {
+            v.push(Card::InUse);
+        }
         v
     }
     /// PS5 to PS5: the same saves for another edition of the game.
@@ -135,7 +156,11 @@ impl App {
     }
     /// The PS5 options of this route.
     fn options(&self) -> Options {
-        Options { edition: self.new_edition().then_some(self.edition), ..self.opts }
+        Options { edition: self.new_edition().then_some(self.edition), take_over: self.taking_over(), leave_out: self.leave_out, ..self.opts }
+    }
+    /// True when the next send takes the cloud saves over from the device that holds them.
+    fn taking_over(&self) -> bool {
+        self.opts.take_over && self.cards().contains(&Card::InUse)
     }
     /// After a choice changed: a "Save as" name that is still the old default name follows it.
     fn rename_out(&mut self, old_name: &str) {
@@ -228,6 +253,15 @@ impl App {
     }
 
     fn use_source(&mut self, path: &str, d: &mut Dialogs) -> bool {
+        if self.from == Side::Pc(Emu::Kyty) {
+            let Some(f) = gta6save::kyty::title_folder(Path::new(path)) else {
+                d.warn(APP_NAME, "KytyPS5's saves for GTA VI aren't in that folder.\n\nChoose the folder with KytyPS5's _SaveData folder in it.");
+                return false;
+            };
+            self.source = ui::norm(&f);
+            self.settings.set("source_dir", path);
+            return true;
+        }
         if victory_to_ps5::zip_kind(Path::new(path)) == Some("ps5") {
             d.warn(
                 APP_NAME,
@@ -466,13 +500,18 @@ impl Converter for App {
                     "The Xbox app is the tested way. A code works without the Xbox app, but it is riskier.",
                     vec!["Xbox app on this PC (recommended)", "Code from Microsoft (riskier)"],
                 ),
+                Card::InUse => (
+                    "Cloud saves in use",
+                    "First start GTA VI on the Xbox, load your story, wait a minute and quit. Take over only if it still stays in use: progress the Xbox hasn't uploaded yet can be lost. If it doesn't work, tell me on GitHub.",
+                    vec!["Wait for the Xbox (recommended)", "Take over"],
+                ),
             })
             .collect();
         Look {
             window_title: APP_NAME,
             title: "GTA VI Save to Anything",
-            subtitle: "Moves your GTA VI story saves between your PS5, your Xbox and 26 PC emulators, or from one emulator to another.",
-            chip: "PS5 ⇄ XBOX ⇄ 26 PC EMULATORS",
+            subtitle: "Moves your GTA VI story saves between your PS5, your Xbox and 30 PC emulators, or from one emulator to another.",
+            chip: "PS5 ⇄ XBOX ⇄ 30 PC EMULATORS",
             banner: if self.to == Side::Xbox && self.with_code() {
                 Some(("Sending with a code is the riskiest way", XBOX_CODE_SEND_WARNING, true))
             } else if self.to == Side::Xbox {
@@ -481,6 +520,8 @@ impl Converter for App {
                 Some(("Signing in with a code is riskier", XBOX_CODE_WARNING, true))
             } else if self.from == Side::Xbox {
                 Some(("Xbox support is BETA: experimental", XBOX_READ_WARNING, true))
+            } else if self.from == Side::Pc(Emu::Kyty) || self.to == Side::Pc(Emu::Kyty) {
+                Some(("KytyPS5 support is BETA", KYTY_NOTE, false))
             } else {
                 None
             },
@@ -495,7 +536,7 @@ impl Converter for App {
                 if self.new_edition() {
                     "PS5 to PS5 moves your saves to another edition of the game. Example: you played PPSA38500 (Australia / NZ) and now have PPSA01547 (US / Europe). The app takes your PPSA38500 saves and makes them PPSA01547 saves, so the new game can see them. Your story progress stays the same."
                 } else {
-                    "The PC emulators run the Xbox Series build, so an Xbox and all of them keep the same save files."
+                    "The PC emulators run the Xbox Series build, so an Xbox and all of them keep the same save files. KytyPS5 runs the PS5 build and keeps the PS5's."
                 },
                 vec![
                     "PS5",
@@ -526,6 +567,10 @@ impl Converter for App {
                     "larp-more-better",
                     "Palmline",
                     "TEQUILA",
+                    "Suspect",
+                    "coroq",
+                    "vcrr",
+                    "KytyPS5 (PS5 emulator, BETA)",
                     "Another emulator",
                 ],
             )),
@@ -619,6 +664,7 @@ impl Converter for App {
         None
     }
     fn confirm(&self) -> Option<(String, String, &'static str)> {
+        let over = if self.taking_over() { "\n\nTAKE OVER is on: if the cloud saves are still in use, this app takes them from the Xbox that holds them. Progress that Xbox hasn't uploaded yet can be lost." } else { "" };
         if self.with_code() && self.to == Side::Xbox {
             let better = if cfg!(windows) { " The Xbox app's sign-in is the recommended way." } else { "" };
             return Some((
@@ -626,9 +672,9 @@ impl Converter for App {
                 format!(
                     "{}\n\nThis REPLACES the same story save slots on your Xbox, which is riskier than downloading.{} If something goes wrong, your Xbox may not load them.\n\n\
                      First, all your Xbox cloud saves are backed up to:\n{}\nKeep that zip: it is how you undo this.\n\n\
-                     GTA VI must be closed on your Xbox.\n\n\
+                     GTA VI must be closed on your Xbox.{}\n\n\
                      You get a code to type on Microsoft's own page. The saves are sent right after you sign in. This app never sees your password, and it forgets the sign-in when it's done.",
-                    xbox_code::WARNING, better, self.xbox
+                    xbox_code::WARNING, better, self.xbox, over
                 ),
                 "Get a code and send",
             ));
@@ -652,8 +698,8 @@ impl Converter for App {
                      This REPLACES the same story save slots in your Xbox cloud saves (Xbox Live account: the one signed in \
                      to the Xbox app on this PC). If something goes wrong, your Xbox may not load them.\n\n\
                      First, all your Xbox cloud saves are backed up to:\n{}\nKeep that zip: it is how you undo this.\n\n\
-                     GTA VI must be closed on your Xbox.\n\nUse it at your own risk. Send now?",
-                    self.xbox
+                     GTA VI must be closed on your Xbox.{}\n\nUse it at your own risk. Send now?",
+                    self.xbox, over
                 ),
                 "Yes, send",
             )
@@ -674,6 +720,17 @@ impl Converter for App {
             Side::Pc(_) => &self.dest,
         });
         Box::new(move |log| cli::convert(from, to, ps5.as_deref(), source.as_deref(), &target, opts, how, log).map(|(p, n, skipped, _)| (p, n, skipped)))
+    }
+    fn saves_to_pick(&self) -> Option<&str> {
+        match self.from {
+            Side::Ps5 => Some(self.ps5.as_str()),
+            Side::Pc(_) => Some(self.source.as_str()),
+            Side::Xbox => None, // they are only known after the download
+        }
+        .filter(|p| !p.is_empty())
+    }
+    fn leave_out(&mut self, slots: u32) {
+        self.leave_out = slots;
     }
     fn route(&self) -> (usize, usize) {
         (side_index(self.from), side_index(self.to))
@@ -728,6 +785,7 @@ impl Converter for App {
             Some(Card::Console) => (self.opts.console == Console::Normal) as usize,
             Some(Card::Files) => (self.opts.pack == Pack::PerSave) as usize,
             Some(Card::SignIn) => (self.how == SignIn::Code) as usize,
+            Some(Card::InUse) => self.opts.take_over as usize,
             None => 0,
         }
     }
@@ -736,6 +794,8 @@ impl Converter for App {
         if card == Card::SignIn {
             // not remembered: the app always opens with the recommended way
             self.how = if choice == 1 { SignIn::Code } else { SignIn::App };
+        } else if card == Card::InUse {
+            self.opts.take_over = choice == 1; // not remembered either
         } else if card == Card::Edition {
             let old_name = self.options().out_name();
             self.edition = Edition::ALL.get(choice).copied().unwrap_or(Edition::Us);
@@ -793,6 +853,18 @@ impl Converter for App {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if let Some(code) = xbox::helper(&args) {
+        std::process::exit(code);
+    }
+    // Auto Sync without the app's window, and its question window
+    match args.first().map(String::as_str) {
+        Some(auto_sync::WATCH_ARG) => return auto_sync::watch(),
+        Some(auto_sync::ASK_ARG) => {
+            let _ = ask::run(APP_NAME, include_bytes!("../../assets/anything.rgba"));
+            return;
+        }
+        _ => {}
+    }
     // with <from> <to> ...: no window, like gta6save.exe; the log goes next to the result
     if args.len() >= 2 && (Side::parse(&args[0]).is_some() || args[0].ends_with("-to-victory") || args[0].ends_with("-to-ps5")) {
         let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
@@ -807,7 +879,7 @@ fn main() {
         to = Side::Ps5;
     }
     let opts = opts_from(&settings);
-    let mut app = App { from, to, ps5: String::new(), source: String::new(), out: String::new(), dest: String::new(), xbox: String::new(), opts, edition: Edition::from_id(&settings.get("edition")).unwrap_or(Edition::Us), how: if ui::linux_look() { SignIn::Code } else { SignIn::usual() }, settings };
+    let mut app = App { from, to, ps5: String::new(), source: String::new(), out: String::new(), dest: String::new(), xbox: String::new(), opts, leave_out: 0, edition: Edition::from_id(&settings.get("edition")).unwrap_or(Edition::Us), how: if ui::linux_look() { SignIn::Code } else { SignIn::usual() }, settings };
     app.refill();
     if let Some(p) = args.first().filter(|p| Path::new(p).exists()) {
         // a save was dropped onto the .exe: a PS5 save starts PS5 -> (the last emulator)

@@ -8,10 +8,17 @@
 
 pub mod asav;
 #[cfg(not(target_family = "wasm"))]
+pub mod auto_sync;
+#[cfg(not(target_family = "wasm"))]
 pub mod cli;
+#[cfg(not(target_family = "wasm"))]
+pub mod consoles;
 pub mod emu_to_emu;
 pub mod files;
+#[cfg(not(target_family = "wasm"))]
+pub mod garlic;
 pub mod inspect;
+pub mod kyty;
 pub mod params;
 pub mod places;
 #[cfg(not(target_family = "wasm"))]

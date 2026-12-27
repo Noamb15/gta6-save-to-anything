@@ -146,7 +146,7 @@ impl FakeCloud {
                     .iter()
                     .skip(start)
                     .take(page)
-                    .map(|c| json!({"fileName": c["fileName"], "displayName": c["displayName"], "clientFileTime": c["clientFileTime"], "size": 0}))
+                    .map(|c| json!({"fileName": c["fileName"], "displayName": c["displayName"], "clientFileTime": c["clientFileTime"], "etag": c["etag"], "size": 0}))
                     .collect();
                 let mut body = json!({"blobs": list});
                 if start + page < containers.len() {
@@ -157,6 +157,17 @@ impl FakeCloud {
                 resp(200, body)
             }
             ("PUT", "/lock") => {
+                // "bare_only": it takes over only for the form without a name; "stubborn": it refuses that many times first
+                let bare = s["bare_only"].as_bool() == Some(true) && q.contains_key("friendlyName");
+                let left = s["stubborn"].as_u64().unwrap_or(0);
+                let asked = q.get("breakLock").map(|v| v == "true").unwrap_or(false);
+                if asked && left > 0 {
+                    s["stubborn"] = json!(left - 1);
+                    self.save(&s);
+                } else if asked && !bare {
+                    s["locked_by_other"] = json!(false);
+                    s["lock"] = Value::Null;
+                }
                 if s["locked_by_other"].as_bool() == Some(true) {
                     return resp(409, json!({"code": 2019, "description": "locked by another client"}));
                 }

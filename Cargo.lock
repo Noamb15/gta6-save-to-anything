@@ -1113,7 +1113,7 @@ dependencies = [
 
 [[package]]
 name = "gta6save"
-version = "4.0.1"
+version = "4.1.0"
 dependencies = [
  "aes",
  "chrono",

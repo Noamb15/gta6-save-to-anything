@@ -9,7 +9,7 @@
 use crate::params;
 use crate::ps5_to_victory::{self, Outcome};
 use crate::victory::{self, Emu};
-use crate::victory_to_ps5;
+use crate::victory_to_ps5::{self, Options};
 use crate::{asav, Error, Log, Result};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -37,7 +37,7 @@ fn same_folder(a: &Path, b: &Path) -> bool {
 
 /// The whole move. source: a folder or zip with the saves (None = `from`'s saves on this PC); target: for a
 /// direct emulator its data folder, for Victory / Mandy where to save the import zip.
-pub fn run(source: Option<&Path>, from: Emu, target: &Path, to: Emu, log: Log) -> Result<Outcome> {
+pub fn run(source: Option<&Path>, from: Emu, target: &Path, to: Emu, opts: Options, log: Log) -> Result<Outcome> {
     let src = source_path(source, from)?;
     if to.is_direct() {
         let from_folder = if src.is_dir() { victory::find_save_folder(&src) } else { None };
@@ -54,8 +54,9 @@ pub fn run(source: Option<&Path>, from: Emu, target: &Path, to: Emu, log: Log) -
             }
         }
     }
-    let found = victory_to_ps5::read_victory_saves(Some(&src), log)?;
+    let mut found = victory_to_ps5::read_victory_saves(Some(&src), log)?;
     log(&format!("  found {} story save(s)", found.len()));
+    opts.only_picked(&mut found, log)?;
     let (slots, skipped) = check_saves(&found, log)?;
     let what = if from == Emu::Other { "emulator" } else { from.display() };
     ps5_to_victory::deliver(slots, skipped, target, to, what, log)
@@ -89,9 +90,10 @@ pub fn check_saves(found: &BTreeMap<String, (String, Vec<u8>)>, log: Log) -> Res
 }
 
 /// `from`'s story saves (see run), checked, for the Xbox: (name, save bytes) and the skipped names.
-pub fn read_checked(source: Option<&Path>, from: Emu, log: Log) -> Result<(Vec<(String, Vec<u8>)>, Vec<String>)> {
+pub fn read_checked(source: Option<&Path>, from: Emu, opts: Options, log: Log) -> Result<(Vec<(String, Vec<u8>)>, Vec<String>)> {
     let src = source_path(source, from)?;
-    let found = victory_to_ps5::read_victory_saves(Some(&src), log)?;
+    let mut found = victory_to_ps5::read_victory_saves(Some(&src), log)?;
     log(&format!("  found {} story save(s)", found.len()));
+    opts.only_picked(&mut found, log)?;
     check_saves(&found, log)
 }

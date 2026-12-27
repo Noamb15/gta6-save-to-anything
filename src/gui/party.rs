@@ -1,7 +1,7 @@
-//! The 25,000 downloads party: confetti over the window, and the window that says thank you (shown once).
+//! The 30,000 downloads party: confetti over the window, and the window that says thank you (shown once).
 
 use crate::m3::{self, icon, ButtonKind};
-use eframe::egui::{self, Color32, CornerRadius, Margin, Pos2, Rect, RichText, Shape, Stroke, Vec2};
+use eframe::egui::{self, Color32, Pos2, Rect, RichText, Shape, Stroke, Vec2};
 use std::time::Instant;
 
 const PIECES: u32 = 170;
@@ -104,37 +104,34 @@ impl Confetti {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Pressed {
-    TimeMachine,
+    AutoSync,
     Vote,
     Gold,
     Close,
 }
 
-/// The "25,000 downloads" window. What was pressed, if anything.
+/// The "30,000 downloads" window. What was pressed, if anything.
 pub fn window(ctx: &egui::Context) -> Option<Pressed> {
     let s = m3::scheme(ctx);
     let mut pressed = None;
-    let modal = egui::Modal::new(egui::Id::unique("party"))
-        .backdrop_color(s.scrim)
-        .frame(egui::Frame::new().fill(s.surface_container_high).corner_radius(CornerRadius::same(m3::XL)).inner_margin(Margin::same(28)))
-        .show(ctx, |ui| {
+    let modal = m3::window(ctx, "party", 28, |ui| {
             ui.set_width(400.0);
             ui.spacing_mut().item_spacing.y = 10.0;
             ui.vertical_centered(|ui| {
                 let gold = if s.dark { Color32::from_rgb(0xFF, 0xD3, 0x5C) } else { Color32::from_rgb(0x8A, 0x5A, 0x00) };
-                ui.label(RichText::new("25,000").font(m3::bold(64.0)).color(gold));
+                ui.label(RichText::new("30,000").font(m3::bold(64.0)).color(gold));
                 m3::text(ui, "downloads. Thank you!", m3::headline_small(), s.on_surface);
-                let text = "I made this app in my free time, and you made it big. To celebrate, there's something new: the Save Time Machine. Keep copies of your saves and go back to any of them.";
+                let text = "I made this app in my free time, and you made it big. To celebrate, there's something new: Auto Sync. It keeps the same saves on your PC emulators, a jailbroken PS5 and an Xbox. It's off until you turn it on.";
                 ui.add(egui::Label::new(RichText::new(text).font(m3::body_large()).color(s.on_surface_variant)).wrap());
                 m3::text(ui, "Noamb15", m3::title_medium(), s.on_surface);
                 ui.add_space(8.0);
-                if m3::button_sized(ui, ButtonKind::Filled, Some(icon::CLOCK), "Show me the Time Machine", true, 320.0).clicked() {
-                    pressed = Some(Pressed::TimeMachine);
+                if m3::button_sized(ui, ButtonKind::Filled, Some(icon::SYNC), "Show me Auto Sync", true, 320.0).clicked() {
+                    pressed = Some(Pressed::AutoSync);
                 }
                 if gta6save::vote::is_open() && m3::button_sized(ui, ButtonKind::Tonal, Some(icon::CHECK), "Vote for what comes next", true, 320.0).clicked() {
                     pressed = Some(Pressed::Vote);
                 }
-                if m3::button_sized(ui, ButtonKind::Tonal, Some(icon::STAR), "Try the gold 25K theme", true, 320.0).clicked() {
+                if m3::button_sized(ui, ButtonKind::Tonal, Some(icon::STAR), "Try the gold theme", true, 320.0).clicked() {
                     pressed = Some(Pressed::Gold);
                 }
                 if m3::button_sized(ui, ButtonKind::Text, None, "Close", true, 320.0).clicked() {

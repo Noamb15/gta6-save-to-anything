@@ -4,7 +4,7 @@
 use crate::m3::{self, icon, ButtonKind, CardKind, IconButtonKind, Tone};
 use crate::ui::{self, Settings};
 use crate::viewer;
-use eframe::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Stroke, Vec2};
+use eframe::egui::{self, Align, Layout, RichText, Stroke, Vec2};
 use gta6save::inspect::SaveInfo;
 use gta6save::time_machine::{self as time, Moment, Place, Why};
 use std::collections::{HashMap, HashSet};
@@ -91,6 +91,7 @@ fn why_text(w: &Why) -> Option<String> {
         Why::Asked => Some("Saved by you".into()),
         Why::BeforeImport(from) => Some(format!("Before saves from {} came in", from)),
         Why::BeforeGoingBack => Some("Before going back".into()),
+        Why::BeforeSync => Some("Before Auto Sync".into()),
         Why::Unknown => None,
     }
 }
@@ -273,14 +274,15 @@ impl TimePage {
             // the name: click it to change it
             let saved = self.names.get(&key(&m.zip));
             let text = self.typing.entry(m.zip.clone()).or_insert_with(|| saved.clone());
+            let buttons = m3::button_width(ui, "Put all back") + 40.0 + 3.0 * ui.spacing().item_spacing.x;
             let edit = ui.add(
                 egui::TextEdit::singleline(text)
-                    .hint_text(RichText::new("Give this copy a name").color(s.on_surface_variant))
+                    .hint_text(RichText::new("Give this copy a name").font(m3::title_medium()).color(s.on_surface_variant))
                     .char_limit(NAME_MAX)
                     .frame(egui::Frame::NONE)
                     .font(m3::title_medium())
                     .text_color(s.on_surface)
-                    .desired_width((ui.available_width() - 210.0).max(120.0)),
+                    .desired_width((ui.available_width() - buttons).max(120.0)),
             );
             if edit.lost_focus() && text.trim() != saved {
                 let name = text.trim().to_string();
@@ -356,10 +358,7 @@ impl TimePage {
             Ask::Delete { what, .. } => ("Delete this copy?", format!("\"{what}\" will be gone for good. The saves in your emulator stay as they are."), "Delete"),
         };
         let mut answer = None;
-        let modal = egui::Modal::new(egui::Id::unique("time-question"))
-            .backdrop_color(s.scrim)
-            .frame(egui::Frame::new().fill(s.surface_container_high).corner_radius(CornerRadius::same(m3::XL)).inner_margin(Margin::same(24)))
-            .show(ctx, |ui| {
+        let modal = m3::window(ctx, "time-question", 24, |ui| {
                 ui.set_width(460.0);
                 ui.spacing_mut().item_spacing.y = 14.0;
                 m3::text(ui, title, m3::headline_small(), s.on_surface);

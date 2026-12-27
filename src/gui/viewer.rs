@@ -276,7 +276,7 @@ impl Viewer {
                     m3::glyph(ui, icon::SEARCH, 16.0, s.on_surface_variant);
                     ui.add(
                         egui::TextEdit::singleline(&mut self.query)
-                            .hint_text(egui::RichText::new("Search by name or slot").color(s.on_surface_variant))
+                            .hint_text(egui::RichText::new("Search by name or slot").font(m3::body_large()).color(s.on_surface_variant))
                             .frame(egui::Frame::NONE)
                             .font(m3::body_large())
                             .desired_width(search_w - 64.0),
@@ -310,7 +310,7 @@ impl Viewer {
         let cols = (((avail + gap) / (250.0 + gap)).floor() as usize).max(1);
         let w = (avail - gap * (cols as f32 - 1.0)) / cols as f32;
         let img_h = (w * 9.0 / 16.0).round();
-        let h = img_h + 128.0;
+        let h = img_h + 154.0;
         let mut clicked = None;
         for row in order.chunks(cols) {
             ui.horizontal(|ui| {
@@ -345,10 +345,7 @@ impl Viewer {
         let mut reveal = false;
         let screen = ctx.content_rect();
         let width = (screen.width() - 96.0).clamp(360.0, 760.0);
-        let resp = egui::Modal::new(egui::Id::unique("save-detail"))
-            .backdrop_color(s.scrim)
-            .frame(egui::Frame::new().fill(s.surface_container_high).corner_radius(CornerRadius::same(m3::XL)).inner_margin(Margin::same(24)))
-            .show(ctx, |ui| {
+        let resp = m3::window(ctx, "save-detail", 24, |ui| {
                 ui.set_width(width);
                 ui.spacing_mut().item_spacing = Vec2::new(8.0, 10.0);
                 egui::ScrollArea::vertical().max_height((screen.height() - 140.0).max(240.0)).show(ui, |ui| {
@@ -519,7 +516,7 @@ fn save_card(ui: &mut egui::Ui, save: &SaveInfo, tex: Option<&egui::TextureHandl
     let r = CornerRadius::same(m3::MD);
     // elevation 1 -> 2 on hover
     p.rect_filled(rect.translate(Vec2::new(0.0, 1.0 + 2.0 * hover)), r, Color32::from_black_alpha(((if s.dark { 70.0 } else { 26.0 }) * (0.6 + 0.4 * hover)) as u8));
-    p.rect_filled(rect, r, s.surface_container_low);
+    m3::paint_sky(p, rect, m3::MD, resp.hovered());
 
     let img = Rect::from_min_size(rect.min, Vec2::new(rect.width(), img_h));
     paint_picture(p, img, CornerRadius { nw: m3::MD, ne: m3::MD, sw: 0, se: 0 }, tex, save, &s, false);
@@ -548,7 +545,7 @@ fn save_card(ui: &mut egui::Ui, save: &SaveInfo, tex: Option<&egui::TextureHandl
     let tg = ui.painter().layout_job(job);
     let mut y = img.bottom() + 12.0;
     p.galley(egui::pos2(rect.left() + pad, y), tg, s.on_surface);
-    y += 44.0;
+    y += 54.0;
 
     // progress
     let bar_l = rect.left() + pad;
@@ -557,7 +554,7 @@ fn save_card(ui: &mut egui::Ui, save: &SaveInfo, tex: Option<&egui::TextureHandl
         Some(pc) => {
             p.text(egui::pos2(bar_l, y + 8.0), Align2::LEFT_CENTER, "Story progress", m3::body_small(), s.on_surface_variant);
             p.text(egui::pos2(bar_r, y + 8.0), Align2::RIGHT_CENTER, percent_text(pc), m3::title_small(), s.primary);
-            let by = y + 22.0;
+            let by = y + 27.0;
             let f = (pc / 100.0).clamp(0.0, 1.0);
             let split = bar_l + (bar_r - bar_l) * f;
             p.rect_filled(Rect::from_min_max(egui::pos2((split + 4.0).min(bar_r), by), egui::pos2(bar_r, by + 4.0)), CornerRadius::same(2), s.secondary_container);
@@ -569,11 +566,11 @@ fn save_card(ui: &mut egui::Ui, save: &SaveInfo, tex: Option<&egui::TextureHandl
             p.text(egui::pos2(bar_l, y + 8.0), Align2::LEFT_CENTER, "No progress stored", m3::body_small(), s.on_surface_variant);
         }
     }
-    y += 40.0;
+    y += 49.0;
 
     // date and platform
     p.text(egui::pos2(bar_l + 7.0, y + 8.0), Align2::CENTER_CENTER, icon::CALENDAR, m3::icon_font(14.0), s.on_surface_variant);
-    p.text(egui::pos2(bar_l + 20.0, y + 8.0), Align2::LEFT_CENTER, save.saved_at(), m3::body_small(), s.on_surface_variant);
+    p.text(egui::pos2(bar_l + 21.0, y + 8.0), Align2::LEFT_CENTER, save.saved_at(), m3::body_small(), s.on_surface_variant);
     p.text(egui::pos2(bar_r, y + 8.0), Align2::RIGHT_CENTER, save.platform.label(), m3::label_medium(), s.on_surface_variant);
 
     // state layer and focus outline

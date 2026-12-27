@@ -50,6 +50,10 @@ body:
         - larp-more-better
         - Palmline
         - TEQUILA
+        - Suspect
+        - coroq
+        - vcrr
+        - KytyPS5
         - Another emulator
     validations:
       required: true
@@ -86,6 +90,10 @@ body:
         - larp-more-better
         - Palmline
         - TEQUILA
+        - Suspect
+        - coroq
+        - vcrr
+        - KytyPS5
         - Another emulator
     validations:
       required: true

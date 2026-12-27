@@ -69,7 +69,7 @@ impl Scheme {
             on_primary_container: hex(0xFFD9E2),
             secondary: hex(0xE3BDC6),
             on_secondary: hex(0x422931),
-            secondary_container: hex(0x5A3F47),
+            secondary_container: hex(0x6E2F5E),
             on_secondary_container: hex(0xFFD9E2),
             tertiary: hex(0xEFBD94),
             tertiary_container: hex(0x623F1E),
@@ -77,17 +77,17 @@ impl Scheme {
             error: hex(0xFFB4AB),
             error_container: hex(0x93000A),
             on_error_container: hex(0xFFDAD6),
-            surface: hex(0x191113),
-            surface_dim: hex(0x191113),
-            surface_container_lowest: hex(0x130C0E),
-            surface_container_low: hex(0x22191B),
-            surface_container: hex(0x261D1F),
-            surface_container_high: hex(0x31282A),
-            surface_container_highest: hex(0x3C3234),
+            surface: hex(0x140A1B),
+            surface_dim: hex(0x140A1B),
+            surface_container_lowest: hex(0x0E0614),
+            surface_container_low: hex(0x1E1028),
+            surface_container: hex(0x23132E),
+            surface_container_high: hex(0x2E1B3B),
+            surface_container_highest: hex(0x3B2549),
             on_surface: hex(0xEFDFE1),
-            on_surface_variant: hex(0xD5C2C6),
-            outline: hex(0x9E8C90),
-            outline_variant: hex(0x514347),
+            on_surface_variant: hex(0xEADCF0),
+            outline: hex(0xAD8FB3),
+            outline_variant: hex(0x654A70),
             inverse_surface: hex(0xEFDFE1),
             inverse_on_surface: hex(0x372E30),
             scrim: Color32::from_black_alpha(140),
@@ -259,8 +259,8 @@ pub fn set_scheme(ctx: &egui::Context, theme: Theme) {
     ctx.set_theme(theme);
     ctx.style_mut_of(theme, |st| {
         st.visuals = v;
-        // the most a popup may be high: room for the whole From / To list (29 rows)
-        st.spacing.default_area_size.y = 627.0;
+        // the most a popup may be high: room for the whole From / To list (33 rows)
+        st.spacing.default_area_size.y = 710.0;
     });
 }
 
@@ -301,41 +301,42 @@ pub fn icon_font(size: f32) -> FontId {
     FontId::new(size, FontFamily::Name("icons".into()))
 }
 
+// Every size is a little bigger than in M3, the small ones the most: easier to read.
 pub fn display_small() -> FontId {
-    regular(36.0)
+    regular(38.0)
 }
 pub fn headline_medium() -> FontId {
-    regular(28.0)
+    regular(30.0)
 }
 pub fn headline_small() -> FontId {
-    regular(24.0)
+    regular(26.0)
 }
 pub fn title_large() -> FontId {
-    regular(22.0)
+    regular(24.0)
 }
 pub fn title_medium() -> FontId {
-    medium(16.0)
+    medium(19.0)
 }
 pub fn title_small() -> FontId {
-    medium(14.0)
+    medium(17.0)
 }
 pub fn body_large() -> FontId {
-    regular(16.0)
+    regular(18.0)
 }
 pub fn body_medium() -> FontId {
-    regular(14.0)
+    regular(17.0)
 }
 pub fn body_small() -> FontId {
-    regular(12.0)
+    regular(16.0)
 }
 pub fn label_large() -> FontId {
-    medium(14.0)
+    medium(16.5)
 }
 pub fn label_medium() -> FontId {
-    medium(12.0)
+    medium(15.0)
 }
 pub fn label_small() -> FontId {
-    medium(11.0)
+    medium(14.0)
 }
 
 /// Icons (Segoe Fluent Icons / Segoe MDL2 Assets code points).
@@ -385,19 +386,124 @@ pub enum CardKind {
     Elevated,
 }
 
+/// The evening sky over Vice City, behind every card and window: two colors from the top left to the bottom right,
+/// a border that goes from one neon color to the other, and a setting sun in the corner.
+struct Sky {
+    from: Color32,
+    to: Color32,
+    neon: [Color32; 2],
+    /// the sun's top and bottom
+    sun: [Color32; 2],
+}
+
+impl Sky {
+    /// `lit`: a card that stands out.
+    fn of(ctx: &egui::Context, lit: bool) -> Sky {
+        let sky = |from, to, a, b, sun: f32| Sky { from: hex(from), to: hex(to), neon: [hex(a), hex(b)], sun: [alpha(hex(b), sun), alpha(hex(a), sun)] };
+        match (theme(ctx), lit) {
+            (Theme::Dark, false) => sky(0x2A1147, 0x4B1636, 0xFF4FA3, 0xFFA45C, 0.13),
+            (Theme::Dark, true) => sky(0x3B1B62, 0x6B1F4A, 0xFF7ABB, 0xFFC07A, 0.13),
+            (Theme::Light, false) => sky(0xF3E4FF, 0xFFE6D6, 0xF0559F, 0xFF9A4D, 0.17),
+            (Theme::Light, true) => sky(0xE6CCFF, 0xFFD0BA, 0xD93A88, 0xF5842F, 0.18),
+            (Theme::Gold, false) => sky(0x2B1450, 0x4D2A16, 0xFFD35C, 0xFF5FA8, 0.13),
+            (Theme::Gold, true) => sky(0x43237A, 0x744013, 0xFFE08A, 0xFF8DC2, 0.13),
+        }
+    }
+
+    /// The shapes, for a rectangle with round corners.
+    fn shapes(&self, rect: Rect, radius: f32) -> Vec<egui::Shape> {
+        let edge = round_rect(rect.shrink(0.5), radius);
+        let mut fill = egui::Mesh::default();
+        for &p in &edge {
+            fill.colored_vertex(p, mix(self.from, self.to, along(rect, p)));
+        }
+        for i in 2..edge.len() as u32 {
+            fill.add_triangle(0, i - 1, i);
+        }
+        let mut out = vec![egui::Shape::mesh(fill)];
+        if rect.height() >= 96.0 && rect.width() >= 380.0 {
+            out.push(egui::Shape::mesh(self.sun(rect)));
+        }
+        let [a, b] = self.neon;
+        let neon = egui::epaint::PathStroke::new_uv(1.5, move |r, p| mix(a, b, along(r, p)));
+        out.push(egui::Shape::Path(egui::epaint::PathShape { points: edge, closed: true, fill: Color32::TRANSPARENT, stroke: neon }));
+        out
+    }
+
+    /// Half a sun on the bottom edge, with the gaps that get wider further down.
+    fn sun(&self, rect: Rect) -> egui::Mesh {
+        const ROWS: usize = 48;
+        let r = (rect.height() * 0.62).min(120.0);
+        let (x, floor) = (rect.right() - r - 28.0, rect.bottom() - 1.5);
+        let mut m = egui::Mesh::default();
+        for i in 0..ROWS {
+            let (t0, t1) = (i as f32 / ROWS as f32, (i + 1) as f32 / ROWS as f32);
+            // six stripes below the middle
+            let stripe = (t0 - 0.4) / 0.6 * 6.0;
+            if stripe > 0.0 && stripe.fract() < 0.18 + 0.4 * t0 * t0 {
+                continue;
+            }
+            let half = |t: f32| r * (1.0 - (1.0 - t) * (1.0 - t)).max(0.0).sqrt();
+            let n = m.vertices.len() as u32;
+            for t in [t0, t1] {
+                let (y, c) = (floor - r * (1.0 - t), mix(self.sun[0], self.sun[1], t));
+                m.colored_vertex(egui::pos2(x - half(t), y), c);
+                m.colored_vertex(egui::pos2(x + half(t), y), c);
+            }
+            m.add_triangle(n, n + 1, n + 2);
+            m.add_triangle(n + 1, n + 3, n + 2);
+        }
+        m
+    }
+}
+
+/// How far a point is from the top left (0) to the bottom right (1).
+fn along(rect: Rect, p: egui::Pos2) -> f32 {
+    let d = (p - rect.min) / rect.size().max(Vec2::splat(1.0));
+    ((d.x + d.y) / 2.0).clamp(0.0, 1.0)
+}
+
+fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
+    a.lerp_to_gamma(b, t)
+}
+
+/// The edge of a rectangle with round corners, clockwise from the top left.
+fn round_rect(rect: Rect, radius: f32) -> Vec<egui::Pos2> {
+    const STEPS: usize = 10;
+    let r = radius.min(rect.width() / 2.0).min(rect.height() / 2.0).max(0.0);
+    let c = rect.shrink(r);
+    let corners = [(c.left_top(), 180.0), (c.right_top(), 270.0), (c.right_bottom(), 0.0), (c.left_bottom(), 90.0f32)];
+    corners.iter().flat_map(|&(o, from)| (0..=STEPS).map(move |i| o + r * Vec2::angled((from + 90.0 * i as f32 / STEPS as f32).to_radians()))).collect()
+}
+
+/// Paints the sky into `rect` now.
+pub fn paint_sky(p: &egui::Painter, rect: Rect, radius: u8, lit: bool) {
+    p.extend(Sky::of(p.ctx(), lit).shapes(rect, radius as f32));
+}
+
+/// `add` in a frame with the sky behind it.
+fn on_sky<R>(ui: &mut Ui, radius: u8, margin: i8, lit: bool, add: impl FnOnce(&mut Ui) -> R) -> egui::InnerResponse<R> {
+    let behind = ui.painter().add(egui::Shape::Noop); // its size is known after what is in it
+    let r = egui::Frame::new().inner_margin(Margin::same(margin)).show(ui, add);
+    if ui.is_rect_visible(r.response.rect) {
+        ui.painter().set(behind, egui::Shape::Vec(Sky::of(ui.ctx(), lit).shapes(r.response.rect, radius as f32)));
+    }
+    r
+}
+
 /// An M3 card: 12 dp corners, 16 dp padding.
 pub fn card<R>(ui: &mut Ui, kind: CardKind, add: impl FnOnce(&mut Ui) -> R) -> egui::InnerResponse<R> {
-    let s = scheme(ui.ctx());
-    let mut f = egui::Frame::new().corner_radius(CornerRadius::same(MD)).inner_margin(Margin::same(16));
-    f = match kind {
-        CardKind::Filled => f.fill(s.surface_container_highest),
-        CardKind::Outlined => f.fill(s.surface).stroke(Stroke::new(1.0, s.outline_variant)),
-        CardKind::Elevated => f.fill(s.surface_container_low).shadow(egui::Shadow { offset: [0, 1], blur: 3, spread: 0, color: Color32::from_black_alpha(if s.dark { 70 } else { 30 }) }),
-    };
-    f.show(ui, |ui| {
+    on_sky(ui, MD, 16, kind == CardKind::Filled, |ui| {
         ui.set_width(ui.available_width());
         add(ui)
     })
+}
+
+/// A window over the app, with the rest darkened.
+pub fn window<R>(ctx: &egui::Context, id: &str, margin: i8, add: impl FnOnce(&mut Ui) -> R) -> egui::ModalResponse<R> {
+    let m = egui::Modal::new(egui::Id::unique(id)).backdrop_color(scheme(ctx).scrim).frame(egui::Frame::new());
+    let r = m.show(ctx, |ui| on_sky(ui, XL, margin, false, add).inner);
+    r
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -415,11 +521,16 @@ pub fn button(ui: &mut Ui, kind: ButtonKind, icon: Option<&str>, text: &str, ena
     button_sized(ui, kind, icon, text, enabled, 0.0)
 }
 
+/// How wide `button` draws this text with an icon.
+pub fn button_width(ui: &Ui, text: &str) -> f32 {
+    ui.painter().layout_no_wrap(text.to_string(), label_large(), Color32::WHITE).size().x + 18.0 + 8.0 + 16.0 * 2.0
+}
+
 /// Like `button`, at least `min_width` wide (use ui.available_width() for full width).
 pub fn button_sized(ui: &mut Ui, kind: ButtonKind, icon: Option<&str>, text: &str, enabled: bool, min_width: f32) -> Response {
     let s = scheme(ui.ctx());
     let (height, radius, font, icon_size, pad) = match kind {
-        ButtonKind::Hero => (56.0, LG, medium(16.0), 22.0, 24.0),
+        ButtonKind::Hero => (56.0, LG, medium(17.5), 22.0, 24.0),
         ButtonKind::Text => (40.0, FULL, label_large(), 18.0, 12.0),
         _ => (40.0, FULL, label_large(), 18.0, if icon.is_some() { 16.0 } else { 24.0 }),
     };
@@ -630,7 +741,8 @@ pub fn filter_chip(ui: &mut Ui, text: &str, selected: bool) -> Response {
 /// A navigation rail destination: a 56x32 pill indicator with the icon, and the label below.
 pub fn rail_item(ui: &mut Ui, icon: &str, label: &str, selected: bool) -> Response {
     let s = scheme(ui.ctx());
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(80.0, 56.0), Sense::click());
+    let more = label.lines().count().saturating_sub(1) as f32 * 16.0;
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(98.0, 58.0 + more), Sense::click());
     let pill = Rect::from_center_size(egui::pos2(rect.center().x, rect.top() + 16.0), Vec2::new(56.0, 32.0));
     let t = ui.ctx().animate_bool_with_time(resp.id.with("sel"), selected, 0.15);
     let p = ui.painter();
@@ -643,13 +755,15 @@ pub fn rail_item(ui: &mut Ui, icon: &str, label: &str, selected: bool) -> Respon
         p.rect_filled(pill, CornerRadius::same(FULL), alpha(s.on_surface, if resp.is_pointer_button_down_on() { PRESS } else { HOVER }));
     }
     p.text(pill.center(), Align2::CENTER_CENTER, icon, icon_font(20.0), fg);
-    p.text(
-        egui::pos2(rect.center().x, rect.bottom() - 8.0),
-        Align2::CENTER_CENTER,
-        label,
-        if selected { label_medium() } else { medium(12.0) },
-        if selected { s.on_surface } else { s.on_surface_variant },
-    );
+    for (i, line) in label.lines().enumerate() {
+        p.text(
+            egui::pos2(rect.center().x, rect.top() + 48.0 + i as f32 * 16.0),
+            Align2::CENTER_CENTER,
+            line,
+            medium(14.0),
+            if selected { s.on_surface } else { s.on_surface_variant },
+        );
+    }
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 

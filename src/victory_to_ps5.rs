@@ -20,7 +20,7 @@ pub const OUT_NAME: &str = "Victory save for PS5 (Garlic import).zip";
 pub const OUT_NAME_NORMAL: &str = "Victory save for PS5 (garlicsaves.com).zip";
 pub const HOW_TO: &str = "HOW TO IMPORT INTO GARLIC.txt";
 pub const HOW_TO_NORMAL: &str = "HOW TO PUT IT ON YOUR PS5 (garlicsaves.com).txt";
-const AUTOSAVE: &str = "SARC0015"; // on PS5 it lives in sce_sdmemory/memory.dat
+pub const AUTOSAVE: &str = "SARC0015"; // on PS5 it lives in sce_sdmemory/memory.dat
 
 /// Which PS5 the saves go to, which decides the steps to put them on it.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -75,6 +75,15 @@ pub struct Options {
     pub pack: Pack,
     /// PS5 to PS5 only: the edition the saves go to
     pub edition: Option<Edition>,
+    /// to the Xbox only: take the cloud's lock from the device that holds it (xbox::send)
+    pub take_over: bool,
+    /// the slots that stay behind: a bit for each (slot_bit)
+    pub leave_out: u32,
+}
+
+/// SARC0000 is 1, SARC0001 is 2, SARC0002 is 4, ...; 0 for a name that isn't a story save's.
+pub fn slot_bit(slot: &str) -> u32 {
+    slot.strip_prefix("SARC").and_then(|n| n.parse::<u32>().ok()).and_then(|n| 1u32.checked_shl(n)).unwrap_or(0)
 }
 
 impl Default for Options {
@@ -86,7 +95,20 @@ impl Default for Options {
 impl Options {
     /// The usual way for each PS5: all in one for Garlic's IMPORT, one zip per save for garlicsaves.com.
     pub fn for_console(console: Console) -> Self {
-        Options { console, pack: if console == Console::Jailbroken { Pack::AllInOne } else { Pack::PerSave }, edition: None }
+        Options { console, pack: if console == Console::Jailbroken { Pack::AllInOne } else { Pack::PerSave }, edition: None, take_over: false, leave_out: 0 }
+    }
+    /// Takes the slots that stay behind out of `saves`. An error when none is left.
+    pub fn only_picked<T>(&self, saves: &mut BTreeMap<String, T>, log: Log) -> Result<()> {
+        let left: Vec<String> = saves.keys().filter(|k| self.leave_out & slot_bit(k) != 0).cloned().collect();
+        if left.is_empty() {
+            return Ok(());
+        }
+        saves.retain(|k, _| !left.contains(k));
+        log(&format!("  not picked, so left out: {}", left.join(", ")));
+        if saves.is_empty() {
+            return Err(Error::user("None of the saves you picked are there, so nothing was changed."));
+        }
+        Ok(())
     }
     pub fn out_name(&self) -> String {
         match (self.edition, self.console) {
@@ -281,6 +303,9 @@ fn read_save_folder(folder: &Path, found: &mut BTreeMap<String, (String, Vec<u8>
 /// {slot: (description, Xbox save bytes)} from this PC's Victory saves (source None), or from a Victory
 /// export zip, a Mandy backup zip, or a save folder of either emulator.
 pub fn read_victory_saves(source: Option<&Path>, log: Log) -> Result<BTreeMap<String, (String, Vec<u8>)>> {
+    if let Some(title) = source.and_then(crate::kyty::title_folder) {
+        return crate::kyty::read(&title, log); // PS5 saves, made into Xbox saves
+    }
     let mut found: BTreeMap<String, (String, Vec<u8>)> = BTreeMap::new();
     let folder = match source {
         None => Some(victory::victory_save_folder().ok_or_else(|| {
@@ -566,6 +591,16 @@ fn set_title(sfo: &[u8], id: &str) -> Option<(Vec<u8>, String)> {
     Some((out, old))
 }
 
+pub fn sfo_number(sfo: &[u8], key: &str) -> Option<u64> {
+    let (_, fmt, len, _, at) = sfo_fields(sfo)?.into_iter().find(|f| f.0 == key)?;
+    let b = sfo.get(at..at + len as usize)?;
+    match (fmt, len) {
+        (0x0004 | 0x0404, 4) => Some(asav::u32_at(b, 0) as u64),
+        (0x0004 | 0x0404, 8) => Some(u64::from_le_bytes(b.try_into().ok()?)),
+        _ => None,
+    }
+}
+
 pub fn sfo_string(sfo: &[u8], key: &str) -> Option<String> {
     for (name, _fmt, len, _max, start) in sfo_fields(sfo)? {
         if name == key {
@@ -608,8 +643,10 @@ fn no_ps5_saves(entries: &[Entry]) -> Error {
 
 /// The whole conversion. source None = this PC's Victory saves.
 pub fn run(ps5_template: &Path, source: Option<&Path>, target: &Path, opts: Options, log: Log) -> Result<Outcome> {
-    let xbox = read_victory_saves(source, log)?;
-    log(&format!("  found {} story save(s)\n", xbox.len()));
+    let mut xbox = read_victory_saves(source, log)?;
+    log(&format!("  found {} story save(s)", xbox.len()));
+    opts.only_picked(&mut xbox, log)?;
+    log("");
 
     log(&format!("Reading your decrypted PS5 save (template): {}", ps5_template.to_string_lossy()));
     let entries = read_template(ps5_template)?;
@@ -817,11 +854,13 @@ pub fn change_edition(ps5: &Path, edition: Edition, target: &Path, opts: Options
     let opts = Options { edition: Some(edition), ..opts };
     log(&format!("Reading your decrypted PS5 save: {}", ps5.to_string_lossy()));
     let entries = read_with_edits(ps5)?;
-    let where_ = ps5_slot_files(&entries);
+    let mut where_ = ps5_slot_files(&entries);
     if where_.is_empty() {
         return Err(no_ps5_saves(&entries));
     }
-    log(&format!("  found {} story save(s)\n", where_.len()));
+    log(&format!("  found {} story save(s)", where_.len()));
+    opts.only_picked(&mut where_, log)?;
+    log("");
     let set_of = |i: usize| entries[..i].iter().filter(|e| e.name == entries[i].name).count();
     // a file of the same folder, from the same set
     let beside = |i: usize, file: &str| -> Option<usize> {
