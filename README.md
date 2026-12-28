@@ -245,7 +245,7 @@ share their saves, and the app tells you so. (DelusionFix and bandaid aren't in 
 > **"Windows protected your PC"?** The app isn't code-signed (that costs money), so Windows warns about every new `.exe`.
 > Click **More info** ➜ **Run anyway**. All the code is in this repo, and you can build the `.exe` yourself (see [Build it yourself](#build-it-yourself)).
 > **VirusTotal checked v4.2.0, and no antivirus scanner found anything** (December 28, 2026):
-> [the app: 0 of 69](https://www.virustotal.com/gui/file/493ce493492fade85d8f7559d0c2a27a5887005659af937147ae49eb1974f47a), [`gta6save.exe`: 0 of 70](https://www.virustotal.com/gui/file/d4c40cae383b2a8644ee360bdbca947680dd8a96196f5038f91ff05212f12b30).
+> [the app: 0 of 69](https://www.virustotal.com/gui/file/493ce493492fade85d8f7559d0c2a27a5887005659af937147ae49eb1974f47a), [`gta6save.exe`: 0 of 69](https://www.virustotal.com/gui/file/d4c40cae383b2a8644ee360bdbca947680dd8a96196f5038f91ff05212f12b30).
 
 ### On Linux
 
