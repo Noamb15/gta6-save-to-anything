@@ -224,10 +224,20 @@ pub enum SignIn {
     Code,
 }
 
+/// Starts the sign-in through the Xbox app. Only the app sets it (`allow_app_way`): it needs PowerShell, and the
+/// console program (gta6save) is built without that, so it signs in with a code.
+static APP_WAY: std::sync::OnceLock<fn(Log) -> Result<Box<dyn Transport>>> = std::sync::OnceLock::new();
+
+/// Lets this program sign in through the Xbox app (Windows).
+pub fn allow_app_way() {
+    #[cfg(windows)]
+    let _ = APP_WAY.set(|log| Ok(Box::new(broker::Broker::start(log)?)));
+}
+
 impl SignIn {
-    /// The recommended way on this system.
+    /// The recommended way in this program, on this system.
     pub fn usual() -> SignIn {
-        if cfg!(windows) { SignIn::App } else { SignIn::Code }
+        if APP_WAY.get().is_some() { SignIn::App } else { SignIn::Code }
     }
     /// Whose account it is, for messages.
     fn whose(self) -> &'static str {
@@ -275,13 +285,9 @@ pub fn connect(how: SignIn, log: Log) -> Result<Box<dyn Transport>> {
     if how == SignIn::Code {
         return Ok(Box::new(crate::xbox_code::CodeSignIn::start(log)?));
     }
-    #[cfg(windows)]
-    {
-        Ok(Box::new(broker::Broker::start(log)?))
-    }
-    #[cfg(not(windows))]
-    {
-        Err(Error::user("The Xbox app only runs on Windows: sign in with a code instead."))
+    match APP_WAY.get() {
+        Some(start) => start(log),
+        None => Err(Error::user("Signing in through the Xbox app only works in the GTA 6 Save to Anything app on Windows: sign in with a code instead.")),
     }
 }
 
@@ -1420,6 +1426,7 @@ mod tests {
     fn a_real_lock_is_taken_over() {
         assert_eq!(std::env::var("GTA6SAVE_REAL_LOCK_TEST").as_deref(), Ok("1"));
         assert!(std::env::var_os(FAKE_ENV).is_none());
+        allow_app_way();
         let mut c = Cloud::new(connect(SignIn::App, &mut |_: &str| {}).unwrap());
         let before = c.list().unwrap();
         println!("SAVES {}", before.len());

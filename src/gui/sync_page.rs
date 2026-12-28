@@ -157,7 +157,7 @@ impl SyncPage {
         });
         m3::text(
             ui,
-            "Play in one place, save and close the game, and the others get the new save. It works between your PC emulators, a jailbroken PS5 and an Xbox.",
+            "Play in one place, save and close the game, and the others get the new save. It works between your PC emulators, a jailbroken PS5 and an Xbox. A PS5 without a jailbreak can give its saves too (experimental).",
             m3::body_medium(),
             s.on_surface_variant,
         );
@@ -265,6 +265,7 @@ impl SyncPage {
             Phase::InSync => match consoles.iter().all(|c| **c == State::Ready) {
                 _ if sending => m3::banner(ui, Tone::Info, "The emulators on this PC are done", "Your console gets the new save now."),
                 false => m3::banner(ui, Tone::Success, "The emulators on this PC have the same saves", &format!("Your console catches up when it can be reached. {close}")),
+                // the normal PS5 only gives, so nothing is promised about it
                 true if consoles.is_empty() => m3::banner(ui, Tone::Success, "All your emulators have the same saves", close),
                 true => m3::banner(ui, Tone::Success, "Everything has the same saves", close),
             },

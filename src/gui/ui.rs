@@ -246,6 +246,8 @@ pub struct TestScript {
     pub view: Option<String>,
     /// with `view`: also open this card's details ("saves-detail.png")
     pub select: Option<usize>,
+    /// with `select`: then open its Save Card ("save-card.png"), and again after `clicks` ("save-card-2.png")
+    pub card: bool,
     /// "light" or "dark" (default: the saved choice)
     pub theme: Option<String>,
     /// the Saves page's one-click sources, [[label, path], ...] (default: the ones found on this PC)
@@ -288,6 +290,7 @@ impl TestScript {
             height: v.get("height").and_then(|x| x.as_f64()).map(|h| h as f32),
             scroll_end: v.get("scroll_end").and_then(|x| x.as_bool()).unwrap_or(false),
             view: s("view"),
+            card: v.get("card").and_then(|x| x.as_bool()).unwrap_or(false),
             select: v.get("select").and_then(|x| x.as_u64()).map(|n| n as usize),
             theme: s("theme"),
             sources: v.get("sources").and_then(|a| a.as_array()).map(|a| {
@@ -498,6 +501,19 @@ impl Dialogs {
             .map(|p| {
                 let s = norm(&p);
                 if s.to_lowercase().ends_with(".zip") { s } else { format!("{}.zip", s) }
+            })
+    }
+    pub fn save_picture(&mut self, title: &str, start_dir: &str, file_name: &str) -> Option<String> {
+        if let Some(t) = &mut self.test {
+            t.asked.push(format!("{} [save as {}]", first_word(title), file_name));
+            return (!t.save.is_empty()).then(|| t.save.remove(0)).filter(|s| !s.is_empty()).map(|s| norm(Path::new(&s)));
+        }
+        let (parent, title, start, name) = (self.parent, title.to_string(), start_dir.to_string(), file_name.to_string());
+        on_own_thread(move || file_dialog(parent, &title, &start).add_filter("PNG pictures", &["png"]).set_file_name(&name).save_file())
+            .flatten()
+            .map(|p| {
+                let s = norm(&p);
+                if s.to_lowercase().ends_with(".png") { s } else { format!("{}.png", s) }
             })
     }
     pub fn warn(&mut self, title: &str, text: &str) {
@@ -1050,6 +1066,20 @@ impl<C: Converter> Shell<C> {
             }
             4 if waited > 800 => {
                 self.screenshot(ctx, "saves-detail.png");
+                self.view_step = if self.dialogs.test.as_ref().is_some_and(|t| t.card) { 8 } else { 6 };
+            }
+            8 => {
+                self.viewer.open_card(ctx);
+                self.shot_since = Some(std::time::Instant::now());
+                self.view_step = 9;
+            }
+            9 if waited > 1500 => {
+                self.screenshot(ctx, "save-card.png");
+                self.shot_since = Some(std::time::Instant::now());
+                self.view_step = 10;
+            }
+            10 if waited > 1500 && self.dialogs.test.as_ref().is_some_and(|t| t.click_step >= t.clicks.len() * 3) => {
+                self.screenshot(ctx, "save-card-2.png");
                 self.view_step = 6;
             }
             6 => {
@@ -1804,7 +1834,8 @@ fn linux_fonts(fonts: &mut FontDefinitions) {
     fonts.families.entry(FontFamily::Monospace).or_default().push("noto".to_string());
 }
 
-pub fn setup(ctx: &egui::Context, theme: m3::Theme) {
+/// Every font of the app (read from this PC, or the ones that come with the Linux app).
+pub fn fonts() -> FontDefinitions {
     let mut fonts = FontDefinitions::default();
     if linux_look() {
         linux_fonts(&mut fonts);
@@ -1849,7 +1880,11 @@ pub fn setup(ctx: &egui::Context, theme: m3::Theme) {
             }
         }
     }
-    ctx.set_fonts(fonts);
+    fonts
+}
+
+pub fn setup(ctx: &egui::Context, theme: m3::Theme) {
+    ctx.set_fonts(fonts());
     m3::set_scheme(ctx, theme);
     ctx.all_styles_mut(|st| {
         st.spacing.scroll = egui::style::ScrollStyle::floating();

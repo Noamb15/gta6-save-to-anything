@@ -217,6 +217,11 @@ pub fn local_time(ts: u64) -> String {
     local(ts as i64).map(|t| t.format("%Y-%m-%d %H:%M").to_string()).unwrap_or_default()
 }
 
+/// "May 30, 2026", local time, or "" for a time that can't be.
+pub fn local_day(ts: u64) -> String {
+    local(ts as i64).map(|t| t.format("%B %-d, %Y").to_string()).unwrap_or_default()
+}
+
 /// The current time for zip entries (local time).
 pub fn zip_now() -> zip::DateTime {
     use chrono::{Datelike, Timelike};

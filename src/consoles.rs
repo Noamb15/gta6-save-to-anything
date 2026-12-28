@@ -1,5 +1,5 @@
-//! The consoles in Auto Sync: a jailbroken PS5 (through Garlic SaveMgr, garlic.rs) and an Xbox (through its cloud
-//! saves, xbox.rs). Each one that is turned on has a thread of its own, so a console that is off or slow never holds
+//! The consoles in Auto Sync: a jailbroken PS5 (through Garlic SaveMgr, garlic.rs), a normal PS5 that only gives its
+//! saves (normal_ps5.rs), and an Xbox (through its cloud saves, xbox.rs). Each one that is turned on has a thread of its own, so a console that is off or slow never holds
 //! up the PC emulators.
 //!
 //! A thread reads the console's saves when they changed and hands them over as one `Snap`, in the form the PC
@@ -8,7 +8,7 @@
 
 use crate::garlic::{self, Folder, Garlic, Player};
 use crate::victory_to_ps5::{self as to_ps5, AUTOSAVE};
-use crate::{files, places, ps5_to_victory, xbox, Error};
+use crate::{files, garlic_saves, normal_ps5, places, ps5_to_victory, xbox, Error};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -38,22 +38,28 @@ pub type Saves = BTreeMap<String, Vec<u8>>;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Kind {
     Ps5,
+    /// not jailbroken: its saves come here, and nothing goes to it
+    NormalPs5,
     Xbox,
 }
 
 impl Kind {
     pub fn name(self) -> &'static str {
         match self {
-            Kind::Ps5 => "PS5",
+            Kind::Ps5 | Kind::NormalPs5 => "PS5",
             Kind::Xbox => "Xbox",
         }
     }
     /// In a sentence, where an emulator has its name.
     pub fn yours(self) -> &'static str {
         match self {
-            Kind::Ps5 => "your PS5",
+            Kind::Ps5 | Kind::NormalPs5 => "your PS5",
             Kind::Xbox => "your Xbox",
         }
+    }
+    /// It gives its saves and never gets any.
+    pub fn only_gives(self) -> bool {
+        self == Kind::NormalPs5
     }
 }
 
@@ -65,6 +71,11 @@ pub enum Fix {
     Address,
     TurnOnWatcher,
     SignIn,
+    /// approve the app on garlicsaves.com
+    Connect,
+    Disconnect,
+    /// copy the normal PS5's saves now
+    Sync,
 }
 
 /// What went wrong, in plain words, and what to do about it.
@@ -108,6 +119,14 @@ pub enum State {
     Playing,
     Ready,
     Sending,
+    /// the normal PS5: nothing goes on until the person starts it
+    Idle,
+    /// (what goes on, more about it)
+    Busy(String, String),
+    /// the person has to press the PS5's power button now
+    Press,
+    /// garlicsaves.com waits for the person's OK
+    Code(garlic_saves::Code),
     /// more than one player or edition has saves
     Pick(Vec<Player>),
     Trouble(Trouble),
@@ -151,6 +170,18 @@ struct Shared {
     read: Option<chrono::DateTime<chrono::Local>>,
     /// how the last send went, until it was taken
     sent: Option<Result<(), Trouble>>,
+    /// the person asked for these saves just now, so they needn't be asked again
+    pressed: bool,
+    garlic: GarlicSaves,
+}
+
+/// The normal PS5's helper website.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct GarlicSaves {
+    /// the name of the account that approved this app
+    pub name: Option<String>,
+    /// saves came from the PS5 and aren't unlocked yet
+    pub waiting: bool,
 }
 
 /// One console that is turned on.
@@ -159,6 +190,8 @@ pub struct Link {
     tx: mpsc::Sender<Job>,
     shared: Arc<Mutex<Shared>>,
     stop: Arc<AtomicBool>,
+    /// what goes on now has to end, but not the thread
+    cancel: Arc<AtomicBool>,
     thread: Option<std::thread::JoinHandle<()>>,
 }
 
@@ -169,11 +202,15 @@ impl Link {
     pub fn xbox() -> Link {
         Link::start(Kind::Xbox, |me| XboxSide::new(me).run())
     }
+    pub fn normal_ps5(set: normal_ps5::Set) -> Link {
+        Link::start(Kind::NormalPs5, |me| normal_ps5::run(me, set))
+    }
     fn start(kind: Kind, run: impl FnOnce(Me) + Send + 'static) -> Link {
         let (tx, rx) = mpsc::channel();
         let (shared, stop) = (Arc::<Mutex<Shared>>::default(), Arc::<AtomicBool>::default());
-        let me = Me { rx, shared: shared.clone(), stop: stop.clone() };
-        Link { kind, tx, shared, stop, thread: Some(std::thread::spawn(move || run(me))) }
+        let cancel = Arc::<AtomicBool>::default();
+        let me = Me { rx, shared: shared.clone(), stop: stop.clone(), cancel: cancel.clone() };
+        Link { kind, tx, shared, stop, cancel, thread: Some(std::thread::spawn(move || run(me))) }
     }
     fn with<R: Default>(&self, f: impl FnOnce(&mut Shared) -> R) -> R {
         self.shared.lock().map(|mut s| f(&mut s)).unwrap_or_default()
@@ -181,9 +218,9 @@ impl Link {
     pub fn state(&self) -> State {
         self.with(|s| s.state.clone())
     }
-    /// Its saves, while they may be used, and the number of the reading.
+    /// Its saves, while they may be used, and the number of the reading. One that only gives can always use the last ones.
     pub fn ready(&self) -> Option<(Arc<Snap>, u64)> {
-        self.with(|s| (s.state == State::Ready).then(|| s.snap.clone().map(|v| (v, s.round))).flatten())
+        self.with(|s| (s.state == State::Ready || self.kind.only_gives()).then(|| s.snap.clone().map(|v| (v, s.round))).flatten())
     }
     /// The last saves that were read, and when.
     pub fn last(&self) -> Option<(Arc<Snap>, chrono::DateTime<chrono::Local>)> {
@@ -199,6 +236,17 @@ impl Link {
     pub fn take_sent(&self) -> Option<Result<(), Trouble>> {
         self.with(|s| s.sent.take())
     }
+    /// The saves the person asked for, once.
+    pub fn take_pressed(&self) -> Option<Arc<Snap>> {
+        self.with(|s| if std::mem::take(&mut s.pressed) { s.snap.clone() } else { None })
+    }
+    pub fn garlic(&self) -> GarlicSaves {
+        self.with(|s| s.garlic.clone())
+    }
+    /// Ends what goes on now.
+    pub fn cancel(&self) {
+        self.cancel.store(true, Ordering::SeqCst);
+    }
     pub fn tell(&self, j: Job) {
         let _ = self.tx.send(j);
     }
@@ -210,8 +258,14 @@ impl Drop for Link {
         self.stop.store(true, Ordering::SeqCst);
         let sending = self.state() == State::Sending;
         drop(std::mem::replace(&mut self.tx, mpsc::channel().0));
-        if let Some(t) = self.thread.take().filter(|_| sending) {
-            let _ = t.join();
+        if sending {
+            let _ = self.thread.take().map(|t| t.join());
+        } else if let (Some(t), true) = (&self.thread, self.kind == Kind::NormalPs5) {
+            // so the PS5 is told that it's over
+            let until = Instant::now() + Duration::from_secs(5);
+            while !t.is_finished() && Instant::now() < until {
+                std::thread::sleep(Duration::from_millis(20));
+            }
         }
         // it may wait for a code to be typed in
         if self.kind == Kind::Xbox && self.state() == State::Looking {
@@ -221,20 +275,55 @@ impl Drop for Link {
 }
 
 /// The thread's side of a `Link`.
-struct Me {
+pub(crate) struct Me {
     rx: mpsc::Receiver<Job>,
     shared: Arc<Mutex<Shared>>,
     stop: Arc<AtomicBool>,
+    cancel: Arc<AtomicBool>,
 }
 
-enum Next {
+/// The part of `Me` that other threads and long requests can use.
+#[derive(Clone)]
+pub(crate) struct Voice {
+    shared: Arc<Mutex<Shared>>,
+    stop: Arc<AtomicBool>,
+    cancel: Arc<AtomicBool>,
+}
+
+impl Voice {
+    pub fn say(&self, state: State) {
+        if let Ok(mut s) = self.shared.lock() {
+            s.state = state;
+        }
+    }
+    pub fn garlic(&self, name: Option<String>, waiting: bool) {
+        if let Ok(mut s) = self.shared.lock() {
+            s.garlic = GarlicSaves { name, waiting };
+        }
+    }
+    /// Something new begins: an earlier "Stop" was about something else.
+    pub fn fresh(&self) {
+        self.cancel.store(false, Ordering::SeqCst);
+    }
+    pub fn stopped(&self) -> bool {
+        self.stop.load(Ordering::SeqCst) || self.cancel.load(Ordering::SeqCst)
+    }
+}
+
+pub(crate) enum Next {
     Stop,
     Job(Job),
     Time,
 }
 
 impl Me {
-    fn wait(&self, d: Duration) -> Next {
+    pub fn voice(&self) -> Voice {
+        Voice { shared: self.shared.clone(), stop: self.stop.clone(), cancel: self.cancel.clone() }
+    }
+    pub fn forget_jobs(&self) {
+        while self.rx.try_recv().is_ok() {}
+    }
+    pub fn wait(&self, d: Duration) -> Next {
         match self.rx.recv_timeout(d) {
             _ if self.stopped() => Next::Stop,
             Ok(j) => Next::Job(j),
@@ -251,10 +340,19 @@ impl Me {
         }
     }
     fn read(&self, snap: Snap) {
+        self.read_at(snap, chrono::Local::now());
+    }
+    pub fn read_pressed(&self, snap: Snap) {
+        self.read(snap);
+        if let Ok(mut s) = self.shared.lock() {
+            s.pressed = true;
+        }
+    }
+    pub fn read_at(&self, snap: Snap, time: chrono::DateTime<chrono::Local>) {
         if let Ok(mut s) = self.shared.lock() {
             s.snap = Some(Arc::new(snap));
             s.round += 1;
-            s.read = Some(chrono::Local::now());
+            s.read = Some(time);
             // while something is being sent, that goes on
             if s.state != State::Sending {
                 s.state = State::Ready;
@@ -274,10 +372,10 @@ fn work_folder(name: &str) -> PathBuf {
 }
 
 /// A folder that is gone again when this is dropped.
-struct Work(PathBuf);
+pub(crate) struct Work(pub PathBuf);
 
 impl Work {
-    fn new(name: &str) -> Result<Work, Trouble> {
+    pub fn new(name: &str) -> Result<Work, Trouble> {
         let d = work_folder(name);
         std::fs::create_dir_all(&d).map_err(|e| Trouble::pc(e.into()))?;
         Ok(Work(d))
@@ -295,7 +393,7 @@ pub fn ps5_backups() -> PathBuf {
 }
 
 /// Only the newest backups Auto Sync made (their names start with `start`) are kept.
-fn tidy(dir: &Path, start: &str) {
+pub(crate) fn tidy(dir: &Path, start: &str) {
     let mut v: Vec<PathBuf> = std::fs::read_dir(dir)
         .into_iter()
         .flatten()
@@ -325,10 +423,23 @@ struct Ps5Side {
 }
 
 /// The slot of a PS5 save folder.
-fn slot_of(folder: &str) -> Option<String> {
+pub(crate) fn slot_of(folder: &str) -> Option<String> {
     match folder.strip_prefix("sdimg_")? {
         "sce_sdmemory" => Some(AUTOSAVE.into()),
         f => f.strip_prefix("SAVEDATA").filter(|s| s.len() == 8 && s.starts_with("SARC")).map(String::from),
+    }
+}
+
+/// The story saves in a zip of unlocked PS5 saves, in the PC form and checked in full, and the slots that can't be read.
+pub(crate) fn read_ps5_saves(zip: &Path) -> Result<(Saves, BTreeSet<String>), Trouble> {
+    match ps5_to_victory::convert_ps5(zip, to_ps5::Options::default(), &mut |_| {}) {
+        Ok((v, bad)) => Ok((v.into_iter().collect(), bad.into_iter().collect())),
+        // settings and player files only, or none that can be read
+        Err(e) => {
+            let mut t = Trouble::new("No story save on your PS5 that this app can read", &["Start GTA VI on the PS5, make a save in the game, and quit it.", "If you did, press Try again. If it stays like this, tell me on GitHub, with the line below."], Fix::TryAgain);
+            t.detail = e.to_string().lines().next().unwrap_or("").to_string();
+            Err(t)
+        }
     }
 }
 
@@ -473,16 +584,7 @@ impl Ps5Side {
         let kept: Vec<_> = all.iter().filter(|e| !e.name.contains("/sdimg_sce_bu_")).map(|e| (e.name.clone(), e.is_dir, zip::CompressionMethod::Stored, files::zip_now(), e.data.as_slice())).collect();
         let had: BTreeSet<String> = kept.iter().filter_map(|e| e.0.split('/').find_map(slot_of)).collect();
         files::write_zip(&main, &kept).map_err(Trouble::pc)?;
-        // converted to the PC form, and checked in full on the way
-        let (saves, bad) = match ps5_to_victory::convert_ps5(&main, to_ps5::Options::default(), &mut |_| {}) {
-            Ok((v, bad)) => (v.into_iter().collect::<Saves>(), bad),
-            // settings and player files only, or none that can be read
-            Err(e) => {
-                let mut t = Trouble::new("No story save on your PS5 that this app can read", &["Start GTA VI on the PS5, make a save in the game, and quit it.", "If you did, press Try again. If it stays like this, tell me on GitHub, with the line below."], Fix::TryAgain);
-                t.detail = e.to_string().lines().next().unwrap_or("").to_string();
-                return Err(t);
-            }
-        };
+        let (saves, bad) = read_ps5_saves(&main)?;
         broken.extend(bad);
         broken.extend(had);
         broken.retain(|s| !saves.contains_key(s));
