@@ -13,12 +13,12 @@
 //! stops when a window opens, and doesn't start after "Close app completely"), and it can ask first, in a small window of its own (this program again, started with
 //! `--ask`: src/gui/ask.rs).
 
-use crate::consoles::{Fix, Job, Kind, Link, Ps5, Saves, Snap, State};
+use crate::consoles::{Fix, GarlicSaves, Job, Kind, Link, Ps5, Saves, Snap, State};
 use crate::garlic::Player;
 use crate::ps5_to_victory as put;
 use crate::time_machine::{self as time, Place};
 use crate::victory::{self};
-use crate::{asav, inspect, params, places, Error, Result};
+use crate::{asav, inspect, normal_ps5, params, places, Error, Result};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -64,6 +64,8 @@ pub struct Memory {
     /// the PS5 takes part (its address stays when it's turned off)
     pub ps5_on: bool,
     pub ps5: Ps5,
+    pub normal_on: bool,
+    pub normal: normal_ps5::Set,
     pub xbox_on: bool,
     /// slot -> the save that may go on, and to whom: a console that couldn't take it yet isn't asked about again
     allowed: BTreeMap<String, (Hash, BTreeSet<String>)>,
@@ -99,6 +101,12 @@ impl Memory {
                 address: v["ps5"]["address"].as_str().unwrap_or("").into(),
                 player: v["ps5"]["player"][0].as_str().zip(v["ps5"]["player"][1].as_str()).map(|(u, t)| (u.into(), t.into())),
             },
+            normal_on: v["normal_ps5"]["on"].as_bool().unwrap_or(false),
+            normal: normal_ps5::Set {
+                address: v["normal_ps5"]["address"].as_str().unwrap_or("").into(),
+                account: v["normal_ps5"]["account"].as_str().unwrap_or("").into(),
+                player: v["normal_ps5"]["player"][0].as_str().zip(v["normal_ps5"]["player"][1].as_str()).map(|(u, t)| (u.into(), t.into())),
+            },
             xbox_on: v["xbox"]["on"].as_bool().unwrap_or(false),
             allowed: v["allowed"]
                 .as_object()
@@ -119,7 +127,8 @@ impl Memory {
     }
     fn to_json(&self) -> Value {
         json!({ "on": self.on, "all": self.all, "picked": self.picked, "ask": self.ask, "background": self.background,
-            "ps5": { "on": self.ps5_on, "address": self.ps5.address, "player": self.ps5.player }, "xbox": { "on": self.xbox_on },
+            "ps5": { "on": self.ps5_on, "address": self.ps5.address, "player": self.ps5.player },
+            "normal_ps5": { "on": self.normal_on, "address": self.normal.address, "account": self.normal.account, "player": self.normal.player }, "xbox": { "on": self.xbox_on },
             "allowed": self.allowed, "later": self.later, "shown": self.shown, "agreed": self.agreed, "seen": self.seen })
     }
     fn load(file: &Path) -> Self {
@@ -148,6 +157,17 @@ impl Memory {
     fn show(&mut self, slot: &str, saves: BTreeSet<Hash>) {
         if !self.was_shown(slot, &saves) {
             self.shown.insert(slot.to_string(), saves);
+        }
+    }
+    /// A save folder has a new name: what is known about it goes along.
+    fn renamed(&mut self, old: &str, new: &str) {
+        for keys in std::iter::once(&mut self.picked).chain(self.allowed.values_mut().map(|(_, to)| to)) {
+            if keys.remove(old) {
+                keys.insert(new.to_string());
+            }
+        }
+        if let Some(s) = self.seen.remove(old) {
+            self.seen.entry(new.to_string()).or_insert(s);
         }
     }
     fn saw(&mut self, key: &str, slot: &str, hash: &str) {
@@ -186,6 +206,15 @@ pub fn key(p: &Place) -> String {
     if cfg!(windows) { s.to_lowercase() } else { s }
 }
 
+/// The name Suspect's save folder had in `Memory` before Suspect 3.0.0 renamed its folder.
+fn before_suspect_3(key: &str) -> Option<String> {
+    let sep = std::path::MAIN_SEPARATOR;
+    let (new, old) = if cfg!(windows) { ("suspect", "victorysuspect") } else { ("Suspect", "VIctorySuspect") };
+    let (new, old) = (format!("{sep}{new}{sep}data{sep}"), format!("{sep}{old}{sep}data{sep}"));
+    let at = key.rfind(&new)?;
+    Some(format!("{}{old}{}", &key[..at], &key[at + new.len()..]))
+}
+
 // ---------------------------------------------------------------------------------------------
 // What to do: decided from the hashes alone
 // ---------------------------------------------------------------------------------------------
@@ -195,6 +224,8 @@ struct Now {
     key: String,
     /// a console: a save only goes into a slot that is there
     fixed: bool,
+    /// one that only gives: what it has may be old, and nothing goes to it
+    gives: bool,
     slots: BTreeMap<String, Hash>,
     /// slots with files in them that can't be read
     broken: BTreeSet<String>,
@@ -233,7 +264,7 @@ fn plan(now: &[Now], m: &Memory) -> Vec<Step> {
         if let [only] = choices[..] {
             if !moved[only] {
                 // it doesn't come from the agreed save, so every other save there counts too
-                let others: BTreeSet<&Hash> = now.iter().filter_map(|n| n.slots.get(slot)).filter(|h| *h != only).collect();
+                let others: BTreeSet<&Hash> = now.iter().enumerate().filter_map(|(i, n)| n.slots.get(slot).filter(|h| !n.gives || seen(i) != Some(*h))).filter(|h| *h != only).collect();
                 choices.extend(others);
             }
         }
@@ -248,6 +279,7 @@ fn plan(now: &[Now], m: &Memory) -> Vec<Step> {
             }
         };
         let to: Vec<usize> = (0..now.len())
+            .filter(|&i| !now[i].gives)
             .filter(|&i| match now[i].slots.get(slot) {
                 Some(h) => h != hash,
                 None => !now[i].fixed && seen(i) != Some(hash), // it was there and was deleted: it stays deleted
@@ -355,8 +387,8 @@ impl Spot {
     fn now(&self, about: &mut HashMap<Hash, About>) -> Now {
         match self {
             Spot::Pc(p) => read_now(p, about),
-            Spot::Console(_, s) => {
-                let mut n = Now { key: s.key.clone(), fixed: true, broken: s.broken.clone(), ..Default::default() };
+            Spot::Console(k, s) => {
+                let mut n = Now { key: s.key.clone(), fixed: true, gives: k.only_gives(), broken: s.broken.clone(), ..Default::default() };
                 for (slot, raw) in &s.saves {
                     let h = hash_of(raw);
                     about.entry(h.clone()).or_insert_with(|| about_of(raw));
@@ -396,10 +428,10 @@ fn running(exes: &BTreeSet<&str>) -> Result<Option<String>> {
     Ok(exes.iter().find(|e| put::is_running(e)).map(|e| e.to_string()))
 }
 
-/// "VODKA", or "Victory +3" for a folder that several emulators share.
+/// "VODKA", "VODKA / vodka-continued", or "Victory +3" for a folder that more emulators share.
 fn short(p: &Place) -> String {
     match p.emus.as_slice() {
-        [first, rest @ ..] if !rest.is_empty() => format!("{} +{}", first.display(), rest.len()),
+        [first, rest @ ..] if rest.len() > 1 => format!("{} +{}", first.display(), rest.len()),
         _ => p.label(),
     }
 }
@@ -538,7 +570,7 @@ fn round(spots: &[Spot], m: &mut Memory, picks: &[(String, Hash)], yes: &[(Strin
             }
             Step::Same { slot, hash } => {
                 // a console that is away for now may still have another one: "Not now" stays said
-                if !m.ps5_on && !m.xbox_on {
+                if !m.ps5_on && !m.normal_on && !m.xbox_on {
                     m.later.remove(&slot);
                 }
                 settle(m, &now, &slot, &hash)
@@ -616,6 +648,9 @@ fn round(spots: &[Spot], m: &mut Memory, picks: &[(String, Hash)], yes: &[(Strin
     // what a console can't get, because it has no save in that slot
     for (n, spot) in now.iter().zip(spots) {
         let Spot::Console(kind, _) = spot else { continue };
+        if kind.only_gives() {
+            continue;
+        }
         let all: BTreeMap<&String, &Hash> = now.iter().flat_map(|n| &n.slots).collect();
         let v = all.iter().filter(|(s, _)| !n.slots.contains_key(**s) && !n.broken.contains(**s)).map(|(s, h)| slot_name(s, &about[*h].title)).collect();
         r.missing.insert(*kind, v);
@@ -824,6 +859,9 @@ pub struct Console {
     pub read: String,
     /// slots that others have and it doesn't
     pub missing: Vec<String>,
+    /// the normal PS5 only
+    pub account: String,
+    pub garlic: GarlicSaves,
 }
 
 /// What the page shows.
@@ -835,6 +873,7 @@ pub struct View {
     /// None until they were looked up
     pub places: Option<Vec<Shown>>,
     pub ps5: Console,
+    pub normal: Console,
     pub xbox: Console,
     pub phase: Phase,
     pub offers: Vec<Offer>,
@@ -860,10 +899,14 @@ pub enum Command {
     Choose(Vec<(String, Hash)>),
     /// a console takes part, or not any more
     Console(Kind, bool),
-    /// the PS5's address
-    Address(String),
-    /// whose saves on the PS5
-    Player(Player),
+    /// a PS5's address
+    Address(Kind, String),
+    /// the PSN account ID, for the normal PS5
+    Account(String),
+    /// whose saves on that PS5
+    Player(Kind, Player),
+    /// end what the console does now
+    Stop(Kind),
     /// the button at a console's problem
     Fix(Kind, Fix),
     /// look again now
@@ -1220,6 +1263,7 @@ impl Worker {
             Ok((true, f)) => {
                 self.lock = Some(f);
                 self.m = Memory::load(&self.file);
+                self.keep_suspect();
                 true
             }
             _ => false,
@@ -1229,14 +1273,18 @@ impl Worker {
     /// Starts and stops the consoles' threads, as the memory says.
     fn keep_consoles(&mut self) {
         let mine = self.m.on && self.lock.is_some();
-        let (ps5, xbox) = (mine && self.m.ps5_on, mine && self.m.xbox_on);
+        let (ps5, normal, xbox) = (mine && self.m.ps5_on, mine && self.m.normal_on, mine && self.m.xbox_on);
         self.links.retain(|l| match l.kind {
             Kind::Ps5 => ps5,
+            Kind::NormalPs5 => normal,
             Kind::Xbox => xbox,
         });
         let has = |v: &[Link], k: Kind| v.iter().any(|l| l.kind == k);
         if ps5 && !has(&self.links, Kind::Ps5) {
             self.links.push(Link::ps5(self.m.ps5.clone()));
+        }
+        if normal && !has(&self.links, Kind::NormalPs5) {
+            self.links.push(Link::normal_ps5(self.m.normal.clone()));
         }
         if xbox && !has(&self.links, Kind::Xbox) {
             self.links.push(Link::xbox());
@@ -1262,23 +1310,43 @@ impl Worker {
             self.view.done.splice(0..0, sent.done.into_iter().map(|d| (at.clone(), d)));
             self.view.done.truncate(LINES);
         }
+        for l in &self.links {
+            // they pressed the button for it: that is the yes
+            if let Some(s) = l.take_pressed() {
+                self.yes.extend(s.saves.iter().map(|(slot, b)| (slot.clone(), hash_of(b))));
+                self.dirty = true;
+            }
+        }
+        let today = chrono::Local::now().date_naive();
         let show = |k: Kind, on: bool| {
             let mut c = Console { on, missing: self.missing.get(&k).cloned().unwrap_or_default(), ..Default::default() };
             if let Some(l) = self.links.iter().find(|l| l.kind == k) {
                 c.state = l.state();
+                c.garlic = l.garlic();
                 if let Some((s, at)) = l.last() {
-                    (c.who, c.saves, c.read) = (s.who.clone(), s.saves.len(), at.format("%H:%M").to_string());
+                    (c.who, c.saves, c.read) = (s.who.clone(), s.saves.len(), at.format(if at.date_naive() == today { "%H:%M" } else { "%H:%M on %-d %b" }).to_string());
                 }
             }
             c
         };
         self.view.ps5 = Console { address: self.m.ps5.address.clone(), ..show(Kind::Ps5, self.m.ps5_on) };
+        self.view.normal = Console { address: self.m.normal.address.clone(), account: self.m.normal.account.clone(), ..show(Kind::NormalPs5, self.m.normal_on) };
         self.view.xbox = show(Kind::Xbox, self.m.xbox_on);
     }
 
     fn look_for_places(&mut self) {
         self.places = Some((self.find)());
         self.looked = Some(Instant::now());
+        self.keep_suspect();
+    }
+
+    /// Suspect 3.0.0 renames its folder: what is known about the old one goes along.
+    fn keep_suspect(&mut self) {
+        for k in self.places.iter().flatten().filter(|p| p.emus.contains(&victory::Emu::Suspect)).map(key) {
+            if let Some(old) = before_suspect_3(&k).filter(|old| !Path::new(old).exists()) {
+                self.m.renamed(&old, &k);
+            }
+        }
     }
 
     fn command(&mut self, c: Command) {
@@ -1296,7 +1364,7 @@ impl Worker {
             std::thread::sleep(Duration::from_millis(100));
         }
         // a question that is open stays there until the next look, so the page doesn't jump under the pressed switch
-        let stays = matches!(c, Command::Console(..) | Command::Address(_) | Command::Player(_) | Command::Fix(..) | Command::OnClose(_))
+        let stays = matches!(c, Command::Console(..) | Command::Address(..) | Command::Account(_) | Command::Player(..) | Command::Stop(_) | Command::Fix(..) | Command::OnClose(_))
             && matches!(self.view.phase, Phase::Asking | Phase::Offering);
         match c {
             Command::Later(v) => {
@@ -1319,17 +1387,32 @@ impl Worker {
                 self.links.iter().for_each(|l| l.tell(Job::Look));
             }
             Command::Console(Kind::Ps5, on) => self.m.ps5_on = on,
+            Command::Console(Kind::NormalPs5, on) => self.m.normal_on = on,
             Command::Console(Kind::Xbox, on) => self.m.xbox_on = on,
-            Command::Address(a) => {
-                if a.trim() != self.m.ps5.address {
-                    self.m.ps5.address = a.trim().to_string();
-                    self.links.retain(|l| l.kind != Kind::Ps5); // a new one with the new address
-                    self.sending.remove(&Kind::Ps5);
+            Command::Address(k, a) => {
+                let mine = if k == Kind::NormalPs5 { &mut self.m.normal.address } else { &mut self.m.ps5.address };
+                if a.trim() != *mine {
+                    *mine = a.trim().to_string();
+                    self.links.retain(|l| l.kind != k); // a new one with the new address
+                    self.sending.remove(&k);
                 }
             }
-            Command::Player(p) => {
-                self.m.ps5.player = Some((p.uid.clone(), p.title.clone()));
-                self.links.iter().filter(|l| l.kind == Kind::Ps5).for_each(|l| l.tell(Job::Player(p.clone())));
+            Command::Account(a) => {
+                if a.trim() != self.m.normal.account {
+                    self.m.normal.account = a.trim().to_string();
+                    self.m.normal.player = None;
+                    self.links.retain(|l| l.kind != Kind::NormalPs5);
+                }
+            }
+            Command::Stop(k) => self.links.iter().filter(|l| l.kind == k).for_each(Link::cancel),
+            Command::Player(k, p) => {
+                let who = Some((p.uid.clone(), p.title.clone()));
+                if k == Kind::NormalPs5 {
+                    self.m.normal.player = who;
+                } else {
+                    self.m.ps5.player = who;
+                }
+                self.links.iter().filter(|l| l.kind == k).for_each(|l| l.tell(Job::Player(p.clone())));
             }
             Command::Fix(k, f) => {
                 self.links.iter().filter(|l| l.kind == k).for_each(|l| l.tell(Job::Fix(f)));
@@ -1481,7 +1564,7 @@ mod tests {
     use super::*;
 
     fn now(key: &str, slots: &[(&str, &str)]) -> Now {
-        Now { key: key.into(), fixed: false, slots: slots.iter().map(|(s, h)| (s.to_string(), h.to_string())).collect(), broken: BTreeSet::new() }
+        Now { key: key.into(), fixed: false, gives: false, slots: slots.iter().map(|(s, h)| (s.to_string(), h.to_string())).collect(), broken: BTreeSet::new() }
     }
 
     /// Does what `plan` says, on the hashes. Returns the slots that have to be asked about.
@@ -1543,6 +1626,31 @@ mod tests {
         set(&mut n[1], "4", "r");
         assert!(go(&mut n, &mut m).is_empty());
         assert_eq!(n[0].slots["4"], "r");
+    }
+
+    #[test]
+    fn a_ps5_that_only_gives() {
+        let mut ps5 = now("ps5n", &[("0", "x")]);
+        (ps5.fixed, ps5.gives) = (true, true);
+        let (mut m, mut n) = (Memory::default(), [now("a", &[]), ps5]);
+        // its save goes to the PC
+        assert!(go(&mut n, &mut m).is_empty());
+        assert_eq!(n[0].slots["0"], "x");
+        // played on the PC: nothing goes to the PS5, and its old save never comes back
+        set(&mut n[0], "0", "y");
+        assert!(go(&mut n, &mut m).is_empty());
+        assert_eq!((n[0].slots["0"].as_str(), n[1].slots["0"].as_str()), ("y", "x"));
+        assert!(go(&mut n, &mut m).is_empty() && n[0].slots["0"] == "y");
+        // now the PS5 has a new one too: nobody can say which one counts
+        set(&mut n[1], "0", "z");
+        assert_eq!(go(&mut n, &mut m), ["0"]);
+        chosen(&mut m, &n, "0", "z");
+        assert!(go(&mut n, &mut m).is_empty());
+        assert_eq!(n[0].slots["0"], "z");
+        // played on the PS5 only
+        set(&mut n[1], "0", "w");
+        assert!(go(&mut n, &mut m).is_empty());
+        assert_eq!(n[0].slots["0"], "w");
     }
 
     #[test]
@@ -1661,14 +1769,23 @@ mod tests {
             for l in text.lines().skip(read) {
                 read += 1;
                 let (a, b) = l.split_once(' ').unwrap_or((l, ""));
-                let kind = if b == "xbox" { Kind::Xbox } else { Kind::Ps5 };
+                let kind = if b == "xbox" { Kind::Xbox } else if b == "normal" { Kind::NormalPs5 } else { Kind::Ps5 };
                 let button = |c: &Console| if let State::Trouble(t) = &c.state { t.fix } else { Fix::TryAgain };
                 w.command(match a {
                     "quit" => return,
-                    "address" => Command::Address(b.into()),
-                    "fix" => Command::Fix(kind, button(if kind == Kind::Xbox { &w.view.xbox } else { &w.view.ps5 })),
+                    "address" => Command::Address(Kind::Ps5, b.into()),
+                    "address-normal" => Command::Address(Kind::NormalPs5, b.into()),
+                    "account" => Command::Account(b.into()),
+                    "connect" => Command::Fix(Kind::NormalPs5, Fix::Connect),
+                    "press" => Command::Fix(Kind::NormalPs5, Fix::Sync),
+                    "stop" => Command::Stop(Kind::NormalPs5),
+                    "player-normal" => match &w.view.normal.state {
+                        State::Pick(v) => Command::Player(Kind::NormalPs5, v[b.parse::<usize>().unwrap()].clone()),
+                        s => panic!("nobody to pick: {s:?}"),
+                    },
+                    "fix" => Command::Fix(kind, button(if kind == Kind::Xbox { &w.view.xbox } else if kind == Kind::NormalPs5 { &w.view.normal } else { &w.view.ps5 })),
                     "player" => match &w.view.ps5.state {
-                        State::Pick(v) => Command::Player(v[b.parse::<usize>().unwrap()].clone()),
+                        State::Pick(v) => Command::Player(Kind::Ps5, v[b.parse::<usize>().unwrap()].clone()),
                         s => panic!("nobody to pick: {s:?}"),
                     },
                     // for every slot the save that `b` has
@@ -1692,13 +1809,14 @@ mod tests {
             };
             let v = &w.view;
             let now = format!(
-                "{:?} clashes {} offers {:?} problems {:?} done {:?}{}{}",
+                "{:?} clashes {} offers {:?} problems {:?} done {:?}{}{}{}",
                 v.phase,
                 v.clashes.len(),
                 v.offers.iter().map(|o| format!("{} {}>{} later {}", o.slot, o.from, o.to.join("+"), o.later)).collect::<Vec<_>>(),
                 v.problems,
                 v.done.iter().map(|d| &d.1).collect::<Vec<_>>(),
                 if v.ps5.on { format!("\n    PS5 {}", side(&v.ps5)) } else { String::new() },
+                if v.normal.on { format!("\n    NORMAL {} {:?}", side(&v.normal), v.normal.garlic) } else { String::new() },
                 if v.xbox.on { format!("\n    XBOX {}", side(&v.xbox)) } else { String::new() },
             );
             if now != last {
@@ -1780,12 +1898,35 @@ mod tests {
     fn the_memory_survives_a_restart_and_a_broken_file() {
         let mut m = Memory { on: true, all: false, ps5_on: true, xbox_on: true, ..Default::default() };
         m.ps5 = Ps5 { address: "192.168.1.20".into(), player: Some(("1a".into(), "PPSA01547".into())) };
+        m.normal_on = true;
+        m.normal = normal_ps5::Set { address: String::new(), account: "0123456789abcdef".into(), player: Some(("1a".into(), "PPSA38500".into())) };
         m.allowed.insert("0".into(), ("x".into(), BTreeSet::from(["b".to_string()])));
         m.picked.insert("a".into());
         settle(&mut m, &[now("a", &[("0", "x")])], "0", "x");
         assert_eq!(Memory::from_json(&serde_json::from_str(&m.to_json().to_string()).unwrap()), m);
         let empty = Memory::from_json(&Value::Null);
         assert!(!empty.on && empty.all && empty.on_close() == OnClose::Off && empty.agreed.is_empty());
+    }
+
+    #[test]
+    fn suspects_renamed_folder_keeps_its_place() {
+        let path = |name: &str| ["", "local", name, "data", "7952987a", "saves", "u", "s"].join(std::path::MAIN_SEPARATOR_STR);
+        let (new, old) = if cfg!(windows) { (path("suspect"), path("victorysuspect")) } else { (path("Suspect"), path("VIctorySuspect")) };
+        assert_eq!(before_suspect_3(&new), Some(old.clone()));
+        assert_eq!(before_suspect_3(&old), None);
+        assert_eq!(before_suspect_3(&path("coroq")), None);
+        let mut m = Memory { all: false, ..Default::default() };
+        m.picked.insert(old.clone());
+        m.allowed.insert("0".into(), ("x".into(), BTreeSet::from([old.clone()])));
+        settle(&mut m, &[now(&old, &[("0", "x")]), now("b", &[("0", "x")])], "0", "x");
+        m.renamed(&old, &new);
+        assert!(m.wants(&new) && !m.wants(&old) && !m.seen.contains_key(&old));
+        // played on in Suspect after the rename: it goes to the other one without a question
+        let n = [now(&new, &[("0", "y")]), now("b", &[("0", "x")])];
+        assert_eq!(plan(&n, &m), [Step::Copy { slot: "0".into(), hash: "y".into(), from: 0, to: vec![1] }]);
+        let same = m.clone();
+        m.renamed(&old, &new);
+        assert_eq!(m, same);
     }
 
     #[test]

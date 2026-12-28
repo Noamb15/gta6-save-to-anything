@@ -1,7 +1,7 @@
 //! GTA6-Save-to-Anything.exe: one window for every direction.
 //!
 //! "From" and "To" pick the two sides: the PS5, an Xbox Series X|S (its cloud saves, through the Xbox app's
-//! sign-in on this PC), or any of the PC emulators (Victory, Mandy, VODKA, LarpCity,
+//! sign-in on this PC), or any of the PC emulators (Victory, Mandy, VODKA, vodka-continued, LarpCity,
 //! MiniXS, larp-amd, victory-bogdy, JustCity, VIctory-xmem, Darner, ReVIctory, ReVictory-RDNA3,
 //! kestrel-next, victory-rx580, Leila, ReVive, vodka-rdna, DarlingLucia, Gimmzy, Kelvaroq, yotikz,
 //! clancy-larp, PengVIn, larp-more-better, Palmline, TEQUILA, Suspect, coroq, vcrr, KytyPS5, or another build with the same save files). The steps follow the choice:
@@ -24,6 +24,8 @@ mod m3;
 mod ui;
 #[path = "../gui/viewer.rs"]
 mod viewer;
+#[path = "../gui/save_card.rs"]
+mod save_card;
 #[path = "../gui/pick.rs"]
 mod pick;
 #[path = "../gui/party.rs"]
@@ -510,8 +512,8 @@ impl Converter for App {
         Look {
             window_title: APP_NAME,
             title: "GTA VI Save to Anything",
-            subtitle: "Moves your GTA VI story saves between your PS5, your Xbox and 30 PC emulators, or from one emulator to another.",
-            chip: "PS5 ⇄ XBOX ⇄ 30 PC EMULATORS",
+            subtitle: "Moves your GTA VI story saves between your PS5, your Xbox and 31 PC emulators, or from one emulator to another.",
+            chip: "PS5 ⇄ XBOX ⇄ 31 PC EMULATORS",
             banner: if self.to == Side::Xbox && self.with_code() {
                 Some(("Sending with a code is the riskiest way", XBOX_CODE_SEND_WARNING, true))
             } else if self.to == Side::Xbox {
@@ -544,6 +546,7 @@ impl Converter for App {
                     "Victory",
                     "Mandy (Leonida launcher)",
                     "VODKA",
+                    "vodka-continued",
                     "LarpCity",
                     "MiniXS",
                     "larp-amd",

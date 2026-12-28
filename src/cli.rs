@@ -45,8 +45,8 @@ impl Side {
 pub const USAGE: &str = "GTA VI save converter: PS5 <-> Xbox <-> any PC emulator, and PC emulator <-> PC emulator
 
   gta6save <from> <to> ...
-      from / to: ps5, xbox, victory, mandy, vodka, larpcity, minixs, larp-amd, victory-bogdy,
-                 justcity, victory-xmem, darner, revictory, revictory-rdna3, kestrel-next,
+      from / to: ps5, xbox, victory, mandy, vodka, vodka-continued, larpcity, minixs, larp-amd,
+                 victory-bogdy, justcity, victory-xmem, darner, revictory, revictory-rdna3, kestrel-next,
                  victory-rx580, leila, revive, vodka-rdna, darlinglucia, gimmzy,
                  kelvaroq, yotikz, clancy-larp, pengvin, larp-more-better, palmline,
                  tequila, suspect, coroq, vcrr, kytyps5,

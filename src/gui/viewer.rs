@@ -2,6 +2,7 @@
 //! progress, the picture, when it was saved and every integrity check) as a grid of cards, with a
 //! details dialog for each. It only reads: nothing is ever changed.
 
+use crate::save_card::SaveCard;
 use crate::m3::{self, icon, ButtonKind, CardKind, IconButtonKind, Tone};
 use crate::ui::{self, Dialogs};
 use eframe::egui::{self, Align2, Color32, CornerRadius, Margin, Rect, Sense, Stroke, StrokeKind, Vec2};
@@ -34,11 +35,13 @@ pub struct Viewer {
     sort: Sort,
     /// shown for saves without a picture (PC and Xbox saves have none)
     art: Option<egui::TextureHandle>,
+    /// the open Save Card window
+    card: Option<SaveCard>,
 }
 
 impl Default for Viewer {
     fn default() -> Self {
-        Viewer { state: State::Empty, selected: None, query: String::new(), sort: Sort::Newest, art: None }
+        Viewer { state: State::Empty, selected: None, query: String::new(), sort: Sort::Newest, art: None, card: None }
     }
 }
 
@@ -121,6 +124,13 @@ impl Viewer {
         }
     }
 
+    /// Opens the Save Card of the open details.
+    pub fn open_card(&mut self, ctx: &egui::Context) {
+        if let (State::Loaded { saves, .. }, Some(i)) = (&self.state, self.selected.take()) {
+            self.card = saves.get(i).map(|s| SaveCard::new(s, ctx));
+        }
+    }
+
     /// Starts reading the saves at `path` in the background.
     pub fn load(&mut self, path: &str, ctx: &egui::Context) {
         let (tx, rx) = mpsc::channel();
@@ -177,7 +187,7 @@ impl Viewer {
         m3::text(ui, "Saves", m3::headline_small(), s.on_surface);
         m3::text(
             ui,
-            "Look inside any GTA VI save before you move it: the name the game shows, your story progress and when it was saved. Saves are only read, never changed.",
+            "Look inside any GTA VI save before you move it: the name the game shows, your story progress and when it was saved. Open one to make a Save Card, a picture of your progress to share. Saves are only read, never changed.",
             m3::body_medium(),
             s.on_surface_variant,
         );
@@ -235,6 +245,11 @@ impl Viewer {
             State::Loaded { .. } => self.loaded(ui),
         }
         self.detail(&ctx);
+        if let Some(c) = &mut self.card {
+            if !c.show(&ctx, dialogs) {
+                self.card = None;
+            }
+        }
     }
 
     fn loaded(&mut self, ui: &mut egui::Ui) {
@@ -343,6 +358,7 @@ impl Viewer {
         let tex = textures.get(i).and_then(|t| t.as_ref());
         let mut close = false;
         let mut reveal = false;
+        let mut make_card = false;
         let screen = ctx.content_rect();
         let width = (screen.width() - 96.0).clamp(360.0, 760.0);
         let resp = m3::window(ctx, "save-detail", 24, |ui| {
@@ -455,12 +471,18 @@ impl Viewer {
                     if m3::button(ui, ButtonKind::Text, Some(icon::FOLDER_OPEN), "Show in folder", true).clicked() {
                         reveal = true;
                     }
+                    if m3::button(ui, ButtonKind::Tonal, Some(icon::PICTURE), "Save Card", true).on_hover_text("Make a picture of this progress to share").clicked() {
+                        make_card = true;
+                    }
                 });
             });
         if reveal {
             ui::reveal_in_explorer(std::path::Path::new(&disk_path(&save.source)));
         }
-        if close || resp.should_close() {
+        if make_card {
+            self.card = Some(SaveCard::new(save, ctx));
+        }
+        if make_card || close || resp.should_close() {
             self.selected = None;
         }
     }

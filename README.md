@@ -2,11 +2,11 @@
 
 # GTA 6 Save to Anything: GTA 6 save converter for PS5 ⇄ Xbox ⇄ PC emulators
 
-[![Latest version](https://img.shields.io/github/v/release/Noamb15/gta6-save-to-anything?label=version&color=orange)](https://github.com/Noamb15/gta6-save-to-anything/releases/latest) [![Downloads](https://img.shields.io/github/downloads/Noamb15/gta6-save-to-anything/total?label=downloads&color=brightgreen)](https://github.com/Noamb15/gta6-save-to-anything/releases) [![VirusTotal: 0 of 68 scanners found anything](https://img.shields.io/badge/VirusTotal-0%2F68%20detections-brightgreen?logo=virustotal)](https://www.virustotal.com/gui/file/c59c006016f53c63b7795707e7d03be7f1d2abd48ea3a8e2c0ed0fe516b976df) [![Stars](https://badgen.net/github/stars/Noamb15/gta6-save-to-anything?color=yellow&icon=github)](https://github.com/Noamb15/gta6-save-to-anything/stargazers) [![Website visits](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgta6save.goatcounter.com%2Fcounter%2FTOTAL.json%3Fno-events%3D1&query=%24.count&label=website%20visits&color=blue)](https://noamb15.github.io/gta6-save-to-anything/) [![Runs on Windows and Linux](https://img.shields.io/badge/runs%20on-Windows%20%2B%20Linux-0078D4)](https://github.com/Noamb15/gta6-save-to-anything/releases/latest) [![MIT license](https://img.shields.io/github/license/Noamb15/gta6-save-to-anything?label=license&color=8A2BE2)](LICENSE) [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-support%20me-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/noamb15)
+[![Latest version](https://img.shields.io/github/v/release/Noamb15/gta6-save-to-anything?label=version&color=orange)](https://github.com/Noamb15/gta6-save-to-anything/releases/latest) [![Downloads](https://img.shields.io/github/downloads/Noamb15/gta6-save-to-anything/total?label=downloads&color=brightgreen)](https://github.com/Noamb15/gta6-save-to-anything/releases) [![VirusTotal: 0 of 61 scanners found anything](https://img.shields.io/badge/VirusTotal-0%2F61%20detections-brightgreen?logo=virustotal)](https://www.virustotal.com/gui/file/ff34025c71fb3d47194bf3f985532a8320ea5e64825d68479e0e0b6a53e94274) [![Stars](https://badgen.net/github/stars/Noamb15/gta6-save-to-anything?color=yellow&icon=github)](https://github.com/Noamb15/gta6-save-to-anything/stargazers) [![Website visits](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgta6save.goatcounter.com%2Fcounter%2FTOTAL.json%3Fno-events%3D1&query=%24.count&label=website%20visits&color=blue)](https://noamb15.github.io/gta6-save-to-anything/) [![Runs on Windows and Linux](https://img.shields.io/badge/runs%20on-Windows%20%2B%20Linux-0078D4)](https://github.com/Noamb15/gta6-save-to-anything/releases/latest) [![MIT license](https://img.shields.io/github/license/Noamb15/gta6-save-to-anything?label=license&color=8A2BE2)](LICENSE) [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-support%20me-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/noamb15)
 
 A free **GTA 6 save converter**: move your **GTA VI story saves** anywhere, with **one app**. Website with step-by-step guides: **[noamb15.github.io/gta6-save-to-anything](https://noamb15.github.io/gta6-save-to-anything/)**
 
-- **PS5 ➜ PC:** play your PS5 progress in Victory, Mandy, VODKA, LarpCity, MiniXS, larp-amd, victory-bogdy, JustCity, VIctory-xmem,
+- **PS5 ➜ PC:** play your PS5 progress in Victory, Mandy, VODKA, vodka-continued, LarpCity, MiniXS, larp-amd, victory-bogdy, JustCity, VIctory-xmem,
   Darner, ReVIctory, ReVictory-RDNA3, kestrel-next, victory-rx580, Leila, ReVive, vodka-rdna, DarlingLucia,
   Gimmzy, Kelvaroq, yotikz, clancy-larp, PengVIn, larp-more-better, Palmline, TEQUILA,
   Suspect, coroq, vcrr or KytyPS5.
@@ -28,7 +28,7 @@ It works with a **jailbroken PS5** (Garlic Save Manager) and, through [garlicsav
 **Don't want to download anything? [Convert in your browser](https://noamb15.github.io/gta6-save-to-anything/).** It works for the PS5 and
 the PC emulators, with picture steps, and your saves stay on your computer. Xbox and KytyPS5 work only in the app.
 
-The app moves saves between the PS5, the Xbox and 30 PC emulators, and puts them in for you.
+The app moves saves between the PS5, the Xbox and 31 PC emulators, and puts them in for you.
 **⚠ The Xbox part is still experimental (BETA), but it works:** Xbox ➜ PC and PC ➜ Xbox were both played. Keep the backup zip the app makes.
 Read [the warnings](#xbox-series-xs-beta) before you use it. Everything else works the same if you never pick Xbox.
 
@@ -73,6 +73,16 @@ with its name, story progress and date. The saves you don't pick stay as they ar
 From an Xbox the list can't be shown, because the app only sees those saves after downloading them. Use `--only=` in the
 [console](#command-line-optional), or pick From **Another emulator** and choose the Xbox backup zip the app made.
 
+## Save Card: share your progress
+
+![A Save Card: the save's name, 37% of the story and the date](docs/images/save-card.png)
+
+New in v4.2.0: thank you for 200 stars! A **Save Card** is a picture of your progress to share: your save's name, story percentage and date.
+Open the **Saves** page, click a save and press **Save Card**. Then save the picture, or copy it and paste it anywhere.
+It works with saves from a PS5, an Xbox and every PC emulator. Your file names, folders and accounts are not on it.
+
+---
+
 ## Save Time Machine: go back to an older save
 
 ![The Time Machine page: every copy of the saves on a timeline](docs/images/m3-time-machine.png)
@@ -113,6 +123,12 @@ It works while the app is open (minimized is fine), and catches up when you open
 - **PS5 (jailbroken)**: first open [Garlic SaveMgr](https://github.com/earthonion/garlic-savemgr) 2.0.8 or newer on the PS5. You have to open it again after every
   restart of the PS5. Then type the PS5's address in the app and press **Connect**. It goes over your home network.
   [Tutorial (pictures included)](https://noamb15.github.io/gta6-save-to-anything/faq.html#auto-sync-ps5).
+- **PS5 (no jailbreak, experimental)**: your saves come from the PS5 to your PC when you press **Sync my PS5**. Press the PS5's power button once when the app says so.
+  **⚠ This part is experimental and has not been tested on a real PS5 yet.** It may not work, so back up your PS5 saves first (for example with PS Plus),
+  and please [tell me how it went](https://github.com/Noamb15/gta6-save-to-anything/issues/new/choose).
+  The PS5 restarts at the end. You need a free [garlicsaves.com](https://garlicsaves.com/) account: that website unlocks your saves, so they are sent there.
+  Saves only go from the PS5 to the PC.
+  [Tutorial (pictures included)](https://noamb15.github.io/gta6-save-to-anything/faq.html#auto-sync-normal-ps5).
 - **Xbox (BETA)**: sign in to the Xbox app on this PC with the account you play on. It goes through your Xbox cloud saves.
   [Tutorial (pictures included)](https://noamb15.github.io/gta6-save-to-anything/faq.html#auto-sync-xbox).
 - **Quit the game on the console** to get its new save on the PC, and don't start it there while a save goes in (a minute or two).
@@ -141,6 +157,7 @@ An emulator joins once it has a save, so start the game in it and save once.
 | **Victory** (VIctory, VIctory-NVIDIA, foxhound) | a zip for the in-game **F1 ➜ IMPORT SAVE** | `%LOCALAPPDATA%\victory\data` | ✅ loaded in the game |
 | **Mandy** (Leonida launcher) | a zip for the launcher's **Saves ➜ Restore** | `%LOCALAPPDATA%\Leonida\d3d12\data` | ✅ loaded in the game |
 | **[VODKA](https://github.com/skuza-oss/vodka)** | straight into its save folder | `%APPDATA%\app.skuza.vodka\data` | ✅ loaded in the game |
+| **[vodka-continued](https://codefloe.com/ClemEsBot1/vodka-continued)** (Vodka Continued) | straight into its save folder | VODKA's folder, `%APPDATA%\app.skuza.vodka\data`, or the data folder you chose in its launcher | ✔ checked against its save code |
 | **LarpCity** | straight into its save folder | the `data` folder in your `Larp` folder, or `%LOCALAPPDATA%\larp\data` | ✔ checked against its save code |
 | **MiniXS** | straight into its save folder | `%LOCALAPPDATA%\larp\data` (or a `data` folder next to it) | ✔ checked against its save code |
 | **larp-amd** | straight into its save folder | the `data` folder next to its `.exe`, or `%LOCALAPPDATA%\larp\data` | ✔ checked against its save code |
@@ -150,7 +167,7 @@ An emulator joins once it has a save, so start the game in it and save once.
 | **Darner** | straight into its save folder | `%LOCALAPPDATA%\darner\data` | ✔ checked through JustCity (a Darner build) |
 | **ReVIctory** | straight into its save folder | `%LOCALAPPDATA%\revictory\data` (its default profile) | ✔ checked against its save code |
 | **ReVictory-RDNA3** | straight into its save folder | the `data` folder in your `ReVictory-RDNA3` folder (its launchers), or `%LOCALAPPDATA%\larp\data` | ✔ checked against its save code |
-| **[kestrel-next](https://github.com/niansi12580/kestrel-next)** | straight into its save folder | the `data` folder in your `kestrel-next` folder (its start script), or `%LOCALAPPDATA%\kestrel-next\data` | ✔ checked against its save code |
+| **[kestrel-next](https://github.com/niansi12580/kestrel-next)** | straight into its save folder | `native\data` in your `kestrel-next` folder, or the `data` folder there if you play Classic (the one you played last), or `%LOCALAPPDATA%\kestrel-next\data` | ✔ checked against its save code |
 | **[victory-rx580](https://github.com/bymsec/victory-rx580)** | straight into its save folder | `%LOCALAPPDATA%\victory\data` | ✔ checked against its save code |
 | **[Leila](https://github.com/tshadofr/Leila)** | straight into its save folder | the `data` folder in Leila's install folder (`%LOCALAPPDATA%\Leila\data` unless you moved it) | ✔ checked against its save code |
 | **[ReVive](https://github.com/VictoryX-dev/Revive)** (formerly VictoryX) | straight into its save folder | `%LOCALAPPDATA%\VictoryX\game\data`, or the Data folder you chose in its launcher | ✔ checked with its own save code |
@@ -163,8 +180,8 @@ An emulator joins once it has a save, so start the game in it and save once.
 | **PengVIn** (Linux only) | straight into its save folder | `~/.local/share/PengVIn/saves`, or the folder set in its `config.toml` (also per profile) | ✅ loaded in the game |
 | **[larp-more-better](https://github.com/larp-more-better/larp-more-better)** | straight into its save folder | the `data` folder next to `larp-launcher.exe` | ✔ checked with its own save code |
 | **[Palmline](https://github.com/DismalWraps/Palmline)** | straight into its save folder | `%LOCALAPPDATA%\palmline\data`, or the save you chose in its launcher | ✔ checked with its own save code |
-| **[TEQUILA](https://github.com/neon-agi/tequila)** | straight into its save folder | `runner\data` in your TEQUILA folder (usually `C:\Games\TEQUILA`), or `%LOCALAPPDATA%\tequila\data` | ✔ checked with its own save code |
-| **[Suspect](https://github.com/DKSus17/Suspect)** (VIctory Suspect) | straight into its save folder | `%LOCALAPPDATA%\VIctorySuspect\data` | ✔ checked with its own save code |
+| **[TEQUILA](https://github.com/recompdev/tequila)** | straight into its save folder | `runner\data` in your TEQUILA folder (usually `C:\Games\TEQUILA`), or `%LOCALAPPDATA%\tequila\data` | ✔ checked with its own save code |
+| **[Suspect](https://github.com/DKSus17/Suspect)** (VIctory Suspect before 3.0.0) | straight into its save folder | `%LOCALAPPDATA%\Suspect\data`, or `%LOCALAPPDATA%\Suspect\native\home\data` when Suspect Native is chosen in its launcher (before 3.0.0: `%LOCALAPPDATA%\VIctorySuspect\data`) | ✔ checked with its own save code |
 | **coroq** | straight into its save folder | `%LOCALAPPDATA%\Coroq\data`, or the folder or player profile you chose in its launcher | ✔ checked with its own save code |
 | **[vcrr](https://github.com/sh4rron/vcrr)** | straight into its save folder | the `data` folder in your `VCRR` folder (next to `vcrr-launcher.exe`), or the `data_dir` in its `options.ini` | ✔ checked with its own save code |
 | **[KytyPS5](https://github.com/KytyPS5/KytyPS5)** (PS5 emulator, BETA) | straight into its save folder | the `_SaveData` folder next to `kyty_emulator`, or `~/.local/share/KytyPS5-Native/data` on Linux | ✅ a VODKA autosave was loaded in the game on KytyPS5-Native; the other slots were checked with its own save code. [Read this first](#kytyps5-beta) |
@@ -185,7 +202,7 @@ of real save folders with that rule. Not every emulator was started with the sav
 
 **Some emulators share one save folder.** LarpCity, MiniXS, larp-amd and ReVictory-RDNA3 all use `%LOCALAPPDATA%\larp\data` when
 started without their own launcher (so do VODKA, DelusionFix and bandaid), and Victory, VIctory-xmem and victory-rx580 all use
-`%LOCALAPPDATA%\victory\data`. Two emulators on the same folder already
+`%LOCALAPPDATA%\victory\data`. VODKA and vodka-continued both use `%APPDATA%\app.skuza.vodka\data`. Two emulators on the same folder already
 share their saves, and the app tells you so. (DelusionFix and bandaid aren't in the list: pick LarpCity for them.)
 
 ## What you need
@@ -221,14 +238,14 @@ share their saves, and the app tells you so. (DelusionFix and bandaid aren't in 
 
 ![PS5 to VODKA, done](docs/images/anything-ps5-to-vodka-done.png)
 
-> **No internet needed.** The `.exe` is all you need: PS5 and PC saves convert offline. Only Xbox (BETA) goes online.
+> **No internet needed.** The `.exe` is all you need: PS5 and PC saves convert offline. Only Xbox (BETA) and **Sync my PS5** go online.
 
 > **Tip:** you can also drop your PS5 zip on the window, or on `GTA6-Save-to-Anything.exe`.
 
 > **"Windows protected your PC"?** The app isn't code-signed (that costs money), so Windows warns about every new `.exe`.
 > Click **More info** ➜ **Run anyway**. All the code is in this repo, and you can build the `.exe` yourself (see [Build it yourself](#build-it-yourself)).
-> **VirusTotal checked v4.1.0 with 68 antivirus scanners, and none of them found anything** (December 27, 2026):
-> [report for the app](https://www.virustotal.com/gui/file/c59c006016f53c63b7795707e7d03be7f1d2abd48ea3a8e2c0ed0fe516b976df), [report for `gta6save.exe`](https://www.virustotal.com/gui/file/0f2659f9ff93bd9b79d9f04bade3c43b7c3078549c73f7cc86ec3327b63d1106).
+> **VirusTotal checked v4.2.0, and no antivirus scanner found anything** (December 28, 2026):
+> [the app: 0 of 61](https://www.virustotal.com/gui/file/ff34025c71fb3d47194bf3f985532a8320ea5e64825d68479e0e0b6a53e94274), [`gta6save.exe`: 0 of 70](https://www.virustotal.com/gui/file/e96919e8188afb01099fea466e38ff4f7247655f53eaec103b1cfa1fb8a43171).
 
 ### On Linux
 
@@ -268,8 +285,8 @@ so the app puts your saves **straight into the emulator's save folder**, careful
 
 - **It backs up the saves that are there first**, to a `save-backups` folder next to the emulator's `data` folder,
   for example `%APPDATA%\app.skuza.vodka\save-backups\VODKA saves before PS5 import <date>.zip`.
-- **It won't write while the emulator runs.** It checks for `vodka.exe`, `larp.exe`, `MiniXS.exe`, `bandaid.exe`, `victory.exe`,
-  `victory-amd.exe`, `JustCity.exe`, `darner.exe`, `ReVictory-RDNA3.exe`, `kestrel-next.exe`, `leila.exe`, `DarlingLucia.exe`, `kelvaroq-engine.exe`, `yotikz.exe`, `clancy.exe`, `larp-znver5.exe`, `palmline.exe`, `tequila.exe`, `victory-suspect.exe`, `coroq-engine.exe`, `vcrr.exe`, `pengvin`, `kyty_emulator` and `revive-runtime.exe`, and asks you to close it first.
+- **It won't write while the emulator runs.** It checks for `vodka.exe`, `vodka-continued.exe`, `vodka-native.exe`, `larp.exe`, `MiniXS.exe`, `bandaid.exe`, `victory.exe`,
+  `victory-amd.exe`, `JustCity.exe`, `darner.exe`, `ReVictory-RDNA3.exe`, `kestrel-next.exe`, `Kestrel-Native.exe`, `leila.exe`, `DarlingLucia.exe`, `kelvaroq-engine.exe`, `yotikz.exe`, `clancy.exe`, `clancy-game.exe`, `larp-znver5.exe`, `palmline.exe`, `tequila.exe`, `suspect-classic.exe`, `suspect-native.exe`, `victory-suspect.exe`, `coroq-engine.exe`, `vcrr.exe`, `pengvin`, `kyty_emulator` and `revive-runtime.exe`, and asks you to close it first.
 - It adds each save **the way the emulator saves by itself**: as a new version, one higher than what's there, so the emulator loads it.
   For LarpCity, clancy-larp and Palmline it also writes the `blobs` file they keep next to each save.
 - **Your profile and settings there stay as they are.** Slots you don't bring over stay too.
@@ -278,8 +295,8 @@ so the app puts your saves **straight into the emulator's save folder**, careful
 **To undo:** close the emulator, empty `…\data\7952987A\saves`, and unzip the backup into it.
 
 **Where's my emulator's data folder?** The app looks in the places in the [table above](#which-emulators-work), in the emulator's own
-setting (`LARP_DATA_DIR`, `VICTORY_DATA_DIR`, `DARNER_DATA_DIR`, `LEONIDA_DATA_DIR`, `KN_DATA_DIR`, `LEILA_DATA_DIR`, `VICTORYX_DATA_DIR`, `KELVAROQ_DATA_DIR`, `YOTIKZ_DATA_DIR`, `CLANCY_DATA_DIR`, `PALMLINE_DATA_DIR`, `TEQUILA_DATA_DIR`, `SUSPECT_DATA_DIR`, `COROQ_DATA_DIR`, `VCRR_DATA_DIR`) if you set one,
-in the folder chosen in Leila's, ReVive's, vodka-rdna's, DarlingLucia's, Kelvaroq's, clancy-larp's, Palmline's or coroq's launcher, in vcrr's `options.ini`, and for LarpCity, MiniXS, larp-amd, ReVictory-RDNA3, kestrel-next and Gimmzy
+setting (`LARP_DATA_DIR`, `VICTORY_DATA_DIR`, `DARNER_DATA_DIR`, `LEONIDA_DATA_DIR`, `KN_DATA_DIR`, `LEILA_DATA_DIR`, `VICTORYX_DATA_DIR`, `KELVAROQ_DATA_DIR`, `YOTIKZ_DATA_DIR`, `CLANCY_DATA_DIR`, `PALMLINE_DATA_DIR`, `TEQUILA_DATA_DIR`, `SUSPECT_DATA_DIR`, `SUSPECT_HOME`, `COROQ_DATA_DIR`, `VCRR_DATA_DIR`) if you set one,
+in the folder chosen in VODKA's, vodka-continued's, Leila's, ReVive's, vodka-rdna's, DarlingLucia's, Kelvaroq's, clancy-larp's, Palmline's, Suspect's or coroq's launcher, in vcrr's `options.ini`, and for LarpCity, MiniXS, larp-amd, ReVictory-RDNA3, kestrel-next and Gimmzy
 also in a `Larp`, `MiniXS` or `larp-amd` folder on your Desktop, Downloads, Documents, `C:\Games`, `D:\Games`, `C:\` or `D:\`.
 For yotikz, clancy-larp, larp-more-better, TEQUILA and vcrr it looks there for any folder that starts with `yotikz`, `clancy`, `larp-more-better`, `tequila` or `vcrr` (each version has its own), and takes the one you played last.
 TEQUILA keeps its saves in `runner\data` inside its folder.
@@ -525,7 +542,10 @@ What's in each save folder, compared with your PS5 save:
 [garlicsaves.com](https://garlicsaves.com/) (by earthonion, who also made Garlic Save Manager) decrypts and encrypts PS5 saves online,
 for **your PS5 account ID**, so you don't need a jailbroken PS5.
 
-**1. Get your decrypted PS5 save** with [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/releases/latest), a free app by the same maker that copies saves from a PS5 to your PC.
+**New, from the PS5 to your PC (experimental, not tested on a real PS5 yet):** open **Auto Sync**, turn on **PS5 (no jailbreak, experimental)** and press **Sync my PS5**.
+It also keeps the unlocked zip in `Documents\GTA6 Save to Anything\PS5 saves`: that's the zip you need for step 2.
+
+**1. Get your decrypted PS5 save**, with this app as above, or with [GarlicTransfer](https://github.com/earthonion/GarlicTransfer/releases/latest), a free app by the same maker that copies saves from a PS5 to your PC.
    It's experimental, and it needs the latest PS5 firmware, a garlicsaves.com account, and your PS5 and PC on the same network.
    - In **Settings**, press **Authorize this installation** and approve it with your garlicsaves.com account.
    - In **Console**, press **Find PlayStations** and choose your PS5.
@@ -582,8 +602,8 @@ so you can read the result. Or give it everything at once:
 
 ```
 gta6save <from> <to> ...
-    from / to: ps5, xbox, victory, mandy, vodka, larpcity, minixs, larp-amd, victory-bogdy,
-               justcity, victory-xmem, darner, revictory, revictory-rdna3, kestrel-next,
+    from / to: ps5, xbox, victory, mandy, vodka, vodka-continued, larpcity, minixs, larp-amd,
+               victory-bogdy, justcity, victory-xmem, darner, revictory, revictory-rdna3, kestrel-next,
                victory-rx580, leila, revive, vodka-rdna, darlinglucia, gimmzy,
                kelvaroq, yotikz, clancy-larp, pengvin, larp-more-better, palmline, tequila,
                suspect, coroq, vcrr, kytyps5, other
@@ -698,8 +718,10 @@ This was only possible thanks to:
 - **[Marvisak](https://github.com/Marvisak)**: VIctory, the Xbox Series compatibility layer itself, and
   **[readmet3xt-lab](https://github.com/readmet3xt-lab)**: foxhound, plus everyone else credited in their READMEs.
 - **Garlic Save Manager**: for decrypting PS5 saves.
+- **[earthonion](https://github.com/earthonion)** again: [GarlicTransfer](https://github.com/earthonion/GarlicTransfer), which showed how a normal PS5 hands over its saves, and
+  [garlicsaves.com](https://garlicsaves.com/), which unlocks them. **Sync my PS5** wouldn't exist without them. (This app's own code for it was written from a description, not copied.)
 - **[ProjectLeonida](https://github.com/ProjectLeonida)**: Mandy, whose save notes and launcher (Saves › Back up / Restore) the Mandy support follows.
-- **[skuza-oss](https://github.com/skuza-oss)**: [VODKA](https://github.com/skuza-oss/vodka), **LarpCity**: larp,
+- **[skuza-oss](https://github.com/skuza-oss)**: [VODKA](https://github.com/skuza-oss/vodka), **ClemEsBot1**: [vodka-continued](https://codefloe.com/ClemEsBot1/vodka-continued), **LarpCity**: larp,
   **[Androtim](https://github.com/Androtim)**: MiniXS, **[iceboerg00](https://github.com/iceboerg00)**: larp-amd,
   **[ByBogdy](https://github.com/ByBogdy)**: victory-bogdy, **[JustNowaa](https://github.com/JustNowaa)**: [JustCity](https://github.com/JustNowaa/JustCity)
   **[lobomfz](https://github.com/lobomfz)**: VIctory-xmem,
@@ -715,7 +737,7 @@ This was only possible thanks to:
   **[ka1qux](https://github.com/ka1qux)**: [clancy-larp](https://github.com/ka1qux/clancy-larp), **PengVIn**'s developers,
   **[larp-more-better](https://github.com/larp-more-better/larp-more-better)**'s contributors,
   **[DismalWraps](https://github.com/DismalWraps)**: [Palmline](https://github.com/DismalWraps/Palmline)
-  **[neon-agi](https://github.com/neon-agi)**: [TEQUILA](https://github.com/neon-agi/tequila),
+  **[neon-agi](https://github.com/neon-agi)** and recompdev: [TEQUILA](https://github.com/recompdev/tequila),
   **[DKSus17](https://github.com/DKSus17)**: [Suspect](https://github.com/DKSus17/Suspect), **coroq**'s contributors
   and **[sh4rron](https://github.com/sh4rron)**: [vcrr](https://github.com/sh4rron/vcrr), whose save code (`xgamesave.rs`) and data folders the support for each follows.
 - **[KytyPS5](https://github.com/KytyPS5/KytyPS5)**'s contributors and **[MastaG](https://github.com/MastaG)** ([KytyPS5-Native](https://github.com/MastaG/KytyPS5-Native)), whose save code (`libSaveData.cpp`) the KytyPS5 support follows. None of it is copied.

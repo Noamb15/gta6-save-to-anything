@@ -30,12 +30,16 @@ pub fn settings_base() -> PathBuf {
     found.unwrap_or_else(|| PathBuf::from("."))
 }
 
-/// "Downloads" or "Documents" of this person. Linux desktops can give them another name (user-dirs.dirs).
+/// "Downloads", "Documents" or "Pictures" of this person. Linux desktops can give them another name (user-dirs.dirs).
 pub fn user_folder(name: &str) -> Option<PathBuf> {
     let h = home()?;
     if cfg!(unix) {
         let config = env_dir("XDG_CONFIG_HOME").unwrap_or_else(|| h.join(".config"));
-        let key = if name == "Downloads" { "XDG_DOWNLOAD_DIR" } else { "XDG_DOCUMENTS_DIR" };
+        let key = match name {
+            "Downloads" => "XDG_DOWNLOAD_DIR",
+            "Pictures" => "XDG_PICTURES_DIR",
+            _ => "XDG_DOCUMENTS_DIR",
+        };
         if let Some(d) = std::fs::read_to_string(config.join("user-dirs.dirs")).ok().and_then(|t| user_dir(&t, key, &h)) {
             return Some(d);
         }
