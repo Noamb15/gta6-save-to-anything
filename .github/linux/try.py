@@ -12,7 +12,7 @@ PENGVIN = os.path.join(DATA, "PengVIn", "saves")
 VODKA, LARP = os.path.join(DATA, "vodka", "data"), os.path.join(DATA, "larp", "data")
 MANDY = os.path.join(HOME, ".wine", "drive_c", "users", "me", "AppData", "Local", "Leonida", "d3d12", "data")
 PS5 = os.path.join(HOME, "Downloads", "PPSA38500_saves_dec.zip")
-SIDE = {n: i for i, n in enumerate(["ps5", "xbox", "victory", "mandy", "vodka", "larpcity"])}
+SIDE = {n: i for i, n in enumerate(["ps5", "xbox", "victory", "mandy", "vodka", "vodka-continued", "larpcity"])}
 failed = []
 
 

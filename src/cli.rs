@@ -45,8 +45,8 @@ impl Side {
 pub const USAGE: &str = "GTA VI save converter: PS5 <-> Xbox <-> any PC emulator, and PC emulator <-> PC emulator
 
   gta6save <from> <to> ...
-      from / to: ps5, xbox, victory, mandy, vodka, larpcity, minixs, larp-amd, victory-bogdy,
-                 justcity, victory-xmem, darner, revictory, revictory-rdna3, kestrel-next,
+      from / to: ps5, xbox, victory, mandy, vodka, vodka-continued, larpcity, minixs, larp-amd,
+                 victory-bogdy, justcity, victory-xmem, darner, revictory, revictory-rdna3, kestrel-next,
                  victory-rx580, leila, revive, vodka-rdna, darlinglucia, gimmzy,
                  kelvaroq, yotikz, clancy-larp, pengvin, larp-more-better, palmline,
                  tequila, suspect, coroq, vcrr, kytyps5,
@@ -66,14 +66,15 @@ pub const USAGE: &str = "GTA VI save converter: PS5 <-> Xbox <-> any PC emulator
   emulator -> Xbox:      gta6save <emulator> xbox [its saves, or -] [Xbox backup folder]
   PS5 -> Xbox:           gta6save ps5 xbox <decrypted PS5 save> [Xbox backup folder]
 
-  Xbox: the cloud saves of the account signed in to the Xbox app on this PC. A backup zip of them is
+  Xbox: the cloud saves of the account you sign in to. A backup zip of them is
         always made first (default folder: Documents\\GTA6 Save to Anything\\Xbox backups). Saves sent to
         the Xbox replace the same slots there; your Xbox needs a save in each slot you bring over.
         Quit GTA VI on the Xbox first.
         BETA: experimental. Xbox -> PC works in game; PC -> Xbox worked for two testers so far.
         It uses Xbox Live in a way Microsoft doesn't officially support. Use it at your own risk.
-  --code          Xbox only: sign in with a code at microsoft.com/link instead of the Xbox app (always used
-                  on Linux). Much more experimental, and sending with it is riskier than downloading.
+  --code          Xbox only: sign in with a code at microsoft.com/link instead of the Xbox app. gta6save.exe
+                  needs it, because only GTA6-Save-to-Anything.exe can use the Xbox app. Linux always does it.
+                  Much more experimental, and sending with it is riskier than downloading.
                   Microsoft will show \"Minecraft for Android\". This isn't official and your account could
                   be at risk, but we found no reports of anyone getting banned for it so far.
   --only=1,3,auto only these saves: slot numbers as the app shows them, and auto for the autosave
@@ -259,6 +260,10 @@ pub fn run(all: &[String], cwd: &Path, log: Log) -> Result<(PathBuf, usize, Vec<
         return Err(usage_error("--code is only for the Xbox."));
     }
     let how = if code { SignIn::Code } else { SignIn::usual() };
+    // never the riskier way without being asked for it
+    if cfg!(windows) && !code && how == SignIn::Code && (from == Side::Xbox || to == Side::Xbox) {
+        return Err(usage_error("gta6save.exe signs in to the Xbox with a code (much more experimental, riskier): add --code to do that.\nThe recommended way, through the Xbox app on this PC, is in GTA6-Save-to-Anything.exe. It takes the same arguments."));
+    }
     log(&format!("GTA VI  {} save -> {}\n", from.display(), to.display()));
     let (ps5, source, target) = match (from, to) {
         (Side::Ps5, _) => (path(rest), None, path(rest + 1)),

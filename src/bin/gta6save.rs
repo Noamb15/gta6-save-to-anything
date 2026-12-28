@@ -16,9 +16,6 @@ use std::path::{Path, PathBuf};
 
 fn main() {
     let all: Vec<String> = std::env::args().skip(1).collect();
-    if let Some(code) = gta6save::xbox::helper(&all) {
-        std::process::exit(code);
-    }
     if all.is_empty() {
         let code = interactive();
         std::process::exit(code);
@@ -153,37 +150,25 @@ fn interactive() -> i32 {
         let Some(s) = ask_path(&q, found.is_some()) else { return 2 };
         source = if s.is_empty() { found } else { Some(PathBuf::from(s)) };
     }
-    let mut how = SignIn::usual();
+    let how = SignIn::Code;
     if from == Side::Xbox || to == Side::Xbox {
+        println!("You sign in to your Xbox account with a code from Microsoft (much more experimental, riskier).");
         if cfg!(windows) {
-            println!("How do you want to sign in to your Xbox account?");
-            println!("  1) the Xbox app on this PC (recommended)");
-            println!("  2) a code from Microsoft, without the Xbox app (much more experimental, riskier)\n");
-            how = loop {
-                match ask("Type 1 or 2 and press Enter: ").as_deref() {
-                    None => return 2,
-                    Some("1") => break SignIn::App,
-                    Some("2") => break SignIn::Code,
-                    _ => println!("  Please type 1 or 2."),
-                }
-            };
+            println!("The recommended way, through the Xbox app on this PC, is in GTA6-Save-to-Anything.exe.");
         }
-        if how == SignIn::Code {
-            println!("\n{}", gta6save::xbox_code::WARNING);
-            if to == Side::Xbox {
-                println!("Sending with a code is riskier than downloading, because it changes saves on your Xbox.");
-            }
-            if ask("Press Enter to go on (or close this window to stop): ").is_none() {
-                return 2;
-            }
+        println!("\n{}", gta6save::xbox_code::WARNING);
+        if to == Side::Xbox {
+            println!("Sending with a code is riskier than downloading, because it changes saves on your Xbox.");
+        }
+        if ask("Press Enter to go on (or close this window to stop): ").is_none() {
+            return 2;
         }
         println!();
     }
     if from == Side::Xbox || to == Side::Xbox {
         println!("BETA: Xbox support is experimental. Getting saves from an Xbox to a PC works in game;\nsending PC saves to a real Xbox worked for two testers so far.\nIt uses Xbox Live in a way Microsoft doesn't officially support. Use it at your own risk.\n");
         println!(
-            "Xbox: {} (the one you play GTA VI on).\nOn the Xbox: save, quit GTA VI and wait a minute for the cloud sync. A backup of your Xbox cloud\nsaves goes to {} first.",
-            if how == SignIn::Code { "this uses the account you sign in to with the code" } else { "this uses the account signed in to the Xbox app on this PC" },
+            "Xbox: this uses the account you sign in to with the code (the one you play GTA VI on).\nOn the Xbox: save, quit GTA VI and wait a minute for the cloud sync. A backup of your Xbox cloud\nsaves goes to {} first.",
             xbox::default_backup_dir().to_string_lossy()
         );
         if to == Side::Xbox {
