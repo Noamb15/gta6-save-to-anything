@@ -48,8 +48,8 @@ pub const USAGE: &str = "GTA VI save converter: PS5 <-> Xbox <-> any PC emulator
       from / to: ps5, xbox, victory, mandy, vodka, vodka-continued, larpcity, minixs, larp-amd,
                  victory-bogdy, justcity, victory-xmem, darner, revictory, revictory-rdna3, kestrel-next,
                  victory-rx580, leila, revive, vodka-rdna, darlinglucia, gimmzy,
-                 kelvaroq, yotikz, clancy-larp, pengvin, larp-more-better, palmline,
-                 tequila, suspect, coroq, vcrr, kytyps5,
+                 kelvaroq, yotikz, clancy-larp, pengvin, wingvin, larp-more-better, palmline,
+                 tequila, suspect, coroq, vcrr, shadder, kytyps5,
                  other (any build with the same save files)
 
   PS5 -> emulator:       gta6save ps5 <emulator> <decrypted PS5 save> [where to save]

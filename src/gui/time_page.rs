@@ -1,6 +1,7 @@
 //! The "Time Machine" page: every copy of an emulator's saves on a timeline, the newest first, with a button to
 //! put one save or a whole copy back. The work itself is in gta6save::time_machine.
 
+use crate::folder::{Change, Chooser};
 use crate::m3::{self, icon, ButtonKind, CardKind, IconButtonKind, Tone};
 use crate::ui::{self, Settings};
 use crate::viewer;
@@ -51,6 +52,7 @@ pub struct TimePage {
     typing: HashMap<PathBuf, String>,
     /// copies that show all their saves
     open: HashSet<PathBuf>,
+    folder: Chooser,
 }
 
 impl Default for TimePage {
@@ -69,6 +71,7 @@ impl Default for TimePage {
             names: Settings::load("time-machine.json"),
             typing: HashMap::new(),
             open: HashSet::new(),
+            folder: Chooser::default(),
         }
     }
 }
@@ -102,6 +105,7 @@ impl TimePage {
         if self.working {
             return;
         }
+        self.folder.look();
         self.run(ctx, |tx| {
             let _ = tx.send(Msg::Places(time::places()));
         });
@@ -169,7 +173,7 @@ impl TimePage {
     }
 
     /// The page. `converting`: a conversion is running, so nothing may be changed here meanwhile.
-    pub fn ui(&mut self, ui: &mut egui::Ui, converting: bool) {
+    pub fn ui(&mut self, ui: &mut egui::Ui, converting: bool, dialogs: &mut ui::Dialogs) {
         let ctx = ui.ctx().clone();
         self.poll(&ctx);
         self.converting = converting;
@@ -184,12 +188,27 @@ impl TimePage {
             s.on_surface_variant,
         );
 
+        match self.folder.window(&ctx, dialogs) {
+            Some(Change::Added(p)) => {
+                // its saves are shown next
+                self.names.set("last place", &key(&p.folder));
+                (self.places, self.timeline, self.said) = (None, None, None);
+                self.refresh(&ctx);
+            }
+            Some(Change::Removed) => {
+                self.timeline = None;
+                self.refresh(&ctx);
+            }
+            None => {}
+        }
         let Some(places) = self.places.clone() else {
             m3::linear_progress(ui, None, None);
             return;
         };
         if places.is_empty() {
             m3::banner(ui, Tone::Info, "No emulator saves on this PC yet", "Start the game in your emulator and save once. Then come back here.");
+            self.folder.note(ui);
+            self.folder.button(ui, !self.busy());
             return;
         }
 
@@ -215,7 +234,9 @@ impl TimePage {
                         ui::reveal_in_explorer(&d);
                     }
                 }
+                self.folder.button(ui, !self.busy());
             });
+            self.folder.note(ui);
         });
         if let Some(i) = pick {
             self.chosen = i;

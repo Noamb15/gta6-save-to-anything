@@ -126,6 +126,9 @@ pub enum Emu {
     /// PengVIn (a native Linux build, on Radicle): the same saves in ~/.local/share/PengVIn/saves, or where its
     /// config.toml says (paths.saves, also per profile)
     PengVin,
+    /// WingVIn (on Radicle): PengVIn for Windows, with PengVIn's save code; everything stays beside WingVIn.exe, the
+    /// saves in "saves" there, or where its config.toml says inside that folder (paths.saves, also per profile)
+    WingVin,
     /// larp-more-better (larp-more-better/larp-more-better): a LarpCity fork; its launcher keeps the data folder
     /// beside larp-launcher.exe
     LarpMoreBetter,
@@ -144,6 +147,9 @@ pub enum Emu {
     /// vcrr (sh4rron/vcrr): VODKA's save layout; its launchers keep the data folder in the VCRR folder, or where
     /// options.ini there says (data_dir)
     Vcrr,
+    /// SHADDER (shadder6/SHADDER): LarpCity's save layout with its "blobs" file; its launcher keeps the data folder
+    /// beside Shadder.exe, or where its settings file there says (DataDir in shadder-v<N>.ini)
+    Shadder,
     /// KytyPS5 (KytyPS5/KytyPS5 and its forks, like KytyPS5-Native): runs the PS5 build of the game and keeps the
     /// PS5's save files, so it has a module of its own (kyty.rs)
     Kyty,
@@ -154,7 +160,7 @@ pub enum Emu {
 
 impl Emu {
     /// Every emulator, in the order they are offered.
-    pub const ALL: [Emu; 32] = [
+    pub const ALL: [Emu; 34] = [
         Emu::Victory,
         Emu::Mandy,
         Emu::Vodka,
@@ -179,12 +185,14 @@ impl Emu {
         Emu::Yotikz,
         Emu::ClancyLarp,
         Emu::PengVin,
+        Emu::WingVin,
         Emu::LarpMoreBetter,
         Emu::Palmline,
         Emu::Tequila,
         Emu::Suspect,
         Emu::Coroq,
         Emu::Vcrr,
+        Emu::Shadder,
         Emu::Kyty,
         Emu::Other,
     ];
@@ -216,12 +224,14 @@ impl Emu {
             Emu::Yotikz => "yotikz",
             Emu::ClancyLarp => "clancy-larp",
             Emu::PengVin => "pengvin",
+            Emu::WingVin => "wingvin",
             Emu::LarpMoreBetter => "larp-more-better",
             Emu::Palmline => "palmline",
             Emu::Tequila => "tequila",
             Emu::Suspect => "suspect",
             Emu::Coroq => "coroq",
             Emu::Vcrr => "vcrr",
+            Emu::Shadder => "shadder",
             Emu::Kyty => "kytyps5",
             Emu::Other => "other",
         }
@@ -276,12 +286,14 @@ impl Emu {
             Emu::Yotikz => "yotikz",
             Emu::ClancyLarp => "clancy-larp",
             Emu::PengVin => "PengVIn",
+            Emu::WingVin => "WingVIn",
             Emu::LarpMoreBetter => "larp-more-better",
             Emu::Palmline => "Palmline",
             Emu::Tequila => "TEQUILA",
             Emu::Suspect => "Suspect",
             Emu::Coroq => "coroq",
             Emu::Vcrr => "vcrr",
+            Emu::Shadder => "SHADDER",
             Emu::Kyty => "KytyPS5",
             Emu::Other => "your emulator",
         }
@@ -293,7 +305,7 @@ impl Emu {
     }
     /// True when the saves written for it carry LarpCity's "blobs" file (the number of blobs, u32 LE).
     pub fn writes_blobs(self) -> bool {
-        matches!(self, Emu::LarpCity | Emu::ClancyLarp | Emu::Palmline)
+        matches!(self, Emu::LarpCity | Emu::ClancyLarp | Emu::Palmline | Emu::Shadder)
     }
     /// The programs that use its data folder (checked so saves are never written while one runs). The builds
     /// that share a data folder are checked together.
@@ -321,6 +333,8 @@ impl Emu {
             Emu::ClancyLarp => &["clancy.exe", "clancy-game.exe"],
             // a Linux program: it shows up as "pengvin" (its launcher window too)
             Emu::PengVin => &["pengvin.exe"],
+            // its launcher and the game are the same program
+            Emu::WingVin => &["WingVIn.exe"],
             // the second one is for AMD's Zen 5 processors
             Emu::LarpMoreBetter => &["larp.exe", "larp-znver5.exe"],
             Emu::Palmline => &["palmline.exe"],
@@ -333,6 +347,9 @@ impl Emu {
             // the other ones are for AMD's Zen 4 and Zen 5 processors
             Emu::Coroq => &["coroq-engine.exe", "coroq-engine-znver4.exe", "coroq-engine-znver5.exe"],
             Emu::Vcrr => &["vcrr.exe"],
+            // the game runs in engine\shadder-v<N>-engine.exe, a name that changes with the version (10 and 11 are
+            // known); its launcher starts it and stays open, so that one counts too
+            Emu::Shadder => &["Shadder.exe", "shadder-v10-engine.exe", "shadder-v11-engine.exe", "shadder-v12-engine.exe"],
             Emu::Kyty => &["kyty_emulator.exe"],
             // the runtime was called victory.exe while the project was VictoryX (and in older source builds)
             Emu::ReVive => &["revive-runtime.exe", "victory.exe"],
@@ -354,10 +371,12 @@ impl Emu {
                 Emu::ReVictory | Emu::Leila | Emu::ReVive | Emu::Mandy | Emu::JustCity | Emu::Darner | Emu::DarlingLucia | Emu::Kelvaroq | Emu::Coroq => "usually AppData/Local in its Wine folder",
                 Emu::VodkaRdna => "usually AppData/Roaming in its Wine folder",
                 Emu::PengVin => "usually ~/.local/share/PengVIn/saves",
+                Emu::WingVin => "the saves folder next to WingVIn.exe",
                 Emu::Palmline => "usually ~/.local/share/palmline/data",
                 Emu::Tequila => "runner/data in your TEQUILA folder, or AppData/Local in its Wine folder",
                 Emu::Suspect => "usually ~/.local/share/Suspect/data",
                 Emu::Vcrr => "usually ~/.local/share/vcrr/data",
+                Emu::Shadder => "the data folder next to Shadder.exe",
                 Emu::Kyty => "the one with _SaveData in it, for KytyPS5-Native usually ~/.local/share/KytyPS5-Native/data",
                 Emu::Other => "the folder that holds 7952987A",
             };
@@ -379,12 +398,14 @@ impl Emu {
             Emu::Yotikz => "the data folder next to Yotikz.exe",
             Emu::ClancyLarp => "the data folder next to Clancy Launcher.exe",
             Emu::PengVin => "PengVIn runs on Linux: ~/.local/share/PengVIn/saves there",
+            Emu::WingVin => "the saves folder next to WingVIn.exe",
             Emu::LarpMoreBetter => "the data folder next to larp-launcher.exe",
             Emu::Palmline => "usually %LOCALAPPDATA%\\palmline\\data",
             Emu::Tequila => "runner\\data in your TEQUILA folder, usually C:\\Games\\TEQUILA\\runner\\data",
             Emu::Suspect => "usually %LOCALAPPDATA%\\Suspect\\data, or Suspect\\native\\home\\data for Suspect Native",
             Emu::Coroq => "the saves folder in coroq's launcher, usually %LOCALAPPDATA%\\Coroq\\data",
             Emu::Vcrr => "the data folder in your VCRR folder, next to vcrr-launcher.exe",
+            Emu::Shadder => "the data folder next to Shadder.exe",
             Emu::Kyty => "the one with _SaveData in it, usually next to kyty_emulator.exe",
             Emu::MiniXs | Emu::LarpAmd | Emu::Gimmzy => "the data folder next to its .exe, or %LOCALAPPDATA%\\larp\\data",
             Emu::JustCity => "usually %LOCALAPPDATA%\\JustCity\\data",
@@ -420,12 +441,14 @@ impl Emu {
             Emu::Yotikz => yotikz_data_dirs(),
             Emu::ClancyLarp => clancy_data_dirs(),
             Emu::PengVin => pengvin_data_dirs(),
+            Emu::WingVin => wingvin_folders(&unzip_parents()),
             Emu::LarpMoreBetter => env_dir("LARP_DATA_DIR").into_iter().chain(folders_called("larpmorebetter", &unzip_parents())).collect(),
             Emu::Palmline => palmline_data_dirs(),
             Emu::Tequila => tequila_data_dirs(),
             Emu::Suspect => suspect_data_dirs(),
             Emu::Coroq => coroq_data_dirs(),
             Emu::Vcrr => vcrr_data_dirs(),
+            Emu::Shadder => shadder_folders(&unzip_parents()),
             Emu::Kyty => crate::kyty::data_dirs(),
             Emu::Gimmzy => larp_data_dirs(&["Gimmzy", "GIMZZY", "GimmzyLARP", "GIMZZY LARP"]),
             Emu::VictoryBogdy => {
@@ -836,6 +859,45 @@ fn vcrr_chosen(ini: &str, dir: &Path) -> PathBuf {
     }
 }
 
+/// SHADDER's data folders: the one its launcher uses in each "shadder..." folder in these places, or one folder deeper,
+/// where "Extract all" can put it. The one saved in last comes first.
+fn shadder_folders(parents: &[PathBuf]) -> Vec<PathBuf> {
+    let mut found: Vec<PathBuf> = Vec::new();
+    for e in parents.iter().filter_map(|p| std::fs::read_dir(p).ok()).flatten().flatten() {
+        if !e.file_name().to_string_lossy().to_lowercase().starts_with("shadder") {
+            continue;
+        }
+        let inside = std::fs::read_dir(e.path()).into_iter().flatten().flatten().map(|d| d.path());
+        for dir in std::iter::once(e.path()).chain(inside).filter(|d| d.join("Shadder.exe").is_file()) {
+            let data = shadder_chosen(&dir);
+            if !found.contains(&data) {
+                found.push(data);
+            }
+        }
+    }
+    found.sort_by_cached_key(|d| std::cmp::Reverse(last_saved(d)));
+    found
+}
+
+/// The data folder SHADDER's launcher uses in this folder: the last "DataDir=" in its settings file, or "data" there.
+/// Each big version has a settings file of its own (shadder-v10.ini, shadder-v11.ini); the newest one counts.
+fn shadder_chosen(dir: &Path) -> PathBuf {
+    let number = |p: &Path| -> Option<u32> {
+        let name = p.file_name()?.to_string_lossy().to_lowercase();
+        name.strip_prefix("shadder-v")?.strip_suffix(".ini")?.parse().ok()
+    };
+    let files = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path());
+    let newest = files.filter_map(|p| Some((number(&p)?, p))).max();
+    let ini = newest.and_then(|(_, p)| std::fs::read(p).ok()).unwrap_or_default();
+    let ini = String::from_utf8_lossy(&ini);
+    let set = ini.trim_start_matches('\u{feff}').lines().filter_map(|l| {
+        let (k, v) = l.split_once('=')?;
+        (k.trim() == "DataDir" && !v.trim().is_empty()).then(|| v.trim())
+    });
+    // (join keeps a whole path as it is)
+    dir.join(set.last().unwrap_or("data"))
+}
+
 /// Palmline's data folders: a set PALMLINE_DATA_DIR, then (Linux) its own script's ~/.local/share/palmline/data,
 /// then the save chosen in its launcher (%LOCALAPPDATA%\Palmline-Launcher\saves\<name>), or palmline.exe's own
 /// default, %LOCALAPPDATA%\palmline\data. Last, a data folder beside palmline.exe, for those who keep it there.
@@ -868,6 +930,61 @@ pub fn pengvin_data_dirs() -> Vec<PathBuf> {
     out.sort_by_key(|d| std::cmp::Reverse(last_saved(d)));
     out
 }
+
+/// WingVIn's data folders ("saves", like PengVIn's) in the "wingvin..." folders in these places, or one folder deeper,
+/// where "Extract all" can put it. The one saved in last comes first, also with more profiles or copies.
+fn wingvin_folders(parents: &[PathBuf]) -> Vec<PathBuf> {
+    let mut found: Vec<PathBuf> = Vec::new();
+    for e in parents.iter().filter_map(|p| std::fs::read_dir(p).ok()).flatten().flatten() {
+        if !e.file_name().to_string_lossy().to_lowercase().starts_with("wingvin") {
+            continue;
+        }
+        let inside = std::fs::read_dir(e.path()).into_iter().flatten().flatten().map(|d| d.path());
+        for dir in std::iter::once(e.path()).chain(inside).filter(|d| d.join("WingVIn.exe").is_file()) {
+            let text = std::fs::read_to_string(dir.join("config.toml")).unwrap_or_default();
+            for data in wingvin_chosen(&text, &dir) {
+                if !found.contains(&data) {
+                    found.push(data);
+                }
+            }
+        }
+    }
+    found.sort_by_cached_key(|d| std::cmp::Reverse(last_saved(d)));
+    found
+}
+
+/// The save folders in WingVIn's config.toml. Its saves never leave its own folder: a path outside it (from a copied
+/// config) counts as the default, "saves" there.
+fn wingvin_chosen(text: &str, dir: &Path) -> Vec<PathBuf> {
+    let default = dir.join("saves");
+    let mut out: Vec<PathBuf> = Vec::new();
+    for p in pengvin_chosen(text, dir, &default) {
+        // (join keeps a whole path as it is)
+        let p = Some(dir.join(p)).filter(|p| p.starts_with(dir)).unwrap_or_else(|| default.clone());
+        if !out.contains(&p) {
+            out.push(p);
+        }
+    }
+    out
+}
+
+/// PengVIn and WingVIn can keep more playthroughs, and more pages of saves, beside the save folder
+/// ("<scid>.playthroughs"). The app uses the save folder itself: the first playthrough's first page. When the
+/// emulator shows another one, this says which ("the playthrough "x"", "page 2").
+pub(crate) fn other_playthrough(folder: &Path) -> Option<String> {
+    let mut name = folder.file_name()?.to_os_string();
+    name.push(PLAYTHROUGHS);
+    let all = folder.with_file_name(name);
+    let read = |p: PathBuf| std::fs::read_to_string(p).ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
+    if let Some(n) = read(all.join("active")) {
+        return Some(format!("the playthrough \"{n}\""));
+    }
+    let page = read(all.join(".main-pages").join("active"))?.parse::<u32>().ok()?;
+    (page > 1).then(|| format!("page {page}"))
+}
+
+/// The end of the name of the folder PengVIn and WingVIn keep their other playthroughs in.
+pub(crate) const PLAYTHROUGHS: &str = ".playthroughs";
 
 /// The save folders in PengVIn's config.toml, the main one (or the default) first.
 fn pengvin_chosen(text: &str, home: &Path, default: &Path) -> Vec<PathBuf> {
@@ -1008,6 +1125,29 @@ pub fn find_save_folder(dir: &Path) -> Option<PathBuf> {
     ]
     .into_iter()
     .find(|d| d.is_dir() && has_containers(d))
+}
+
+/// The save folders (…\7952987A\saves\<user>\<scid>, with saves in them) of the emulator in this folder, the one saved
+/// in last first; more than one list: there are several emulators in it. `dir`: the emulator's folder (or the one around it, where "Extract all" puts it), its data folder,
+/// or any folder inside that.
+pub fn save_folders_near(dir: &Path) -> Vec<Vec<PathBuf>> {
+    // where the emulators keep the data folder in their own folder
+    const INSIDE: [&[&str]; 8] =
+        [&[], &["data"], &["saves"], &["runner", "data"], &["native", "data"], &["native", "vr-data"], &["game", "data"], &["native", "home", "data"]];
+    let in_one = |d: &Path| -> Vec<PathBuf> {
+        let mut data: Vec<PathBuf> =
+            INSIDE.iter().map(|parts| parts.iter().fold(d.to_path_buf(), |p, s| p.join(s))).filter(|data| last_saved(data).is_some()).collect();
+        data.sort_by_cached_key(|d| std::cmp::Reverse(last_saved(d)));
+        data.into_iter().map(|d| d.join(TITLE_ID).join("saves").join(VICTORY_USER).join(VICTORY_SCID)).collect()
+    };
+    // a folder inside the data folder was chosen
+    let above = dir.ancestors().find(|a| a.file_name().is_some_and(|n| n.eq_ignore_ascii_case(TITLE_ID))).and_then(Path::parent);
+    let mut found = vec![in_one(above.unwrap_or(dir))];
+    if found[0].is_empty() && above.is_none() {
+        found = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| in_one(&e.path())).collect();
+    }
+    found.retain(|f| !f.is_empty());
+    found
 }
 
 /// Victory's GTA VI save folder on this PC, or None (VICTORY_DATA_DIR, VICTORY_HOME\data, then
@@ -1291,6 +1431,91 @@ mod tests {
             p("[paths]\ncache = \"/c\"\n\n[profile.old.paths]\nsaves = \"/old\"\n[profile.same.paths]\nsaves = \"/old\"\n[profile.new]\npaths.saves = \"/new\"\n"),
             [def, Path::new("/old"), Path::new("/new")]
         );
+    }
+
+    #[test]
+    fn wingvins_folders_are_found() {
+        let t = std::env::temp_dir().join(format!("gta6save-wingvin-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&t);
+        let make = |dir: &Path, config: &str| {
+            std::fs::create_dir_all(dir).unwrap();
+            std::fs::write(dir.join("WingVIn.exe"), "").unwrap();
+            std::fs::write(dir.join("config.toml"), config).unwrap();
+        };
+        let save = |data: &Path| {
+            std::fs::create_dir_all(data.join(TITLE_ID).join("saves").join(VICTORY_USER).join(VICTORY_SCID).join("SARC0000~1")).unwrap();
+            std::thread::sleep(std::time::Duration::from_millis(30));
+        };
+        std::fs::create_dir_all(t.join("WingVIn-Download").join("saves")).unwrap(); // the git folder: no program in it
+        assert!(wingvin_folders(std::slice::from_ref(&t)).is_empty());
+        let (one, deep) = (t.join("WingVIn"), t.join("WingVIn-windows-x64").join("WingVIn"));
+        make(&one, "");
+        make(&deep, "[profile.second.paths]\nsaves = 'profiles/second/saves'\n");
+        save(&deep.join("saves"));
+        save(&one.join("saves"));
+        save(&deep.join("profiles/second/saves"));
+        assert_eq!(wingvin_folders(std::slice::from_ref(&t)), [deep.join("profiles/second/saves"), one.join("saves"), deep.join("saves")]);
+        let _ = std::fs::remove_dir_all(&t);
+
+        // a whole path in its folder counts, one outside it doesn't
+        let inside = one.join("mine");
+        assert_eq!(wingvin_chosen(&format!("[paths]\nsaves = '{}'\n", inside.display()), &one), [inside]);
+        assert_eq!(wingvin_chosen(&format!("[paths]\nsaves = '{}'\n", t.join("other").display()), &one), [one.join("saves")]);
+        assert_eq!(wingvin_chosen("[paths]\nsaves = \"~/mine\"\n", &one), [one.join("mine")]);
+        assert!(Emu::WingVin.is_direct() && !Emu::WingVin.writes_blobs() && Emu::WingVin.exes() == ["WingVIn.exe"]);
+    }
+
+    #[test]
+    fn shadders_folders_are_found_with_the_chosen_data_folder() {
+        let t = std::env::temp_dir().join(format!("gta6save-shadder-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&t);
+        let make = |dir: &Path| {
+            std::fs::create_dir_all(dir).unwrap();
+            std::fs::write(dir.join("Shadder.exe"), "").unwrap();
+        };
+        let save = |data: &Path| {
+            std::fs::create_dir_all(data.join(TITLE_ID).join("saves").join(VICTORY_USER).join(VICTORY_SCID).join("SARC0000~1")).unwrap();
+            std::thread::sleep(std::time::Duration::from_millis(30));
+        };
+        std::fs::create_dir_all(t.join("SHADDER-main").join("data")).unwrap(); // the source: no program in it
+        assert!(shadder_folders(std::slice::from_ref(&t)).is_empty());
+        let (old, new) = (t.join("SHADDER-v11.5-Windows"), t.join("SHADDER-v12.0-Windows").join("SHADDER"));
+        make(&old);
+        make(&new);
+        save(&new.join("data"));
+        save(&old.join("data"));
+        assert_eq!(shadder_folders(std::slice::from_ref(&t)), [old.join("data"), new.join("data")]);
+
+        // the newest version's settings count (11 is newer than 9), and only DataDir in them
+        std::fs::write(new.join("shadder-v9.ini"), "DataDir=nine\n").unwrap();
+        std::fs::write(new.join("shadder-v11.ini"), "\u{feff}# SHADDER v11\r\nGameExe=C:\\g.exe\r\nDataDir=mine\r\nCacheDir=c\r\n").unwrap();
+        assert_eq!(shadder_chosen(&new), new.join("mine"));
+        let whole = t.join("elsewhere");
+        std::fs::write(new.join("shadder-v12.ini"), format!("DataDir = {}\r\n", whole.display())).unwrap();
+        assert_eq!(shadder_chosen(&new), whole);
+        std::fs::write(new.join("shadder-v12.ini"), "DataDir=\r\n").unwrap();
+        assert_eq!(shadder_chosen(&new), new.join("data"));
+        let _ = std::fs::remove_dir_all(&t);
+        assert!(Emu::Shadder.is_direct() && Emu::Shadder.writes_blobs() && Emu::Shadder.exes().contains(&"Shadder.exe"));
+    }
+
+    #[test]
+    fn another_playthrough_or_page_is_noticed() {
+        let t = std::env::temp_dir().join(format!("gta6save-playthrough-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&t);
+        let folder = t.join(VICTORY_SCID);
+        let all = t.join(format!("{VICTORY_SCID}{PLAYTHROUGHS}"));
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::create_dir_all(all.join(".main-pages")).unwrap();
+        assert_eq!(other_playthrough(&folder), None);
+        std::fs::write(all.join("active"), "\n").unwrap();
+        std::fs::write(all.join(".main-pages").join("active"), "1").unwrap();
+        assert_eq!(other_playthrough(&folder), None);
+        std::fs::write(all.join(".main-pages").join("active"), "2").unwrap();
+        assert_eq!(other_playthrough(&folder).as_deref(), Some("page 2"));
+        std::fs::write(all.join("active"), "Second run\n").unwrap();
+        assert_eq!(other_playthrough(&folder).as_deref(), Some("the playthrough \"Second run\""));
+        let _ = std::fs::remove_dir_all(&t);
     }
 
     #[test]

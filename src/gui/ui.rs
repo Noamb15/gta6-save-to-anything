@@ -453,6 +453,54 @@ fn pump_messages() {
     std::thread::sleep(std::time::Duration::from_millis(30));
 }
 
+/// An M3 "exposed dropdown menu": a label, and an outlined field that opens the list.
+pub fn dropdown(ui: &mut egui::Ui, id: &str, label: &str, value: &mut usize, choices: &[&str], width: f32, enabled: bool) {
+    let s = m3::scheme(ui.ctx());
+    ui.vertical(|ui| {
+        ui.spacing_mut().item_spacing.y = 6.0;
+        ui.label(RichText::new(label).font(m3::label_medium()).color(s.on_surface_variant));
+        let shown = choices.get(*value).copied().unwrap_or("");
+        ui.add_enabled_ui(enabled, |ui| {
+            let v = ui.visuals_mut();
+            for wv in [&mut v.widgets.inactive, &mut v.widgets.hovered, &mut v.widgets.active, &mut v.widgets.open] {
+                wv.corner_radius = CornerRadius::same(m3::XS);
+                wv.expansion = 0.0;
+            }
+            v.widgets.inactive.weak_bg_fill = s.surface_container_highest;
+            v.widgets.inactive.bg_stroke = Stroke::new(1.0, s.outline);
+            v.widgets.hovered.weak_bg_fill = m3::blend(s.surface_container_highest, s.on_surface, m3::HOVER);
+            v.widgets.hovered.bg_stroke = Stroke::new(1.0, s.on_surface);
+            v.widgets.open.weak_bg_fill = s.surface_container_highest;
+            v.widgets.open.bg_stroke = Stroke::new(2.0, s.primary);
+            v.widgets.active.bg_stroke = Stroke::new(2.0, s.primary);
+            v.window_fill = s.surface_container;
+            v.window_stroke = Stroke::NONE;
+            v.selection.bg_fill = s.secondary_container;
+            ui.spacing_mut().interact_size.y = 48.0;
+            ui.spacing_mut().button_padding = Vec2::new(14.0, 12.0);
+            egui::ComboBox::from_id_salt(id)
+                .width(width)
+                .height(683.0)
+                .selected_text(RichText::new(shown).font(m3::body_large()).color(s.on_surface))
+                .show_ui(ui, |ui| {
+                    ui.spacing_mut().item_spacing.y = 0.0;
+                    // 33 choices: tight rows, so the whole list shows without scrolling (m3.rs sets how high a popup may be)
+                    ui.spacing_mut().interact_size.y = 20.0;
+                    ui.spacing_mut().button_padding = Vec2::new(12.0, 0.0);
+                    let v = ui.visuals_mut();
+                    v.selection.bg_fill = s.secondary_container;
+                    v.selection.stroke = Stroke::new(1.0, s.on_secondary_container);
+                    v.widgets.hovered.weak_bg_fill = m3::blend(s.surface_container, s.on_surface, m3::HOVER);
+                    v.widgets.hovered.bg_stroke = Stroke::NONE;
+                    v.widgets.inactive.bg_stroke = Stroke::NONE;
+                    for (k, c) in choices.iter().enumerate() {
+                        ui.selectable_value(value, k, RichText::new(*c).font(m3::body_medium()));
+                    }
+                });
+        });
+    });
+}
+
 fn first_word(title: &str) -> String {
     title.split(':').next().unwrap_or(title).to_string()
 }
@@ -1266,11 +1314,11 @@ impl<C: Converter> Shell<C> {
                             }
                             Page::Time => {
                                 let converting = self.busy();
-                                self.time.ui(ui, converting);
+                                self.time.ui(ui, converting, &mut self.dialogs);
                             }
                             Page::Sync => {
                                 if let Some(p) = &mut self.sync {
-                                    p.ui(ui);
+                                    p.ui(ui, &mut self.dialogs);
                                 }
                             }
                             Page::Vote => {
@@ -1307,7 +1355,7 @@ impl<C: Converter> Shell<C> {
         self.party = false;
         match pressed {
             Pressed::AutoSync => {
-                if let Some(sync) = &self.sync {
+                if let Some(sync) = &mut self.sync {
                     sync.look();
                 }
                 self.page = Page::Sync;
@@ -1390,54 +1438,6 @@ impl<C: Converter> Shell<C> {
         }
     }
 
-    /// An M3 "exposed dropdown menu": a label, and an outlined field that opens the list.
-    fn dropdown(ui: &mut egui::Ui, id: &str, label: &str, value: &mut usize, choices: &[&str], width: f32, enabled: bool) {
-        let s = m3::scheme(ui.ctx());
-        ui.vertical(|ui| {
-            ui.spacing_mut().item_spacing.y = 6.0;
-            ui.label(RichText::new(label).font(m3::label_medium()).color(s.on_surface_variant));
-            let shown = choices.get(*value).copied().unwrap_or("");
-            ui.add_enabled_ui(enabled, |ui| {
-                let v = ui.visuals_mut();
-                for wv in [&mut v.widgets.inactive, &mut v.widgets.hovered, &mut v.widgets.active, &mut v.widgets.open] {
-                    wv.corner_radius = CornerRadius::same(m3::XS);
-                    wv.expansion = 0.0;
-                }
-                v.widgets.inactive.weak_bg_fill = s.surface_container_highest;
-                v.widgets.inactive.bg_stroke = Stroke::new(1.0, s.outline);
-                v.widgets.hovered.weak_bg_fill = m3::blend(s.surface_container_highest, s.on_surface, m3::HOVER);
-                v.widgets.hovered.bg_stroke = Stroke::new(1.0, s.on_surface);
-                v.widgets.open.weak_bg_fill = s.surface_container_highest;
-                v.widgets.open.bg_stroke = Stroke::new(2.0, s.primary);
-                v.widgets.active.bg_stroke = Stroke::new(2.0, s.primary);
-                v.window_fill = s.surface_container;
-                v.window_stroke = Stroke::NONE;
-                v.selection.bg_fill = s.secondary_container;
-                ui.spacing_mut().interact_size.y = 48.0;
-                ui.spacing_mut().button_padding = Vec2::new(14.0, 12.0);
-                egui::ComboBox::from_id_salt(id)
-                    .width(width)
-                    .height(683.0)
-                    .selected_text(RichText::new(shown).font(m3::body_large()).color(s.on_surface))
-                    .show_ui(ui, |ui| {
-                        ui.spacing_mut().item_spacing.y = 0.0;
-                        // 33 choices: tight rows, so the whole list shows without scrolling (m3.rs sets how high a popup may be)
-                        ui.spacing_mut().interact_size.y = 20.0;
-                        ui.spacing_mut().button_padding = Vec2::new(12.0, 0.0);
-                        let v = ui.visuals_mut();
-                        v.selection.bg_fill = s.secondary_container;
-                        v.selection.stroke = Stroke::new(1.0, s.on_secondary_container);
-                        v.widgets.hovered.weak_bg_fill = m3::blend(s.surface_container, s.on_surface, m3::HOVER);
-                        v.widgets.hovered.bg_stroke = Stroke::NONE;
-                        v.widgets.inactive.bg_stroke = Stroke::NONE;
-                        for (k, c) in choices.iter().enumerate() {
-                            ui.selectable_value(value, k, RichText::new(*c).font(m3::body_medium()));
-                        }
-                    });
-            });
-        });
-    }
-
     fn convert_page(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         let s = m3::scheme(ctx);
         ui.spacing_mut().item_spacing = Vec2::new(8.0, 16.0);
@@ -1465,14 +1465,14 @@ impl<C: Converter> Shell<C> {
                     let swap_w = 40.0;
                     let gap = ui.spacing().item_spacing.x;
                     let w = ((ui.available_width() - swap_w - 4.0 * gap - 8.0) / 2.0).max(140.0);
-                    Self::dropdown(ui, "route-from", "From", &mut from, &choices, w, !busy);
+                    dropdown(ui, "route-from", "From", &mut from, &choices, w, !busy);
                     ui.vertical(|ui| {
                         ui.add_space(26.0);
                         if m3::icon_button(ui, IconButtonKind::Tonal, icon::SWAP, "Swap From and To", !busy).clicked() {
                             std::mem::swap(&mut from, &mut to);
                         }
                     });
-                    Self::dropdown(ui, "route-to", "To", &mut to, &choices, w, !busy);
+                    dropdown(ui, "route-to", "To", &mut to, &choices, w, !busy);
                 });
             });
             if (from, to) != (old_from, old_to) {

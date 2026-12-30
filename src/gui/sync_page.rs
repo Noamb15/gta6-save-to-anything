@@ -2,10 +2,11 @@
 //! The work itself is in gta6save::auto_sync, on its own thread, so it goes on while another page is open.
 
 use crate::console_cards::Cards;
+use crate::folder::{Change, Chooser};
 use crate::m3::{self, icon, ButtonKind, CardKind, Tone};
 use crate::{ui, viewer};
 use eframe::egui::{self, Align, Layout, RichText, Vec2};
-use gta6save::auto_sync::{slot_name, AutoSync, Choice, Clash, Command, Offer, OnClose, Phase, View};
+use gta6save::auto_sync::{self, slot_name, AutoSync, Choice, Clash, Command, Offer, OnClose, Phase, View};
 use gta6save::consoles::State;
 use gta6save::files;
 use std::collections::HashMap;
@@ -19,6 +20,7 @@ pub struct SyncPage {
     consoles: Cards,
     jump: Jump,
     hold: Hold,
+    folder: Chooser,
 }
 
 /// After something in the consoles' card was pressed, the card stays where it is on the screen: the questions above
@@ -109,11 +111,12 @@ impl Jump {
 impl SyncPage {
     pub fn new(ctx: &egui::Context) -> Self {
         let ctx = ctx.clone();
-        SyncPage { sync: AutoSync::start(move || ctx.request_repaint()), marked: HashMap::new(), brought: 0, consoles: Cards::default(), jump: Jump::default(), hold: Hold::default() }
+        SyncPage { sync: AutoSync::start(move || ctx.request_repaint()), marked: HashMap::new(), brought: 0, consoles: Cards::default(), jump: Jump::default(), hold: Hold::default(), folder: Chooser::default() }
     }
 
     /// Looks for emulators again: called when the page is opened.
-    pub fn look(&self) {
+    pub fn look(&mut self) {
+        self.folder.look();
         self.sync.send(Command::Look);
     }
 
@@ -141,7 +144,7 @@ impl SyncPage {
         self.hold.at = None;
     }
 
-    pub fn ui(&mut self, ui: &mut egui::Ui) {
+    pub fn ui(&mut self, ui: &mut egui::Ui, dialogs: &mut ui::Dialogs) {
         let s = m3::scheme(ui.ctx());
         let v = self.sync.view();
         ui.spacing_mut().item_spacing = Vec2::new(8.0, 12.0);
@@ -191,6 +194,8 @@ impl SyncPage {
                 } else {
                     m3::text(ui, "Also pick the one you play in. Only the emulators you pick are read and changed.", m3::body_small(), s.on_surface_variant);
                 }
+                self.folder.note(ui);
+                self.folder.button(ui, true);
             });
             emulators_at = emulators.response.rect;
             m3::divider(ui);
@@ -246,6 +251,12 @@ impl SyncPage {
             m3::body_small(),
             s.on_surface_variant,
         );
+        if let Some(c) = self.folder.window(ui.ctx(), dialogs) {
+            self.sync.send(Command::Look);
+            if let (Change::Added(p), false) = (c, v.all) {
+                self.sync.send(Command::Pick(auto_sync::key(&p), true));
+            }
+        }
         self.hold.show(ui, consoles_at);
         self.jump.show(ui, emulators_at, consoles_at);
     }

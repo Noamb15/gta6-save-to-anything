@@ -9,7 +9,7 @@
 use crate::inspect::{self, SaveInfo};
 use crate::ps5_to_victory as put;
 use crate::victory::{self, Emu};
-use crate::{emu_to_emu, victory_to_ps5, Error, Log, Result};
+use crate::{emu_to_emu, places, show_path, victory_to_ps5, Error, Log, Result};
 use std::path::{Path, PathBuf};
 
 /// One save folder on this PC, with every emulator that uses it.
@@ -38,12 +38,112 @@ impl Place {
     }
 }
 
+/// An emulator whose folder the person chose, because the app doesn't find it by itself.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Chosen {
+    pub emu: Emu,
+    /// the save folder, as in [`Place`]
+    pub folder: PathBuf,
+}
+
+impl Chosen {
+    pub fn is_there(&self) -> bool {
+        self.folder.is_dir()
+    }
+    /// The data folder it is in, for the window.
+    pub fn data(&self) -> &Path {
+        self.folder.ancestors().nth(4).unwrap_or(&self.folder)
+    }
+}
+
+/// {"larp-more-better": "D:\\...\\data\\7952987A\\saves\\<user>\\<scid>"}
+fn chosen_file() -> PathBuf {
+    places::settings_base().join("gta6-ps5-to-victory").join("folders.json")
+}
+
+/// KytyPS5 keeps its saves the PS5's way, and for "another emulator" the app couldn't tell whether it is running.
+pub fn can_choose(e: Emu) -> bool {
+    !matches!(e, Emu::Kyty | Emu::Other)
+}
+
+/// The folders the person chose.
+pub fn chosen() -> Vec<Chosen> {
+    read_chosen(&chosen_file())
+}
+
+fn read_chosen(file: &Path) -> Vec<Chosen> {
+    let v: serde_json::Value = std::fs::read(file).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    Emu::ALL
+        .into_iter()
+        .filter(|e| can_choose(*e))
+        .filter_map(|e| Some(Chosen { emu: e, folder: PathBuf::from(v[e.key()].as_str()?) }))
+        .collect()
+}
+
+/// Written next to the old file first, so a crash never leaves half a file.
+fn write_chosen(file: &Path, all: &[Chosen]) -> Result<()> {
+    let v: serde_json::Map<String, serde_json::Value> = all.iter().map(|c| (c.emu.key().to_string(), c.folder.to_string_lossy().into())).collect();
+    if let Some(d) = file.parent() {
+        std::fs::create_dir_all(d)?;
+    }
+    let new = file.with_extension("new");
+    std::fs::write(&new, serde_json::Value::Object(v).to_string())?;
+    Ok(std::fs::rename(&new, file)?)
+}
+
+/// Uses the saves in this folder for the emulator, from now on. Nothing in the folder is changed.
+pub fn choose(e: Emu, dir: &Path) -> Result<Place> {
+    choose_in(&chosen_file(), e, dir, &places())
+}
+
+fn choose_in(file: &Path, e: Emu, dir: &Path, known: &[Place]) -> Result<Place> {
+    let found = victory::save_folders_near(dir);
+    if found.len() > 1 {
+        return Err(Error::user("There is more than one emulator in that folder. Choose the folder of just the one you want."));
+    }
+    let Some(folder) = found.first().and_then(|f| f.first()).cloned() else {
+        return Err(Error::user(format!(
+            "There are no GTA VI saves from {} in that folder:\n{}\n\nWhere to look: {}. If you haven't saved in the game yet, save once first.",
+            e.display(),
+            show_path(dir),
+            e.data_hint()
+        )));
+    };
+    let real = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+    if let Some(p) = known.iter().find(|p| real(&p.folder) == real(&folder)) {
+        return Err(Error::user(format!("The app already uses that folder. It's shown as {}.", p.label())));
+    }
+    put::check_layout(&folder, e)?;
+    let mut all = read_chosen(file);
+    all.retain(|c| c.emu != e);
+    all.push(Chosen { emu: e, folder: folder.clone() });
+    write_chosen(file, &all)?;
+    Ok(Place { emus: vec![e], folder })
+}
+
+/// The app looks for this emulator by itself again.
+pub fn forget(e: Emu) -> Result<()> {
+    let file = chosen_file();
+    let mut all = read_chosen(&file);
+    all.retain(|c| c.emu != e);
+    write_chosen(&file, &all)
+}
+
 /// Every emulator's save folder on this PC, each folder once.
 pub fn places() -> Vec<Place> {
+    places_with(&chosen())
+}
+
+fn places_with(chosen: &[Chosen]) -> Vec<Place> {
     let mut out: Vec<Place> = Vec::new();
     // KytyPS5 keeps its saves the PS5's way, without versions: not here (and so not in Auto Sync) yet
     for e in Emu::ALL.into_iter().filter(|e| *e != Emu::Kyty) {
-        let Some(folder) = e.save_folder() else { continue };
+        // a chosen folder that isn't there now (a drive that isn't plugged in) is left out: another one isn't meant
+        let folder = match chosen.iter().find(|c| c.emu == e) {
+            Some(c) => c.is_there().then(|| c.folder.clone()),
+            None => e.save_folder(),
+        };
+        let Some(folder) = folder else { continue };
         let real = std::fs::canonicalize(&folder).unwrap_or_else(|_| folder.clone());
         match out.iter_mut().find(|p| std::fs::canonicalize(&p.folder).unwrap_or_else(|_| p.folder.clone()) == real) {
             Some(p) => p.emus.push(e),
@@ -239,6 +339,51 @@ mod tests {
         assert_eq!(r("something else 2026-12-12 21-14-05").1, Why::Unknown);
         assert!(read_name("my old save").is_none());
         assert!(read_name("é").is_none());
+    }
+
+    #[test]
+    fn a_chosen_folder_is_used_until_it_is_removed() {
+        let base = std::env::temp_dir().join(format!("gta6-chosen-{}", std::process::id()));
+        let file = base.join("settings").join("folders.json");
+        let tail = |data: &Path| data.join(victory::TITLE_ID).join("saves").join(victory::VICTORY_USER).join(victory::VICTORY_SCID);
+        let save = |data: &Path| {
+            let v = tail(data).join(victory::slot_folder("SARC0000")).join("v1");
+            std::fs::create_dir_all(&v).unwrap();
+            tail(data)
+        };
+        let choose = |e, dir: &Path, known: &[Place]| victory::save_folders_near(dir).len().min(2) + usize::from(choose_in(&file, e, dir, known).is_ok()) * 10;
+        // its folder has any name, and the zip's own folder may be around it
+        let lmb = base.join("ports").join("my gta").join("LMB");
+        let folder = save(&lmb.join("data"));
+        assert_eq!(victory::save_folders_near(&lmb), [[folder.clone()]]);
+        for inside in [lmb.join("data"), lmb.parent().unwrap().to_path_buf(), folder.clone(), folder.parent().unwrap().to_path_buf(), lmb.join("data").join(victory::TITLE_ID)] {
+            assert_eq!(victory::save_folders_near(&inside), [[folder.clone()]], "{}", inside.display());
+        }
+        // nothing in it; two emulators in it
+        std::fs::create_dir_all(base.join("empty")).unwrap();
+        assert_eq!(choose(Emu::LarpMoreBetter, &base.join("empty"), &[]), 0);
+        save(&base.join("two").join("a").join("data"));
+        save(&base.join("two").join("b").join("data"));
+        assert_eq!(choose(Emu::LarpMoreBetter, &base.join("two"), &[]), 2);
+        assert!(!file.exists());
+        // one the app already has
+        let vodka = Place { emus: vec![Emu::Vodka], folder: folder.clone() };
+        assert!(choose_in(&file, Emu::LarpMoreBetter, &lmb, &[vodka]).unwrap_err().to_string().contains("shown as VODKA"));
+        // remembered, and used instead of what is found; gone: left out, and still remembered
+        write_chosen(&file, &[Chosen { emu: Emu::LarpMoreBetter, folder: folder.clone() }]).unwrap();
+        let all = read_chosen(&file);
+        assert_eq!(all, [Chosen { emu: Emu::LarpMoreBetter, folder: folder.clone() }]);
+        assert_eq!(all[0].data(), lmb.join("data"));
+        let has = |all: &[Chosen]| places_with(all).iter().any(|p| p.folder == folder && p.emus == [Emu::LarpMoreBetter]);
+        assert!(has(&all) && !has(&[]));
+        std::fs::rename(&lmb, base.join("moved")).unwrap();
+        assert!(!has(&all) && !all[0].is_there() && read_chosen(&file) == all);
+        // half a file, or a name from another version
+        std::fs::write(&file, b"{\"larp-more").unwrap();
+        assert!(read_chosen(&file).is_empty());
+        std::fs::write(&file, b"{\"no-such\": \"C:/x\", \"kytyps5\": 3}").unwrap();
+        assert!(read_chosen(&file).is_empty());
+        std::fs::remove_dir_all(&base).unwrap();
     }
 
     #[test]

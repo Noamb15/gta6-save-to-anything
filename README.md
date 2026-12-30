@@ -8,8 +8,8 @@ A free **GTA 6 save converter**: move your **GTA VI story saves** anywhere, with
 
 - **PS5 ➜ PC:** play your PS5 progress in Victory, Mandy, VODKA, vodka-continued, LarpCity, MiniXS, larp-amd, victory-bogdy, JustCity, VIctory-xmem,
   Darner, ReVIctory, ReVictory-RDNA3, kestrel-next, victory-rx580, Leila, ReVive, vodka-rdna, DarlingLucia,
-  Gimmzy, Kelvaroq, yotikz, clancy-larp, PengVIn, larp-more-better, Palmline, TEQUILA,
-  Suspect, coroq, vcrr or KytyPS5.
+  Gimmzy, Kelvaroq, yotikz, clancy-larp, PengVIn, WingVIn, larp-more-better, Palmline, TEQUILA,
+  Suspect, coroq, vcrr, SHADDER or KytyPS5.
 - **PC ➜ PS5:** take your PC progress back to your PS5.
 - **PS5 ➜ PS5:** move your saves to another edition of the game, for example from Australia (PPSA38500) to
   US / Europe (PPSA01547). Works in the game. See [PS5 ➜ PS5](#ps5--ps5-another-edition-of-the-game).
@@ -28,7 +28,7 @@ It works with a **jailbroken PS5** (Garlic Save Manager) and, through [garlicsav
 **Don't want to download anything? [Convert in your browser](https://noamb15.github.io/gta6-save-to-anything/).** It works for the PS5 and
 the PC emulators, with picture steps, and your saves stay on your computer. Xbox and KytyPS5 work only in the app.
 
-The app moves saves between the PS5, the Xbox and 31 PC emulators, and puts them in for you.
+The app moves saves between the PS5, the Xbox and 33 PC emulators, and puts them in for you.
 **⚠ The Xbox part is still experimental (BETA), but it works:** Xbox ➜ PC and PC ➜ Xbox were both played. Keep the backup zip the app makes.
 Read [the warnings](#xbox-series-xs-beta) before you use it. Everything else works the same if you never pick Xbox.
 
@@ -110,7 +110,7 @@ New in v4.1.0. You voted for it, and it won. Play in one place, close the game, 
 your PC emulators, a **jailbroken PS5** and an **Xbox (BETA)**. [Tutorial (pictures included)](https://noamb15.github.io/gta6-save-to-anything/faq.html#auto-sync).
 It is **off until you turn it on**, on the **Auto Sync** page (left side of the window):
 
-- **All of them**, or **only the ones I pick**.
+- **All of them**, or **only the ones I pick**. An emulator that isn't shown? Press **Choose a folder** (also on the Time Machine page).
 - **It asks before it replaces something different.** When two places have different saves in the same slot, you choose which one to keep.
 - **It waits until your emulators are closed**, and it makes a copy before every change. The copies are on the Time Machine page
   (its newest 10 for each emulator, and every one you gave a name).
@@ -178,12 +178,14 @@ An emulator joins once it has a save, so start the game in it and save once.
 | **[yotikz](https://github.com/Kosko4578/yotikz)** | straight into its save folder | the `data` folder next to `Yotikz.exe` | ✔ checked with its own save code |
 | **[clancy-larp](https://github.com/ka1qux/clancy-larp)** | straight into its save folder | the `data` folder next to `Clancy Launcher.exe`, or the folder you chose in its launcher | ✔ checked with its own save code |
 | **PengVIn** (Linux only) | straight into its save folder | `~/.local/share/PengVIn/saves`, or the folder set in its `config.toml` (also per profile) | ✅ loaded in the game |
+| **[WingVIn](https://radicle.network/nodes/oak.radicle.garden/rad%3Az3LpR11DDTA6XyYrPfBAXGt4DGCho)** (PengVIn for Windows, AMD cards) | straight into its save folder | the `saves` folder next to `WingVIn.exe` (also per profile) | ✔ checked against its save code |
 | **[larp-more-better](https://github.com/larp-more-better/larp-more-better)** | straight into its save folder | the `data` folder next to `larp-launcher.exe` | ✔ checked with its own save code |
 | **[Palmline](https://github.com/DismalWraps/Palmline)** | straight into its save folder | `%LOCALAPPDATA%\palmline\data`, or the save you chose in its launcher | ✔ checked with its own save code |
 | **[TEQUILA](https://github.com/recompdev/tequila)** | straight into its save folder | `runner\data` in your TEQUILA folder (usually `C:\Games\TEQUILA`), or `%LOCALAPPDATA%\tequila\data` | ✔ checked with its own save code |
 | **[Suspect](https://github.com/DKSus17/Suspect)** (VIctory Suspect before 3.0.0) | straight into its save folder | `%LOCALAPPDATA%\Suspect\data`, or `%LOCALAPPDATA%\Suspect\native\home\data` when Suspect Native is chosen in its launcher (before 3.0.0: `%LOCALAPPDATA%\VIctorySuspect\data`) | ✔ checked with its own save code |
 | **coroq** | straight into its save folder | `%LOCALAPPDATA%\Coroq\data`, or the folder or player profile you chose in its launcher | ✔ checked with its own save code |
 | **[vcrr](https://github.com/sh4rron/vcrr)** | straight into its save folder | the `data` folder in your `VCRR` folder (next to `vcrr-launcher.exe`), or the `data_dir` in its `options.ini` | ✔ checked with its own save code |
+| **[SHADDER](https://github.com/shadder6/SHADDER)** | straight into its save folder | the `data` folder next to `Shadder.exe`, or the folder you chose in its launcher | ✔ checked against its save code |
 | **[KytyPS5](https://github.com/KytyPS5/KytyPS5)** (PS5 emulator, BETA) | straight into its save folder | the `_SaveData` folder next to `kyty_emulator`, or `~/.local/share/KytyPS5-Native/data` on Linux | ✅ a VODKA autosave was loaded in the game on KytyPS5-Native; the other slots were checked with its own save code. [Read this first](#kytyps5-beta) |
 | **Another emulator** | straight into its save folder | you choose its `data` folder (the one with `7952987A` in it) | ✔ only if its saves look the same |
 
@@ -286,9 +288,9 @@ so the app puts your saves **straight into the emulator's save folder**, careful
 - **It backs up the saves that are there first**, to a `save-backups` folder next to the emulator's `data` folder,
   for example `%APPDATA%\app.skuza.vodka\save-backups\VODKA saves before PS5 import <date>.zip`.
 - **It won't write while the emulator runs.** It checks for `vodka.exe`, `vodka-continued.exe`, `vodka-native.exe`, `larp.exe`, `MiniXS.exe`, `bandaid.exe`, `victory.exe`,
-  `victory-amd.exe`, `JustCity.exe`, `darner.exe`, `ReVictory-RDNA3.exe`, `kestrel-next.exe`, `Kestrel-Native.exe`, `leila.exe`, `DarlingLucia.exe`, `kelvaroq-engine.exe`, `yotikz.exe`, `clancy.exe`, `clancy-game.exe`, `larp-znver5.exe`, `palmline.exe`, `tequila.exe`, `suspect-classic.exe`, `suspect-native.exe`, `victory-suspect.exe`, `coroq-engine.exe`, `vcrr.exe`, `pengvin`, `kyty_emulator` and `revive-runtime.exe`, and asks you to close it first.
+  `victory-amd.exe`, `JustCity.exe`, `darner.exe`, `ReVictory-RDNA3.exe`, `kestrel-next.exe`, `Kestrel-Native.exe`, `leila.exe`, `DarlingLucia.exe`, `kelvaroq-engine.exe`, `yotikz.exe`, `clancy.exe`, `clancy-game.exe`, `larp-znver5.exe`, `palmline.exe`, `tequila.exe`, `suspect-classic.exe`, `suspect-native.exe`, `victory-suspect.exe`, `coroq-engine.exe`, `vcrr.exe`, `Shadder.exe`, `pengvin`, `WingVIn.exe`, `kyty_emulator` and `revive-runtime.exe`, and asks you to close it first.
 - It adds each save **the way the emulator saves by itself**: as a new version, one higher than what's there, so the emulator loads it.
-  For LarpCity, clancy-larp and Palmline it also writes the `blobs` file they keep next to each save.
+  For LarpCity, clancy-larp, Palmline and SHADDER it also writes the `blobs` file they keep next to each save.
 - **Your profile and settings there stay as they are.** Slots you don't bring over stay too.
 - It only writes if the saves already there use the same layout. Otherwise it stops and changes nothing.
 
@@ -296,10 +298,11 @@ so the app puts your saves **straight into the emulator's save folder**, careful
 
 **Where's my emulator's data folder?** The app looks in the places in the [table above](#which-emulators-work), in the emulator's own
 setting (`LARP_DATA_DIR`, `VICTORY_DATA_DIR`, `DARNER_DATA_DIR`, `LEONIDA_DATA_DIR`, `KN_DATA_DIR`, `LEILA_DATA_DIR`, `VICTORYX_DATA_DIR`, `KELVAROQ_DATA_DIR`, `YOTIKZ_DATA_DIR`, `CLANCY_DATA_DIR`, `PALMLINE_DATA_DIR`, `TEQUILA_DATA_DIR`, `SUSPECT_DATA_DIR`, `SUSPECT_HOME`, `COROQ_DATA_DIR`, `VCRR_DATA_DIR`) if you set one,
-in the folder chosen in VODKA's, vodka-continued's, Leila's, ReVive's, vodka-rdna's, DarlingLucia's, Kelvaroq's, clancy-larp's, Palmline's, Suspect's or coroq's launcher, in vcrr's `options.ini`, and for LarpCity, MiniXS, larp-amd, ReVictory-RDNA3, kestrel-next and Gimmzy
+in the folder chosen in VODKA's, vodka-continued's, Leila's, ReVive's, vodka-rdna's, DarlingLucia's, Kelvaroq's, clancy-larp's, Palmline's, Suspect's, coroq's or SHADDER's launcher, in vcrr's `options.ini`, and for LarpCity, MiniXS, larp-amd, ReVictory-RDNA3, kestrel-next and Gimmzy
 also in a `Larp`, `MiniXS` or `larp-amd` folder on your Desktop, Downloads, Documents, `C:\Games`, `D:\Games`, `C:\` or `D:\`.
-For yotikz, clancy-larp, larp-more-better, TEQUILA and vcrr it looks there for any folder that starts with `yotikz`, `clancy`, `larp-more-better`, `tequila` or `vcrr` (each version has its own), and takes the one you played last.
+For yotikz, clancy-larp, WingVIn, larp-more-better, TEQUILA, vcrr and SHADDER it looks there for any folder that starts with `yotikz`, `clancy`, `wingvin`, `larp-more-better`, `tequila`, `vcrr` or `shadder` (each version has its own), and takes the one you played last.
 TEQUILA keeps its saves in `runner\data` inside its folder.
+PengVIn and WingVIn can keep more than one playthrough and more than one page of saves. The app reads and writes the first playthrough, page 1, and tells you if another one is chosen there.
 JustCity can also keep its files in another folder, named in a file `ev-klasoru.txt` next to `JustCity.exe`: then choose that folder's `data` folder yourself.
 If it can't find it, press **Choose…** and pick the folder that has `7952987A` in it (start the game in the emulator once if it has never run).
 
@@ -605,8 +608,8 @@ gta6save <from> <to> ...
     from / to: ps5, xbox, victory, mandy, vodka, vodka-continued, larpcity, minixs, larp-amd,
                victory-bogdy, justcity, victory-xmem, darner, revictory, revictory-rdna3, kestrel-next,
                victory-rx580, leila, revive, vodka-rdna, darlinglucia, gimmzy,
-               kelvaroq, yotikz, clancy-larp, pengvin, larp-more-better, palmline, tequila,
-               suspect, coroq, vcrr, kytyps5, other
+               kelvaroq, yotikz, clancy-larp, pengvin, wingvin, larp-more-better, palmline,
+               tequila, suspect, coroq, vcrr, shadder, kytyps5, other
 
 gta6save ps5 <emulator> <decrypted PS5 save> [where to save]
 gta6save <emulator> ps5 <decrypted PS5 save zip> [its saves, or -] [where to save] [--normal-ps5] [--per-save | --all-in-one]
@@ -735,12 +738,13 @@ This was only possible thanks to:
   **[VGLALALA](https://github.com/VGLALALA)**: [vodka-rdna](https://github.com/VGLALALA/vodka-rdna), **GIMZZY**: Gimmzy,
   **[Praisser](https://github.com/Praisser)**: [DarlingLucia](https://github.com/Praisser/DarlingLucia), **[Kelvaroq](https://github.com/fablinoo/kelvaroq)**'s contributors,
   **[Kosko4578](https://github.com/Kosko4578)**: [yotikz](https://github.com/Kosko4578/yotikz),
-  **[ka1qux](https://github.com/ka1qux)**: [clancy-larp](https://github.com/ka1qux/clancy-larp), **PengVIn**'s developers,
+  **[ka1qux](https://github.com/ka1qux)**: [clancy-larp](https://github.com/ka1qux/clancy-larp), **PengVIn**'s developers, [WingVIn](https://radicle.network/nodes/oak.radicle.garden/rad%3Az3LpR11DDTA6XyYrPfBAXGt4DGCho)'s developer,
   **[larp-more-better](https://github.com/larp-more-better/larp-more-better)**'s contributors,
   **[DismalWraps](https://github.com/DismalWraps)**: [Palmline](https://github.com/DismalWraps/Palmline)
   **[neon-agi](https://github.com/neon-agi)** and recompdev: [TEQUILA](https://github.com/recompdev/tequila),
-  **[DKSus17](https://github.com/DKSus17)**: [Suspect](https://github.com/DKSus17/Suspect), **coroq**'s contributors
-  and **[sh4rron](https://github.com/sh4rron)**: [vcrr](https://github.com/sh4rron/vcrr), whose save code (`xgamesave.rs`) and data folders the support for each follows.
+  **[DKSus17](https://github.com/DKSus17)**: [Suspect](https://github.com/DKSus17/Suspect), **coroq**'s contributors,
+  **[sh4rron](https://github.com/sh4rron)**: [vcrr](https://github.com/sh4rron/vcrr)
+  and **[shadder6](https://github.com/shadder6)**: [SHADDER](https://github.com/shadder6/SHADDER), whose save code (`xgamesave.rs`) and data folders the support for each follows.
 - **[KytyPS5](https://github.com/KytyPS5/KytyPS5)**'s contributors and **[MastaG](https://github.com/MastaG)** ([KytyPS5-Native](https://github.com/MastaG/KytyPS5-Native)), whose save code (`libSaveData.cpp`) the KytyPS5 support follows. None of it is copied.
 - **[NotHGM](https://github.com/NotHGM)**: [Save Garage](https://github.com/NotHGM/save-garage), and **[LotteWS](https://github.com/LotteWS)**,
   whose Xbox cloud transfer for it ([NotHGM/save-garage#120](https://github.com/NotHGM/save-garage/pull/120)) first showed how

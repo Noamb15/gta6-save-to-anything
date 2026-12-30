@@ -4,7 +4,7 @@
 //! sign-in on this PC), or any of the PC emulators (Victory, Mandy, VODKA, vodka-continued, LarpCity,
 //! MiniXS, larp-amd, victory-bogdy, JustCity, VIctory-xmem, Darner, ReVIctory, ReVictory-RDNA3,
 //! kestrel-next, victory-rx580, Leila, ReVive, vodka-rdna, DarlingLucia, Gimmzy, Kelvaroq, yotikz,
-//! clancy-larp, PengVIn, larp-more-better, Palmline, TEQUILA, Suspect, coroq, vcrr, KytyPS5, or another build with the same save files). The steps follow the choice:
+//! clancy-larp, PengVIn, WingVIn, larp-more-better, Palmline, TEQUILA, Suspect, coroq, vcrr, SHADDER, KytyPS5, or another build with the same save files). The steps follow the choice:
 //!   PS5 -> PC:  your decrypted PS5 save, then where it goes
 //!   PC -> PS5:  your PC saves (found by themselves), your decrypted PS5 save (the template), save as
 //!   PC -> PC:   your PC saves (found by themselves), then where they go
@@ -30,6 +30,8 @@ mod save_card;
 mod pick;
 #[path = "../gui/party.rs"]
 mod party;
+#[path = "../gui/folder.rs"]
+mod folder;
 #[path = "../gui/time_page.rs"]
 mod time_page;
 #[path = "../gui/console_cards.rs"]
@@ -512,8 +514,8 @@ impl Converter for App {
         Look {
             window_title: APP_NAME,
             title: "GTA VI Save to Anything",
-            subtitle: "Moves your GTA VI story saves between your PS5, your Xbox and 31 PC emulators, or from one emulator to another.",
-            chip: "PS5 ⇄ XBOX ⇄ 31 PC EMULATORS",
+            subtitle: "Moves your GTA VI story saves between your PS5, your Xbox and 33 PC emulators, or from one emulator to another.",
+            chip: "PS5 ⇄ XBOX ⇄ 33 PC EMULATORS",
             banner: if self.to == Side::Xbox && self.with_code() {
                 Some(("Sending with a code is the riskiest way", XBOX_CODE_SEND_WARNING, true))
             } else if self.to == Side::Xbox {
@@ -567,12 +569,14 @@ impl Converter for App {
                     "yotikz",
                     "clancy-larp",
                     "PengVIn (Linux)",
+                    "WingVIn",
                     "larp-more-better",
                     "Palmline",
                     "TEQUILA",
                     "Suspect",
                     "coroq",
                     "vcrr",
+                    "SHADDER",
                     "KytyPS5 (PS5 emulator, BETA)",
                     "Another emulator",
                 ],
