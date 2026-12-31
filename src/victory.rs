@@ -103,7 +103,7 @@ pub enum Emu {
     /// Leila (tshadofr/Leila): LarpCity's code renamed to leila; its launcher sets LEILA_DATA_DIR to
     /// <install folder>\data (default %LOCALAPPDATA%\Leila, set in %APPDATA%\Leila\config.json)
     Leila,
-    /// ReVive (VictoryX-dev/Revive, formerly VictoryX): Victory's save code; its launcher sets VICTORYX_DATA_DIR
+    /// ReVive (VictoryX-dev/Revive, formerly VictoryX): Victory's save code; its launcher sets REVIVE_DATA_DIR
     /// to %LOCALAPPDATA%\VictoryX\game\data, or to game_data_dir in %LOCALAPPDATA%\VictoryX\launcher.toml
     ReVive,
     /// vodka-rdna (VGLALALA/vodka-rdna): VODKA for AMD cards, with VODKA's save code; its launcher keeps the data
@@ -387,7 +387,7 @@ impl Emu {
             Emu::ReVictoryRdna3 => "the data folder in your ReVictory-RDNA3 folder, next to bin, or %LOCALAPPDATA%\\larp\\data",
             Emu::KestrelNext => "native\\data in your kestrel-next folder, or the data folder there if you play Classic",
             Emu::Leila => "the data folder in Leila's install folder, usually %LOCALAPPDATA%\\Leila\\data",
-            Emu::ReVive => "the Data folder in ReVive's launcher, usually %LOCALAPPDATA%\\VictoryX\\game\\data",
+            Emu::ReVive => "the Data folder in ReVive's launcher, usually %LOCALAPPDATA%\\ReVIve\\data (VictoryX\\game\\data before 2026-12-30)",
             Emu::VictoryBogdy => "usually %LOCALAPPDATA%\\VIctoryBogdy\\data",
             Emu::Mandy => "usually %LOCALAPPDATA%\\Leonida\\d3d12\\data",
             Emu::Vodka | Emu::VodkaContinued => "the data folder in its launcher, usually %APPDATA%\\app.skuza.vodka\\data",
@@ -583,25 +583,36 @@ pub fn leila_data_dirs() -> Vec<PathBuf> {
     out
 }
 
-/// ReVive's data folders: a set VICTORYX_DATA_DIR, then the one its launcher uses: the folder chosen there
-/// (game_data_dir in launcher.toml; then only that one, since ReVive no longer reads the default), or
-/// %LOCALAPPDATA%\VictoryX\game\data. Until the launcher has renamed it, "game" is still called "larp".
-/// Last, the runtime's own default when it is started without the launcher, %LOCALAPPDATA%\VictoryX\data.
+/// ReVive's data folders: a set REVIVE_DATA_DIR (VICTORYX_DATA_DIR before 2026-12-30, still read), then the one
+/// its launcher uses.
 pub fn revive_data_dirs() -> Vec<PathBuf> {
-    let mut out: Vec<PathBuf> = env_dir("VICTORYX_DATA_DIR").into_iter().collect();
+    let mut out: Vec<PathBuf> = env_dir("REVIVE_DATA_DIR").or_else(|| env_dir("VICTORYX_DATA_DIR")).into_iter().collect();
     for a in places::app_data() {
-        let Some(x) = a.local.as_ref().map(|l| l.join("VictoryX")) else { continue };
-        let chosen = std::fs::read_to_string(x.join("launcher.toml")).ok().and_then(|t| toml_path(&t, "game_data_dir"));
-        if let Some(d) = chosen {
-            out.push(a.real(&d));
-            continue;
+        if let Some(l) = &a.local {
+            out.extend(revive_homes(l, |p| a.real(p)));
         }
-        out.push(x.join("game").join("data"));
-        if !x.join("game").exists() {
-            out.push(x.join("larp").join("data"));
-        }
-        out.push(x.join("data"));
     }
+    out
+}
+
+/// ReVive's data folders in %LOCALAPPDATA%. Since the builds of 2026-12-30: the folder chosen in its launcher
+/// (game_data_dir in ReVIve\launcher.toml), or ReVIve\data; the old folder was copied there once and isn't read any
+/// more. Older builds: the folder chosen in VictoryX\launcher.toml, or VictoryX\game\data ("game" is still called
+/// "larp" until the launcher has renamed it), or VictoryX\data when it is started without the launcher.
+fn revive_homes(local: &Path, real: impl Fn(&Path) -> PathBuf) -> Vec<PathBuf> {
+    let chosen = |home: &Path| std::fs::read_to_string(home.join("launcher.toml")).ok().and_then(|t| toml_path(&t, "game_data_dir")).map(|d| real(&d));
+    let (new, old) = (local.join("ReVIve"), local.join("VictoryX"));
+    if new.join("launcher.toml").is_file() || new.join("data").is_dir() {
+        return vec![chosen(&new).unwrap_or_else(|| new.join("data"))];
+    }
+    if let Some(d) = chosen(&old) {
+        return vec![d];
+    }
+    let mut out = vec![old.join("game").join("data")];
+    if !old.join("game").exists() {
+        out.push(old.join("larp").join("data"));
+    }
+    out.push(old.join("data"));
     out
 }
 
@@ -1577,6 +1588,33 @@ mod tests {
         save(&classic, "SARC0001");
         assert_eq!(found(), [classic, vr, native]);
         assert!(Emu::KestrelNext.exes().contains(&"Kestrel-Native.exe") && Emu::ClancyLarp.exes().contains(&"clancy-game.exe"));
+        let _ = std::fs::remove_dir_all(&t);
+    }
+
+    #[test]
+    fn revive_is_found_in_its_new_and_its_old_folder() {
+        let t = std::env::temp_dir().join(format!("gta6save-revive-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&t);
+        let homes = || revive_homes(&t, Path::to_path_buf);
+        let (new, old) = (t.join("ReVIve"), t.join("VictoryX"));
+        // nothing there yet, or only an older build
+        assert_eq!(homes(), [old.join("game/data"), old.join("larp/data"), old.join("data")]);
+        std::fs::create_dir_all(old.join("game/data")).unwrap();
+        assert_eq!(homes(), [old.join("game/data"), old.join("data")]);
+        let mine = t.join("mine");
+        let toml = format!("game_data_dir = '{}'\n", mine.display());
+        std::fs::write(old.join("launcher.toml"), &toml).unwrap();
+        assert_eq!(homes(), [mine.clone()]);
+        // only its logs or cache there: no new build has kept a save yet
+        std::fs::create_dir_all(new.join("logs")).unwrap();
+        assert_eq!(homes(), [mine.clone()]);
+        // a new build: what the old one used doesn't count any more
+        std::fs::create_dir_all(new.join("data")).unwrap();
+        assert_eq!(homes(), [new.join("data")]);
+        std::fs::write(new.join("launcher.toml"), "theme = 'dark'\n").unwrap();
+        assert_eq!(homes(), [new.join("data")]);
+        std::fs::write(new.join("launcher.toml"), &toml).unwrap();
+        assert_eq!(homes(), [mine]);
         let _ = std::fs::remove_dir_all(&t);
     }
 

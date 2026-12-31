@@ -1,8 +1,8 @@
-![GTA 6 Save to Anything: 30,000 downloads, thank you!](docs/images/road-to-30k.png)
+![GTA 6 Save to Anything: 50,000 downloads, thank you!](docs/images/road-to-50k.png)
 
 # GTA 6 Save to Anything: GTA 6 save converter for PS5 ⇄ Xbox ⇄ PC emulators
 
-[![Latest version](https://img.shields.io/github/v/release/Noamb15/gta6-save-to-anything?label=version&color=orange)](https://github.com/Noamb15/gta6-save-to-anything/releases/latest) [![Downloads](https://img.shields.io/github/downloads/Noamb15/gta6-save-to-anything/total?label=downloads&color=brightgreen)](https://github.com/Noamb15/gta6-save-to-anything/releases) [![VirusTotal: 0 of 70 scanners found anything](https://img.shields.io/badge/VirusTotal-0%2F70%20detections-brightgreen?logo=virustotal)](https://www.virustotal.com/gui/file/3fb822b931145427296de621392cbd57187cb87977e3908d372f00dc687b4858) [![Stars](https://badgen.net/github/stars/Noamb15/gta6-save-to-anything?color=yellow&icon=github)](https://github.com/Noamb15/gta6-save-to-anything/stargazers) [![Website visits](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgta6save.goatcounter.com%2Fcounter%2FTOTAL.json%3Fno-events%3D1&query=%24.count&label=website%20visits&color=blue)](https://noamb15.github.io/gta6-save-to-anything/) [![Runs on Windows and Linux](https://img.shields.io/badge/runs%20on-Windows%20%2B%20Linux-0078D4)](https://github.com/Noamb15/gta6-save-to-anything/releases/latest) [![MIT license](https://img.shields.io/github/license/Noamb15/gta6-save-to-anything?label=license&color=8A2BE2)](LICENSE) [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-support%20me-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/noamb15)
+[![Latest version](https://img.shields.io/github/v/release/Noamb15/gta6-save-to-anything?label=version&color=orange)](https://github.com/Noamb15/gta6-save-to-anything/releases/latest) [![Downloads](https://img.shields.io/github/downloads/Noamb15/gta6-save-to-anything/total?label=downloads&color=brightgreen)](https://github.com/Noamb15/gta6-save-to-anything/releases) [![VirusTotal: 0 of 70 scanners found anything](https://img.shields.io/badge/VirusTotal-0%2F70%20detections-brightgreen?logo=virustotal)](https://www.virustotal.com/gui/file/b1ea951977d63ea99ee9d2d799e4942aa124715f4661047501d76ad39c9d010a) [![Stars](https://badgen.net/github/stars/Noamb15/gta6-save-to-anything?color=yellow&icon=github)](https://github.com/Noamb15/gta6-save-to-anything/stargazers) [![Website visits](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgta6save.goatcounter.com%2Fcounter%2FTOTAL.json%3Fno-events%3D1&query=%24.count&label=website%20visits&color=blue)](https://noamb15.github.io/gta6-save-to-anything/) [![Runs on Windows and Linux](https://img.shields.io/badge/runs%20on-Windows%20%2B%20Linux-0078D4)](https://github.com/Noamb15/gta6-save-to-anything/releases/latest) [![MIT license](https://img.shields.io/github/license/Noamb15/gta6-save-to-anything?label=license&color=8A2BE2)](LICENSE) [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-support%20me-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/noamb15)
 
 A free **GTA 6 save converter**: move your **GTA VI story saves** anywhere, with **one app**. Website with step-by-step guides: **[noamb15.github.io/gta6-save-to-anything](https://noamb15.github.io/gta6-save-to-anything/)**
 
@@ -73,6 +73,16 @@ with its name, story progress and date. The saves you don't pick stay as they ar
 From an Xbox the list can't be shown, because the app only sees those saves after downloading them. Use `--only=` in the
 [console](#command-line-optional), or pick From **Another emulator** and choose the Xbox backup zip the app made.
 
+## Story Wrapped: your story in one picture
+
+![Story Wrapped: 52% of the story, how it got there, and the missions on the way](docs/images/story-wrapped.png)
+
+New in v5.0.0, for 50,000 downloads: **Story Wrapped** turns your saves into one picture of your GTA VI story: how far you are, how you got there,
+your best day, and the missions on the way.
+Open the **Time Machine** page and press **Story Wrapped**. It reads the saves of every emulator on this PC and your Time Machine copies, or only the emulator you pick.
+For the saves of a PS5 or an Xbox, open them on the **Saves** page and press **Story Wrapped** there.
+It only knows the moments you still have a save or a copy from, so the more copies, the better the story. Your file names, folders and accounts are not on it.
+
 ## Save Card: share your progress
 
 ![A Save Card: the save's name, 37% of the story and the date](docs/images/save-card.png)
@@ -110,7 +120,7 @@ New in v4.1.0. You voted for it, and it won. Play in one place, close the game, 
 your PC emulators, a **jailbroken PS5** and an **Xbox (BETA)**. [Tutorial (pictures included)](https://noamb15.github.io/gta6-save-to-anything/faq.html#auto-sync).
 It is **off until you turn it on**, on the **Auto Sync** page (left side of the window):
 
-- **All of them**, or **only the ones I pick**. New in v4.3.0: an emulator that isn't shown? Press **Choose a folder**, pick it, and choose the folder it is in (also on the Time Machine page). [Picture](docs/images/choose-a-folder.png).
+- **All of them**, or **only the ones I pick**. An emulator that isn't shown? Press **Choose a folder**, pick it, and choose the folder it is in (also on the Time Machine page). [Picture](docs/images/choose-a-folder.png).
 - **It asks before it replaces something different.** When two places have different saves in the same slot, you choose which one to keep.
 - **It waits until your emulators are closed**, and it makes a copy before every change. The copies are on the Time Machine page
   (its newest 10 for each emulator, and every one you gave a name).
@@ -170,7 +180,7 @@ An emulator joins once it has a save, so start the game in it and save once.
 | **[kestrel-next](https://github.com/niansi12580/kestrel-next)** | straight into its save folder | `native\data` in your `kestrel-next` folder, or the `data` folder there if you play Classic (the one you played last), or `%LOCALAPPDATA%\kestrel-next\data` | ✔ checked against its save code |
 | **[victory-rx580](https://github.com/bymsec/victory-rx580)** | straight into its save folder | `%LOCALAPPDATA%\victory\data` | ✔ checked against its save code |
 | **[Leila](https://github.com/tshadofr/Leila)** | straight into its save folder | the `data` folder in Leila's install folder (`%LOCALAPPDATA%\Leila\data` unless you moved it) | ✔ checked against its save code |
-| **[ReVive](https://github.com/VictoryX-dev/Revive)** (formerly VictoryX) | straight into its save folder | `%LOCALAPPDATA%\VictoryX\game\data`, or the Data folder you chose in its launcher | ✔ checked with its own save code |
+| **[ReVive](https://github.com/VictoryX-dev/Revive)** (formerly VictoryX) | straight into its save folder | `%LOCALAPPDATA%\ReVIve\data` (builds before December 30, 2026: `%LOCALAPPDATA%\VictoryX\game\data`), or the Data folder you chose in its launcher | ✔ checked with its own save code |
 | **[vodka-rdna](https://github.com/VGLALALA/vodka-rdna)** | straight into its save folder | `%APPDATA%\app.vglalala.vodka-rdna\data`, or the data folder you chose in its launcher | ✔ checked with its own save code |
 | **[DarlingLucia](https://github.com/Praisser/DarlingLucia)** | straight into its save folder | `%LOCALAPPDATA%\DarlingLucia\data`, or the saves folder you chose in its launcher | ✔ checked with its own save code |
 | **Gimmzy** (GIMZZY larp) | straight into its save folder | `%LOCALAPPDATA%\larp\data` (or a `data` folder next to it) | ✔ checked with the save code of its [public V4 source](https://github.com/atox07/GimmzyLARP-3.0-out-preload) |
@@ -246,8 +256,8 @@ share their saves, and the app tells you so. (DelusionFix and bandaid aren't in 
 
 > **"Windows protected your PC"?** The app isn't code-signed (that costs money), so Windows warns about every new `.exe`.
 > Click **More info** ➜ **Run anyway**. All the code is in this repo, and you can build the `.exe` yourself (see [Build it yourself](#build-it-yourself)).
-> **VirusTotal checked v4.3.0, and no antivirus scanner found anything** (December 31, 2026):
-> [the app: 0 of 70](https://www.virustotal.com/gui/file/3fb822b931145427296de621392cbd57187cb87977e3908d372f00dc687b4858), [`gta6save.exe`: 0 of 70](https://www.virustotal.com/gui/file/6cca114b700b7b8c3944ca5d5d533032f521124761a86f2c9ad25d31a8b2adfa).
+> **VirusTotal checked v5.0.0, and no antivirus scanner found anything** (January 1, 2027):
+> [the app: 0 of 70](https://www.virustotal.com/gui/file/b1ea951977d63ea99ee9d2d799e4942aa124715f4661047501d76ad39c9d010a), [`gta6save.exe`: 0 of 69](https://www.virustotal.com/gui/file/366734cccd64758807ad747e99dffe5e283cdc14c331aa34668050692371f225).
 
 ### On Linux
 

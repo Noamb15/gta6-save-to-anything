@@ -1,5 +1,5 @@
-// The downloads box at the top and the road to 50,000 above it: every release's downloads, straight from GitHub.
-// GitHub gives 100 releases at a time. If it can't be read, both keep their text without the numbers.
+// The downloads box at the top: every release's downloads, straight from GitHub.
+// GitHub gives 100 releases at a time. If it can't be read, it keeps its text without the number.
 (() => {
   const box = document.getElementById("downloads");
   if (!box) return;
@@ -8,14 +8,6 @@
   function show(total) {
     box.querySelector(".count").textContent = total.toLocaleString("en-US");
     box.querySelector(".numbers").hidden = false;
-    const road = document.getElementById("road");
-    if (!road) return;
-    road.value = Math.min(total, road.max);
-    road.nextElementSibling.textContent = `${total.toLocaleString("en-US")} of ${road.max.toLocaleString("en-US")} downloads`;
-    road.parentElement.hidden = false;
-    if (total < road.max) return;
-    road.nextElementSibling.textContent = `${total.toLocaleString("en-US")} downloads`;
-    document.querySelector("#party strong").textContent = "50,000 downloads. Thank you! Story Wrapped is next.";
   }
 
   async function read() {

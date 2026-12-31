@@ -229,7 +229,7 @@ pub struct TestScript {
     pub decline: bool,
     /// show questions in the window instead of answering them (for pictures and clicks)
     pub real_questions: bool,
-    /// show the 30,000 downloads window (tests leave it out by default)
+    /// show the 50,000 downloads window (tests leave it out by default)
     pub party: bool,
     /// answer a step that has both buttons with its "Zip..." button (from `open`) instead of "Folder..."
     pub zip_button: bool,
@@ -729,7 +729,7 @@ pub struct Shell<C: Converter> {
     /// made with the first frame, which it needs to ask for new ones
     sync: Option<SyncPage>,
     vote: VotePage,
-    /// the 30,000 downloads window is still to be closed
+    /// the 50,000 downloads window is still to be closed
     party: bool,
     confetti: Confetti,
     /// the app icon, for the app bar
@@ -755,7 +755,7 @@ impl<C: Converter> Shell<C> {
         }
         let ui_settings = Settings::load("settings-ui.json");
         // not in the scripted pictures, which it would cover, unless they ask for it
-        let party = ui_settings.get("party30k").is_empty() && test.as_ref().is_none_or(|t| t.party);
+        let party = ui_settings.get("party50k").is_empty() && test.as_ref().is_none_or(|t| t.party);
         let look = conv.look(); // again: the route and options above can change the steps
         let shot = if test.as_ref().and_then(|t| t.shots_dir.as_ref()).is_some() { Shot::Opened } else { Shot::Idle };
         Shell {
@@ -1342,23 +1342,22 @@ impl<C: Converter> Shell<C> {
         }
     }
 
-    /// The first time this version opens: "30,000 downloads. Thank you!", with confetti.
+    /// The first time this version opens: "50,000 downloads. Thank you!", with confetti.
     fn party_window(&mut self, ctx: &egui::Context) {
         if self.frames < 5 || !self.party || self.question.is_some() || !self.dialogs.notes.is_empty() {
             return;
         }
-        if self.ui_settings.get("party30k").is_empty() {
-            self.ui_settings.set("party30k", "seen");
+        if self.ui_settings.get("party50k").is_empty() {
+            self.ui_settings.set("party50k", "seen");
             self.confetti.throw();
         }
         let Some(pressed) = party::window(ctx) else { return };
         self.party = false;
         match pressed {
-            Pressed::AutoSync => {
-                if let Some(sync) = &mut self.sync {
-                    sync.look();
-                }
-                self.page = Page::Sync;
+            Pressed::Story => {
+                self.time.refresh(ctx);
+                self.time.open_story(ctx);
+                self.page = Page::Time;
             }
             Pressed::Vote => self.page = Page::Vote,
             Pressed::Gold => self.use_theme(ctx, m3::Theme::Gold),

@@ -2,7 +2,8 @@
 //! progress, the picture, when it was saved and every integrity check) as a grid of cards, with a
 //! details dialog for each. It only reads: nothing is ever changed.
 
-use crate::save_card::SaveCard;
+use crate::save_card::PictureWindow;
+use crate::wrapped::Wrapped;
 use crate::m3::{self, icon, ButtonKind, CardKind, IconButtonKind, Tone};
 use crate::ui::{self, Dialogs};
 use eframe::egui::{self, Align2, Color32, CornerRadius, Margin, Rect, Sense, Stroke, StrokeKind, Vec2};
@@ -36,12 +37,14 @@ pub struct Viewer {
     /// shown for saves without a picture (PC and Xbox saves have none)
     art: Option<egui::TextureHandle>,
     /// the open Save Card window
-    card: Option<SaveCard>,
+    card: Option<PictureWindow>,
+    /// the open Story Wrapped window
+    story: Option<Wrapped>,
 }
 
 impl Default for Viewer {
     fn default() -> Self {
-        Viewer { state: State::Empty, selected: None, query: String::new(), sort: Sort::Newest, art: None, card: None }
+        Viewer { state: State::Empty, selected: None, query: String::new(), sort: Sort::Newest, art: None, card: None, story: None }
     }
 }
 
@@ -127,7 +130,7 @@ impl Viewer {
     /// Opens the Save Card of the open details.
     pub fn open_card(&mut self, ctx: &egui::Context) {
         if let (State::Loaded { saves, .. }, Some(i)) = (&self.state, self.selected.take()) {
-            self.card = saves.get(i).map(|s| SaveCard::new(s, ctx));
+            self.card = saves.get(i).map(|s| PictureWindow::save_card(s, ctx));
         }
     }
 
@@ -250,6 +253,9 @@ impl Viewer {
                 self.card = None;
             }
         }
+        if self.story.as_mut().is_some_and(|w| !w.show(&ctx, dialogs)) {
+            self.story = None;
+        }
     }
 
     fn loaded(&mut self, ui: &mut egui::Ui) {
@@ -257,6 +263,7 @@ impl Viewer {
         let State::Loaded { path, saves, notes, textures } = &self.state else { return };
 
         // summary
+        let mut story = false;
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = Vec2::new(8.0, 8.0);
             let n = saves.len();
@@ -273,7 +280,11 @@ impl Viewer {
             } else if saves.iter().all(|x| x.check.is_some()) {
                 m3::chip(ui, Some(icon::SHIELD), "All checks passed", Some(s.success_container), Some(s.on_success_container), false);
             }
+            story = saves.len() > 1 && m3::button(ui, ButtonKind::Tonal, Some(icon::STAR), "Story Wrapped", true).on_hover_text("The story in these saves as one picture to share").clicked();
         });
+        if story {
+            self.story = Some(Wrapped::of(saves.clone(), ui.ctx()));
+        }
         m3::text(ui, path.as_str(), m3::body_small(), s.on_surface_variant).on_hover_text("Where these saves were read from");
         for n in notes {
             m3::banner(ui, Tone::Warning, "Note", n);
@@ -480,7 +491,7 @@ impl Viewer {
             ui::reveal_in_explorer(std::path::Path::new(&disk_path(&save.source)));
         }
         if make_card {
-            self.card = Some(SaveCard::new(save, ctx));
+            self.card = Some(PictureWindow::save_card(save, ctx));
         }
         if make_card || close || resp.should_close() {
             self.selected = None;

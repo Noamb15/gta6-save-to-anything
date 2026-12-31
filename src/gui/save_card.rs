@@ -7,18 +7,18 @@
 use crate::m3::{self, icon, ButtonKind};
 use crate::ui::{self, Dialogs};
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, TextureId, Vec2};
-use gta6save::{files, inspect, inspect::SaveInfo};
+use gta6save::{files, inspect, inspect::SaveInfo, story::without_percent};
 use std::collections::HashMap;
 use std::sync::{mpsc, Arc};
 
 /// 16:9: X, Discord and Reddit show all of it.
 pub const SIZE: [usize; 2] = [1200, 675];
 
-const NIGHT: Color32 = Color32::from_rgb(0x16, 0x05, 0x26);
-const HOT: Color32 = Color32::from_rgb(0xFF, 0x2D, 0x9B);
-const PINK: Color32 = Color32::from_rgb(0xFF, 0x9C, 0xC9);
-const SUN: Color32 = Color32::from_rgb(0xFF, 0xD3, 0x5C);
-const SOFT: Color32 = Color32::from_rgb(0xE6, 0xD3, 0xF0);
+pub const NIGHT: Color32 = Color32::from_rgb(0x16, 0x05, 0x26);
+pub const HOT: Color32 = Color32::from_rgb(0xFF, 0x2D, 0x9B);
+pub const PINK: Color32 = Color32::from_rgb(0xFF, 0x9C, 0xC9);
+pub const SUN: Color32 = Color32::from_rgb(0xFF, 0xD3, 0x5C);
+pub const SOFT: Color32 = Color32::from_rgb(0xE6, 0xD3, 0xF0);
 
 /// What is written on a card.
 #[derive(Clone, Debug, PartialEq)]
@@ -46,15 +46,13 @@ impl Words {
     }
 }
 
-/// The name without a "(37%)" at its end: the card has the percentage in big.
-fn without_percent(name: &str) -> String {
-    let name = name.trim();
-    let cut = name.strip_suffix("%)").and_then(|n| n.rsplit_once('(')).filter(|(_, n)| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit() || c == '.' || c == ','));
-    cut.map_or(name, |(n, _)| n).trim().to_string()
-}
-
 /// Draws the card.
 pub fn draw(words: &Words) -> egui::ColorImage {
+    render(|p, sunset, logo| card(p, words, sunset, logo))
+}
+
+/// Turns what `add` draws (it gets the sunset and the app's logo) into a picture.
+pub fn render(add: impl Fn(&egui::Painter, &egui::TextureHandle, &egui::TextureHandle)) -> egui::ColorImage {
     let size = Vec2::new(SIZE[0] as f32, SIZE[1] as f32);
     let ctx = egui::Context::default();
     ctx.set_fonts(ui::fonts());
@@ -64,7 +62,7 @@ pub fn draw(words: &Words) -> egui::ColorImage {
     let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)), ..Default::default() };
     let mut out = ctx.run_ui(input, |ui| {
         let p = ui.ctx().layer_painter(egui::LayerId::background());
-        card(&p, words, &sunset, &logo);
+        add(&p, &sunset, &logo);
     });
     let mut textures: HashMap<TextureId, egui::ColorImage> = HashMap::new();
     for (id, deltas) in out.textures_delta.set.drain() {
@@ -93,8 +91,8 @@ fn picture(png: &[u8]) -> egui::ColorImage {
     egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw())
 }
 
-/// Everything on the card.
-fn card(p: &egui::Painter, words: &Words, sunset: &egui::TextureHandle, logo: &egui::TextureHandle) {
+/// The sunset, darker towards the left where the words are: from `right` on it is `end` dark.
+pub fn backdrop(p: &egui::Painter, sunset: &egui::TextureHandle, right: f32, end: f32) {
     let all = Rect::from_min_size(Pos2::ZERO, Vec2::new(SIZE[0] as f32, SIZE[1] as f32));
     // the part of the sunset with its sun on the right (1200 x 675 of its 1400 x 1300 pixels, so it stays sharp)
     let part = Rect::from_min_size(egui::pos2(200.0, 465.0), all.size());
@@ -112,8 +110,21 @@ fn card(p: &egui::Painter, words: &Words, sunset: &egui::TextureHandle, logo: &e
         p.add(egui::Shape::mesh(m));
     };
     shade(0.0, 340.0, 0.94, 0.86);
-    shade(340.0, 700.0, 0.86, 0.0);
+    shade(340.0, right, 0.86, end);
+    shade(right, all.right(), end, end);
+}
 
+/// Who made it, at the bottom left.
+pub fn footer(p: &egui::Painter, logo: &egui::TextureHandle, left: f32) {
+    let foot = Rect::from_min_size(egui::pos2(left, 592.0), Vec2::splat(52.0));
+    p.image(logo.id(), foot, Rect::from_min_max(Pos2::ZERO, egui::pos2(1.0, 1.0)), Color32::WHITE);
+    line(p, foot.right_top() + Vec2::new(16.0, -3.0), "GTA 6 Save to Anything", m3::medium(24.0), Color32::WHITE);
+    line(p, foot.right_top() + Vec2::new(16.0, 27.0), "github.com/Noamb15/gta6-save-to-anything", m3::regular(19.0), SOFT);
+}
+
+/// Everything on the card.
+fn card(p: &egui::Painter, words: &Words, sunset: &egui::TextureHandle, logo: &egui::TextureHandle) {
+    backdrop(p, sunset, 700.0, 0.0);
     let left = 64.0;
     p.text(egui::pos2(left, 58.0), Align2::LEFT_TOP, "MY GTA VI STORY", m3::medium(26.0), PINK);
 
@@ -152,19 +163,15 @@ fn card(p: &egui::Painter, words: &Words, sunset: &egui::TextureHandle, logo: &e
         line(p, egui::pos2(left, y), &format!("Saved on {date}"), m3::regular(28.0), SOFT);
     }
 
-    // who made it
-    let foot = Rect::from_min_size(egui::pos2(left, 592.0), Vec2::splat(52.0));
-    p.image(logo.id(), foot, Rect::from_min_max(Pos2::ZERO, egui::pos2(1.0, 1.0)), Color32::WHITE);
-    line(p, foot.right_top() + Vec2::new(16.0, -3.0), "GTA 6 Save to Anything", m3::medium(24.0), Color32::WHITE);
-    line(p, foot.right_top() + Vec2::new(16.0, 27.0), "github.com/Noamb15/gta6-save-to-anything", m3::regular(19.0), SOFT);
+    footer(p, logo, left);
 }
 
-fn line(p: &egui::Painter, at: Pos2, text: &str, font: FontId, color: Color32) {
+pub fn line(p: &egui::Painter, at: Pos2, text: &str, font: FontId, color: Color32) {
     p.text(at, Align2::LEFT_TOP, text, font, color);
 }
 
 /// Text like the app's logo: a pink edge around a dark one (0: without it).
-fn sticker(p: &egui::Painter, at: Pos2, g: Arc<egui::Galley>, pink: f32, dark: f32) {
+pub fn sticker(p: &egui::Painter, at: Pos2, g: Arc<egui::Galley>, pink: f32, dark: f32) {
     for (r, color) in [(pink, HOT), (dark, Color32::from_rgb(0x2A, 0x06, 0x40))] {
         for i in 0..if r > 0.0 { 32 } else { 0 } {
             let a = i as f32 / 32.0 * std::f32::consts::TAU;
@@ -255,29 +262,43 @@ enum Note {
     Failed(String),
 }
 
-/// The window with one save's card.
-pub struct SaveCard {
-    words: Words,
+/// The window that shows a picture and saves or copies it.
+pub struct PictureWindow {
+    /// "Your Save Card"
+    title: &'static str,
+    hint: &'static str,
+    file_name: String,
     rx: mpsc::Receiver<egui::ColorImage>,
     ready: Option<(egui::ColorImage, egui::TextureHandle)>,
     note: Option<Note>,
 }
 
-impl SaveCard {
-    /// Starts drawing the card in the background (it takes a moment).
-    pub fn new(save: &SaveInfo, ctx: &egui::Context) -> Self {
-        let words = Words::of(save);
+impl PictureWindow {
+    /// Starts drawing the picture in the background (it takes a moment).
+    pub fn new(title: &'static str, hint: &'static str, file_name: String, ctx: &egui::Context, draw: impl FnOnce() -> egui::ColorImage + Send + 'static) -> Self {
         let (tx, rx) = mpsc::channel();
-        let (w, ctx) = (words.clone(), ctx.clone());
+        let ctx = ctx.clone();
         std::thread::spawn(move || {
-            let _ = tx.send(draw(&w));
+            let _ = tx.send(draw());
             ctx.request_repaint();
         });
-        SaveCard { words, rx, ready: None, note: None }
+        PictureWindow { title, hint, file_name, rx, ready: None, note: None }
+    }
+
+    /// One save's card.
+    pub fn save_card(save: &SaveInfo, ctx: &egui::Context) -> Self {
+        let words = Words::of(save);
+        let name = words.file_name();
+        Self::new("Your Save Card", "A picture of your progress to share. Only what you see here is on it.", name, ctx, move || draw(&words))
     }
 
     /// Whether the window stays open.
     pub fn show(&mut self, ctx: &egui::Context, dialogs: &mut Dialogs) -> bool {
+        self.show_with(ctx, dialogs, |_| {})
+    }
+
+    /// The same, with `extra` above the picture.
+    pub fn show_with(&mut self, ctx: &egui::Context, dialogs: &mut Dialogs, extra: impl FnOnce(&mut egui::Ui)) -> bool {
         let s = m3::scheme(ctx);
         if self.ready.is_none() {
             match self.rx.try_recv() {
@@ -296,15 +317,16 @@ impl SaveCard {
         let modal = m3::window(ctx, "save-card", 24, |ui| {
             ui.set_width(width);
             ui.spacing_mut().item_spacing = Vec2::new(8.0, 12.0);
-            m3::text(ui, "Your Save Card", m3::headline_small(), s.on_surface);
+            m3::text(ui, self.title, m3::headline_small(), s.on_surface);
             // what happened takes the place of the hint, so the window keeps its size
             let (hint, color) = match &self.note {
-                None => ("A picture of your progress to share. Only what you see here is on it.".to_string(), s.on_surface_variant),
+                None => (self.hint.to_string(), s.on_surface_variant),
                 Some(Note::Saved(p)) => (format!("Saved: {}", std::path::Path::new(p).file_name().unwrap_or_default().to_string_lossy()), s.primary),
                 Some(Note::Copied) => ("Copied. Paste it anywhere with Ctrl+V.".to_string(), s.primary),
                 Some(Note::Failed(why)) => (why.clone(), s.error),
             };
             m3::text(ui, hint, m3::body_medium(), color);
+            extra(ui);
             let (rect, _) = ui.allocate_exact_size(Vec2::new(width, width * ratio), egui::Sense::hover());
             match &self.ready {
                 Some((_, t)) => {
@@ -337,7 +359,7 @@ impl SaveCard {
             }
             if save {
                 let start = gta6save::places::user_folder("Pictures").map(|d| d.to_string_lossy().to_string()).unwrap_or_else(ui::downloads);
-                if let Some(p) = dialogs.save_picture("Save your Save Card", &start, &self.words.file_name()) {
+                if let Some(p) = dialogs.save_picture("Save your picture", &start, &self.file_name) {
                     self.note = Some(match ui::save_png(std::path::Path::new(&p), img) {
                         Ok(()) => Note::Saved(p),
                         Err(e) => Note::Failed(format!("The picture couldn't be saved there ({e}). Try another folder.")),

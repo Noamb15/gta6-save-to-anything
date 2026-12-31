@@ -75,8 +75,8 @@
 
   let seen = false;
   try {
-    seen = sessionStorage.getItem("party50k") === "1";
-    sessionStorage.setItem("party50k", "1");
+    seen = sessionStorage.getItem("party5") === "1";
+    sessionStorage.setItem("party5", "1");
   } catch { /* storage is blocked: the confetti just comes each time */ }
   if (!seen && !calm.matches) rain();
 })();

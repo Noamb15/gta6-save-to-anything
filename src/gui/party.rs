@@ -1,4 +1,4 @@
-//! The 30,000 downloads party: confetti over the window, and the window that says thank you (shown once).
+//! The 50,000 downloads party: confetti over the window, and the window that says thank you (shown once).
 
 use crate::m3::{self, icon, ButtonKind};
 use eframe::egui::{self, Color32, Pos2, Rect, RichText, Shape, Stroke, Vec2};
@@ -104,13 +104,13 @@ impl Confetti {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Pressed {
-    AutoSync,
+    Story,
     Vote,
     Gold,
     Close,
 }
 
-/// The "30,000 downloads" window. What was pressed, if anything.
+/// The "50,000 downloads" window. What was pressed, if anything.
 pub fn window(ctx: &egui::Context) -> Option<Pressed> {
     let s = m3::scheme(ctx);
     let mut pressed = None;
@@ -119,19 +119,19 @@ pub fn window(ctx: &egui::Context) -> Option<Pressed> {
             ui.spacing_mut().item_spacing.y = 10.0;
             ui.vertical_centered(|ui| {
                 let gold = if s.dark { Color32::from_rgb(0xFF, 0xD3, 0x5C) } else { Color32::from_rgb(0x8A, 0x5A, 0x00) };
-                ui.label(RichText::new("30,000").font(m3::bold(64.0)).color(gold));
+                ui.label(RichText::new("50,000").font(m3::bold(64.0)).color(gold));
                 m3::text(ui, "downloads. Thank you!", m3::headline_small(), s.on_surface);
-                let text = "I made this app in my free time, and you made it big. To celebrate, there's something new: Auto Sync. It keeps the same saves on your PC emulators, a jailbroken PS5 and an Xbox. It's off until you turn it on.";
+                let text = "I made this app in my free time, and you made it big. To celebrate, there's something new: Story Wrapped. It turns your saves into one picture of your GTA VI story, with your missions, dates and progress.";
                 ui.add(egui::Label::new(RichText::new(text).font(m3::body_large()).color(s.on_surface_variant)).wrap());
                 m3::text(ui, "Noamb15", m3::title_medium(), s.on_surface);
                 ui.add_space(8.0);
-                if m3::button_sized(ui, ButtonKind::Filled, Some(icon::SYNC), "Show me Auto Sync", true, 320.0).clicked() {
-                    pressed = Some(Pressed::AutoSync);
+                if m3::button_sized(ui, ButtonKind::Filled, Some(icon::STAR), "Show me Story Wrapped", true, 320.0).clicked() {
+                    pressed = Some(Pressed::Story);
                 }
                 if gta6save::vote::is_open() && m3::button_sized(ui, ButtonKind::Tonal, Some(icon::CHECK), "Vote for what comes next", true, 320.0).clicked() {
                     pressed = Some(Pressed::Vote);
                 }
-                if m3::button_sized(ui, ButtonKind::Tonal, Some(icon::STAR), "Try the gold theme", true, 320.0).clicked() {
+                if m3::button_sized(ui, ButtonKind::Tonal, None, "Try the gold theme", true, 320.0).clicked() {
                     pressed = Some(Pressed::Gold);
                 }
                 if m3::button_sized(ui, ButtonKind::Text, None, "Close", true, 320.0).clicked() {

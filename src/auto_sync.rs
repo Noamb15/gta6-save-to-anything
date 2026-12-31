@@ -18,6 +18,7 @@ use crate::garlic::Player;
 use crate::ps5_to_victory as put;
 use crate::time_machine::{self as time, Place};
 use crate::victory::{self};
+use crate::victory_to_ps5::AUTOSAVE;
 use crate::{asav, inspect, normal_ps5, params, places, Error, Result};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -505,9 +506,9 @@ pub struct Offer {
     exes: BTreeSet<&'static str>,
 }
 
-/// "Slot 3", or "Autosave" (the game puts "(Autosave)", in its own language, before that save's name).
+/// "Slot 3", or "Autosave": the game's own slot for it, or a name with "(Autosave)", in its own language, before it.
 pub fn slot_name(slot: &str, title: &str) -> String {
-    if title.starts_with('(') {
+    if slot == AUTOSAVE || title.starts_with('(') {
         return "Autosave".into();
     }
     match slot.strip_prefix("SARC").and_then(|n| n.parse::<u32>().ok()) {
@@ -554,7 +555,10 @@ fn round(spots: &[Spot], m: &mut Memory, picks: &[(String, Hash)], yes: &[(Strin
     for (n, p) in now.iter().zip(spots) {
         for s in &n.broken {
             let at = if n.fixed { "on" } else { "in" };
-            r.problems.push(format!("{} {at} {} can't be read, so it isn't synced. Save in that slot again there, or delete it.", slot_name(s, ""), p.name()));
+            r.problems.push(match s == AUTOSAVE {
+                true => format!("The autosave {at} {} can't be read, so it isn't synced. The other saves still are. Play there until the game autosaves, then close the game.", p.name()),
+                false => format!("{} {at} {} can't be read, so it isn't synced. Save in that slot again there, or delete it.", slot_name(s, ""), p.name()),
+            });
         }
     }
     let mut into: BTreeMap<usize, Vec<(String, Vec<u8>)>> = BTreeMap::new();
@@ -1854,6 +1858,11 @@ mod tests {
         ticks(&mut w);
         assert_eq!((w.view.phase.clone(), w.view.offers.len()), (Phase::InSync, 0));
         w.view.done.iter().for_each(|(_, d)| println!("DONE {d}"));
+    }
+
+    #[test]
+    fn the_autosave_is_never_called_slot_16() {
+        assert_eq!((slot_name("SARC0015", ""), slot_name("SARC0000", ""), slot_name("SARC0002", "(Autosave) x")), ("Autosave".into(), "Slot 1".into(), "Autosave".into()));
     }
 
     #[test]
