@@ -2,7 +2,7 @@
 
 # GTA 6 Save to Anything: GTA 6 save converter for PS5 ⇄ Xbox ⇄ PC emulators
 
-[![Latest version](https://img.shields.io/github/v/release/Noamb15/gta6-save-to-anything?label=version&color=orange)](https://github.com/Noamb15/gta6-save-to-anything/releases/latest) [![Downloads](https://img.shields.io/github/downloads/Noamb15/gta6-save-to-anything/total?label=downloads&color=brightgreen)](https://github.com/Noamb15/gta6-save-to-anything/releases) [![VirusTotal: 0 of 69 scanners found anything](https://img.shields.io/badge/VirusTotal-0%2F69%20detections-brightgreen?logo=virustotal)](https://www.virustotal.com/gui/file/493ce493492fade85d8f7559d0c2a27a5887005659af937147ae49eb1974f47a) [![Stars](https://badgen.net/github/stars/Noamb15/gta6-save-to-anything?color=yellow&icon=github)](https://github.com/Noamb15/gta6-save-to-anything/stargazers) [![Website visits](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgta6save.goatcounter.com%2Fcounter%2FTOTAL.json%3Fno-events%3D1&query=%24.count&label=website%20visits&color=blue)](https://noamb15.github.io/gta6-save-to-anything/) [![Runs on Windows and Linux](https://img.shields.io/badge/runs%20on-Windows%20%2B%20Linux-0078D4)](https://github.com/Noamb15/gta6-save-to-anything/releases/latest) [![MIT license](https://img.shields.io/github/license/Noamb15/gta6-save-to-anything?label=license&color=8A2BE2)](LICENSE) [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-support%20me-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/noamb15)
+[![Latest version](https://img.shields.io/github/v/release/Noamb15/gta6-save-to-anything?label=version&color=orange)](https://github.com/Noamb15/gta6-save-to-anything/releases/latest) [![Downloads](https://img.shields.io/github/downloads/Noamb15/gta6-save-to-anything/total?label=downloads&color=brightgreen)](https://github.com/Noamb15/gta6-save-to-anything/releases) [![VirusTotal: 0 of 70 scanners found anything](https://img.shields.io/badge/VirusTotal-0%2F70%20detections-brightgreen?logo=virustotal)](https://www.virustotal.com/gui/file/3fb822b931145427296de621392cbd57187cb87977e3908d372f00dc687b4858) [![Stars](https://badgen.net/github/stars/Noamb15/gta6-save-to-anything?color=yellow&icon=github)](https://github.com/Noamb15/gta6-save-to-anything/stargazers) [![Website visits](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgta6save.goatcounter.com%2Fcounter%2FTOTAL.json%3Fno-events%3D1&query=%24.count&label=website%20visits&color=blue)](https://noamb15.github.io/gta6-save-to-anything/) [![Runs on Windows and Linux](https://img.shields.io/badge/runs%20on-Windows%20%2B%20Linux-0078D4)](https://github.com/Noamb15/gta6-save-to-anything/releases/latest) [![MIT license](https://img.shields.io/github/license/Noamb15/gta6-save-to-anything?label=license&color=8A2BE2)](LICENSE) [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-support%20me-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/noamb15)
 
 A free **GTA 6 save converter**: move your **GTA VI story saves** anywhere, with **one app**. Website with step-by-step guides: **[noamb15.github.io/gta6-save-to-anything](https://noamb15.github.io/gta6-save-to-anything/)**
 
@@ -77,7 +77,7 @@ From an Xbox the list can't be shown, because the app only sees those saves afte
 
 ![A Save Card: the save's name, 37% of the story and the date](docs/images/save-card.png)
 
-New in v4.2.0: thank you for 200 stars! A **Save Card** is a picture of your progress to share: your save's name, story percentage and date.
+A **Save Card** is a picture of your progress to share: your save's name, story percentage and date.
 Open the **Saves** page, click a save and press **Save Card**. Then save the picture, or copy it and paste it anywhere.
 It works with saves from a PS5, an Xbox and every PC emulator. Your file names, folders and accounts are not on it.
 
@@ -110,7 +110,7 @@ New in v4.1.0. You voted for it, and it won. Play in one place, close the game, 
 your PC emulators, a **jailbroken PS5** and an **Xbox (BETA)**. [Tutorial (pictures included)](https://noamb15.github.io/gta6-save-to-anything/faq.html#auto-sync).
 It is **off until you turn it on**, on the **Auto Sync** page (left side of the window):
 
-- **All of them**, or **only the ones I pick**. An emulator that isn't shown? Press **Choose a folder** (also on the Time Machine page).
+- **All of them**, or **only the ones I pick**. New in v4.3.0: an emulator that isn't shown? Press **Choose a folder**, pick it, and choose the folder it is in (also on the Time Machine page). [Picture](docs/images/choose-a-folder.png).
 - **It asks before it replaces something different.** When two places have different saves in the same slot, you choose which one to keep.
 - **It waits until your emulators are closed**, and it makes a copy before every change. The copies are on the Time Machine page
   (its newest 10 for each emulator, and every one you gave a name).
@@ -246,8 +246,8 @@ share their saves, and the app tells you so. (DelusionFix and bandaid aren't in 
 
 > **"Windows protected your PC"?** The app isn't code-signed (that costs money), so Windows warns about every new `.exe`.
 > Click **More info** ➜ **Run anyway**. All the code is in this repo, and you can build the `.exe` yourself (see [Build it yourself](#build-it-yourself)).
-> **VirusTotal checked v4.2.0, and no antivirus scanner found anything** (December 28, 2026):
-> [the app: 0 of 69](https://www.virustotal.com/gui/file/493ce493492fade85d8f7559d0c2a27a5887005659af937147ae49eb1974f47a), [`gta6save.exe`: 0 of 69](https://www.virustotal.com/gui/file/d4c40cae383b2a8644ee360bdbca947680dd8a96196f5038f91ff05212f12b30).
+> **VirusTotal checked v4.3.0, and no antivirus scanner found anything** (December 31, 2026):
+> [the app: 0 of 70](https://www.virustotal.com/gui/file/3fb822b931145427296de621392cbd57187cb87977e3908d372f00dc687b4858).
 
 ### On Linux
 
@@ -599,7 +599,10 @@ The changed ID file was compared with the one in a real PPSA01547 save: it's ide
 
 ## Command line (optional)
 
-`gta6save.exe` (on the [Releases](https://github.com/Noamb15/gta6-save-to-anything/releases) page) does the same in a console window.
+`GTA6-Save-to-Anything.exe` takes these commands too: `GTA6-Save-to-Anything.exe <from> <to> ...` works without a window and writes a log next to the result.
+
+`gta6save.exe` does the same in a console window. It isn't in v4.3.0: Microsoft's scanner flags the new file, and I reported that as a false alarm.
+It comes back when that is cleared. Until then you can take it from [v4.2.0](https://github.com/Noamb15/gta6-save-to-anything/releases/tag/v4.2.0) (without WingVIn and SHADDER).
 **Double-click it** and it asks you step by step (pick From and To from a list, drag your files into the window), then waits for Enter
 so you can read the result. Or give it everything at once:
 

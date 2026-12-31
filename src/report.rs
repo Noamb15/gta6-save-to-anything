@@ -48,7 +48,7 @@ pub fn report(conversion: &str) -> String {
     format!("Report from GTA 6 Save to Anything\n{}\n", scrub(&body))
 }
 
-/// The system, looked up once (on Windows it asks PowerShell, which takes a second or two).
+/// The system, looked up once.
 pub fn system_info() -> String {
     static INFO: OnceLock<String> = OnceLock::new();
     INFO.get_or_init(look_up_system).clone()
@@ -69,18 +69,9 @@ fn look_up_system() -> String {
         // the processor itself: an x64 app on an ARM PC still says "x86_64" above
         let arch = std::env::var("PROCESSOR_ARCHITEW6432").or_else(|_| std::env::var("PROCESSOR_ARCHITECTURE")).unwrap_or_default();
         t.push_str(&format!("Processor: {}\n", arch));
-        let script = "$ErrorActionPreference='SilentlyContinue';\
-            $o=Get-CimInstance Win32_OperatingSystem;\
-            'Windows: '+$o.Caption+' '+$o.Version+' ('+$o.OSArchitecture+')';\
-            foreach($n in 'Microsoft.GamingApp','Microsoft.GamingServices'){\
-              $p=Get-AppxPackage -Name $n | Select-Object -First 1;\
-              if($p){$n+': '+$p.Version+' '+$p.Architecture+$(if($p.Status -ne 'Ok'){' status '+$p.Status})}else{$n+': not installed'}}";
-        match powershell(script) {
-            Some(out) if !out.trim().is_empty() => {
-                t.push_str(out.trim());
-                t.push('\n');
-            }
-            _ => t.push_str("Windows: (couldn't look it up)\n"),
+        t.push_str(&format!("{}\n", windows::version().unwrap_or_else(|| "Windows: (couldn't look it up)".into())));
+        for name in ["Microsoft.GamingApp", "Microsoft.GamingServices"] {
+            t.push_str(&format!("{name}: {}\n", windows::package(name).unwrap_or_else(|| "not installed".into())));
         }
     }
     #[cfg(not(windows))]
@@ -98,39 +89,65 @@ fn look_up_system() -> String {
     t
 }
 
-/// Runs a short PowerShell script without a window, for at most 15 seconds.
+/// What Windows itself says, without starting another program.
 #[cfg(windows)]
-fn powershell(script: &str) -> Option<String> {
-    use std::io::Read;
-    use std::os::windows::process::CommandExt;
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    let mut child = std::process::Command::new("powershell")
-        .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script])
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::null())
-        .creation_flags(CREATE_NO_WINDOW)
-        .spawn()
-        .ok()?;
-    let mut out = child.stdout.take()?;
-    let reader = std::thread::spawn(move || {
-        let mut s = String::new();
-        let _ = out.read_to_string(&mut s);
-        s
-    });
-    let start = std::time::Instant::now();
-    loop {
-        match child.try_wait() {
-            Ok(Some(_)) => break,
-            Ok(None) if start.elapsed().as_secs() < 15 => std::thread::sleep(std::time::Duration::from_millis(50)),
-            _ => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return None;
-            }
-        }
+mod windows {
+    use windows_sys::Win32::Foundation::ERROR_SUCCESS;
+    use windows_sys::Win32::Storage::Packaging::Appx::GetPackagesByPackageFamily;
+    use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD, RRF_RT_REG_SZ};
+
+    fn wide(s: &str) -> Vec<u16> {
+        s.encode_utf16().chain([0]).collect()
     }
-    reader.join().ok()
+
+    /// A value of "Windows NT\CurrentVersion", as it is kept there.
+    fn read(name: &str, kind: u32) -> Option<Vec<u8>> {
+        let (key, name) = (wide(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion"), wide(name));
+        let mut data = [0u8; 512];
+        let mut size = data.len() as u32;
+        // Safety: both names end with a zero, and `size` is the size of `data`.
+        let e = unsafe { RegGetValueW(HKEY_LOCAL_MACHINE, key.as_ptr(), name.as_ptr(), kind, std::ptr::null_mut(), data.as_mut_ptr().cast(), &mut size) };
+        (e == ERROR_SUCCESS).then(|| data[..(size as usize).min(data.len())].to_vec())
+    }
+
+    fn text(name: &str) -> Option<String> {
+        let b = read(name, RRF_RT_REG_SZ)?;
+        let w: Vec<u16> = b.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).take_while(|c| *c != 0).collect();
+        Some(String::from_utf16_lossy(&w))
+    }
+
+    /// "Windows: Windows 11 Pro 10.0.26200.1234"
+    pub fn version() -> Option<String> {
+        let build = text("CurrentBuildNumber")?;
+        let mut name = text("ProductName")?;
+        if build.parse::<u32>().is_ok_and(|b| b >= 22000) {
+            name = name.replace("Windows 10", "Windows 11"); // Windows 11 still calls itself 10 there
+        }
+        let update = read("UBR", RRF_RT_REG_DWORD).and_then(|b| Some(u32::from_le_bytes(b.get(..4)?.try_into().ok()?)));
+        Some(format!("Windows: {name} 10.0.{build}{}", update.map(|u| format!(".{u}")).unwrap_or_default()))
+    }
+
+    /// The version and processor type of an installed Microsoft Store app: "2512.1001.5.0 x64".
+    pub fn package(name: &str) -> Option<String> {
+        let family = wide(&format!("{name}_8wekyb3d8bbwe"));
+        let (mut count, mut size) = (0u32, 0u32);
+        // Safety: asks only how much room is needed.
+        unsafe { GetPackagesByPackageFamily(family.as_ptr(), &mut count, std::ptr::null_mut(), &mut size, std::ptr::null_mut()) };
+        if count == 0 || size == 0 {
+            return None;
+        }
+        let mut names = vec![std::ptr::null_mut(); count as usize];
+        let mut buffer = vec![0u16; size as usize];
+        // Safety: both have the room Windows asked for; the names point into `buffer`.
+        let e = unsafe { GetPackagesByPackageFamily(family.as_ptr(), &mut count, names.as_mut_ptr(), &mut size, buffer.as_mut_ptr()) };
+        if e != ERROR_SUCCESS {
+            return None;
+        }
+        // <name>_<version>_<processor>_<resources>_<publisher>
+        let full = String::from_utf16_lossy(buffer.split(|c| *c == 0).next()?);
+        let mut parts = full.split('_').skip(1);
+        Some(format!("{} {}", parts.next()?, parts.next()?))
+    }
 }
 
 /// Hides the user name in folder paths, the Xbox gamertag, sign-in tokens and email addresses.
@@ -293,6 +310,16 @@ mod tests {
         assert!(!r.contains("a.b@example.com"), "{}", r);
         assert!(r.contains("11fe05246b9824da0b520c85979f662e56502a3bbfb755d70fb1ce9d60767be3"), "hashes stay: {}", r);
         assert!(r.contains("owns 10 saves"), "{}", r);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_says_what_it_is() {
+        let s = look_up_system();
+        println!("{s}");
+        assert!(s.contains("\nWindows: Windows 1") && s.contains(" 10.0.") && !s.contains("couldn't"), "{s}");
+        assert!(s.contains("\nMicrosoft.GamingApp: ") && s.contains("\nMicrosoft.GamingServices: "), "{s}");
+        assert!(windows::package("Microsoft.NoSuchApp").is_none());
     }
 
     #[test]
