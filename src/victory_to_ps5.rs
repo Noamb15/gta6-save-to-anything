@@ -283,6 +283,9 @@ fn is_container_file(n: &str) -> bool {
 
 /// The story saves in an emulator's save folder (…\saves\<user>\<scid>): the newest complete version of each.
 fn read_save_folder(folder: &Path, found: &mut BTreeMap<String, (String, Vec<u8>)>, log: Log) -> Result<()> {
+    if let Some(other) = victory::other_playthrough(folder) {
+        log(&format!("  note: the emulator shows {other} now. The app reads the first playthrough's saves on page 1."));
+    }
     let mut slots: Vec<String> = std::fs::read_dir(folder)?.flatten().map(|e| e.file_name().to_string_lossy().to_string()).collect();
     slots.sort();
     for slot in slots {
@@ -332,6 +335,10 @@ pub fn read_victory_saves(source: Option<&Path>, log: Log) -> Result<BTreeMap<St
                 let after = norm.rsplit('!').next().unwrap_or(&norm);
                 let parts: Vec<&str> = after.split('/').collect();
                 if parts.len() < 3 || parts[parts.len() - 1] != "0" {
+                    continue;
+                }
+                // PengVIn's and WingVIn's other playthroughs have saves with the same names
+                if parts.iter().any(|p| p.ends_with(victory::PLAYTHROUGHS)) {
                     continue;
                 }
                 let v = parts[parts.len() - 2];

@@ -554,6 +554,9 @@ pub fn deliver(slots: Vec<(String, Vec<u8>)>, skipped: Vec<String>, target: &Pat
         install_direct(&folder, &slots, emu, log)?;
         log(&format!("\n{} save(s) converted{}.", slots.len(), extra));
         log(&format!("\nDone! Your saves are in {e} now:\n  {}\n", folder.to_string_lossy()));
+        if let Some(other) = victory::other_playthrough(&folder) {
+            log(&format!("{e} shows {other} now. Your new saves are in the first playthrough, on page 1:\nchoose that one in {e}'s menu to see them.\n"));
+        }
         if let Some(b) = &backup {
             log(&format!("To undo: close {e}, empty that folder, and unzip the backup into\n  {}\n(backup: {})\n",
                 folder.parent().and_then(|p| p.parent()).map(|p| p.to_string_lossy().to_string()).unwrap_or_default(),

@@ -33,12 +33,14 @@ body:
         - yotikz
         - clancy-larp
         - PengVIn
+        - WingVIn
         - larp-more-better
         - Palmline
         - TEQUILA
         - Suspect
         - coroq
         - vcrr
+        - SHADDER
         - KytyPS5
         - Another emulator
     validations:
@@ -74,12 +76,14 @@ body:
         - yotikz
         - clancy-larp
         - PengVIn
+        - WingVIn
         - larp-more-better
         - Palmline
         - TEQUILA
         - Suspect
         - coroq
         - vcrr
+        - SHADDER
         - KytyPS5
         - Another emulator
     validations:

@@ -6,7 +6,7 @@
     larpamd: ["larp-amd"], bogdy: ["victory-bogdy"], justcity: ["JustCity"], xmem: ["VIctory-xmem"], darner: ["Darner"], revictory: ["ReVIctory"],
     rdna3: ["ReVictory-RDNA3"], kestrel: ["kestrel-next"], rx580: ["victory-rx580"], leila: ["Leila"], revive: ["ReVive"],
     vodkardna: ["vodka-rdna"], darlinglucia: ["DarlingLucia"], gimmzy: ["Gimmzy"], kelvaroq: ["Kelvaroq"], yotikz: ["yotikz"], clancy: ["clancy-larp"],
-    pengvin: ["PengVIn"], lmb: ["larp-more-better"], palmline: ["Palmline"], tequila: ["TEQUILA"], suspect: ["Suspect"], coroq: ["coroq"], vcrr: ["vcrr"], kytyps5: ["KytyPS5"], other: ["another emulator"],
+    pengvin: ["PengVIn"], wingvin: ["WingVIn"], lmb: ["larp-more-better"], palmline: ["Palmline"], tequila: ["TEQUILA"], suspect: ["Suspect"], coroq: ["coroq"], vcrr: ["vcrr"], shadder: ["SHADDER"], kytyps5: ["KytyPS5"], other: ["another emulator"],
   };
   const PLAYED = ["victory", "mandy", "vodka", "justcity"];
   const $ = (id) => document.getElementById(id);
@@ -92,9 +92,10 @@
     leila: ["%LOCALAPPDATA%\\Leila\\data", "own"], revive: ["%LOCALAPPDATA%\\VictoryX\\game\\data"],
     vodkardna: ["%APPDATA%\\app.vglalala.vodka-rdna\\data"], darlinglucia: ["%LOCALAPPDATA%\\DarlingLucia\\data"], gimmzy: ["%LOCALAPPDATA%\\larp\\data", "own"],
     kelvaroq: ["%LOCALAPPDATA%\\Kelvaroq\\data"], yotikz: ["", "own", "Yotikz.exe"], clancy: ["", "own", "Clancy Launcher.exe"],   // "": only beside its .exe
-    pengvin: ["~/.local/share/PengVIn/saves"], lmb: ["", "own", "larp-launcher.exe"], palmline: ["%LOCALAPPDATA%\\palmline\\data"],
-    tequila: ["C:\\Games\\TEQUILA\\runner\\data", "own"], suspect: ["%LOCALAPPDATA%\\Suspect\\data"], coroq: ["%LOCALAPPDATA%\\Coroq\\data"], vcrr: ["", "own", "vcrr-launcher.exe"],
+    pengvin: ["~/.local/share/PengVIn/saves"], wingvin: ["", "own", "WingVIn.exe"], lmb: ["", "own", "larp-launcher.exe"], palmline: ["%LOCALAPPDATA%\\palmline\\data"],
+    tequila: ["C:\\Games\\TEQUILA\\runner\\data", "own"], suspect: ["%LOCALAPPDATA%\\Suspect\\data"], coroq: ["%LOCALAPPDATA%\\Coroq\\data"], vcrr: ["", "own", "vcrr-launcher.exe"], shadder: ["", "own", "Shadder.exe"],
   };
+  const FOLDER = (k) => k === "pengvin" || k === "wingvin" ? "saves" : "data";   // what the folder with 7952987A in it is called
   const DRAG = "<code>7952987A</code>";
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const isPs5 = (k) => k === "ps5";
@@ -121,7 +122,7 @@
     if (k === "pengvin") return { h: "Open PengVIn's <code>saves</code> folder", p: ["On your Linux PC, open the file manager and press <kbd>Ctrl</kbd> + <kbd>L</kbd>.", `Copy this and paste it there:<span class="path"><code>${esc(path)}</code><button type="button" class="small" data-copy="${esc(path)}">Copy</button></span>`, "Press <kbd>Enter</kbd>. The folder opens.", `<span class="soft">It isn't there? Start the game in PengVIn once, then try again.</span>`] };
     // its Native engine (the default since 0.40.0) has saves of its own
     if (k === "kestrel") return { h: `Open kestrel-next's <code>data</code> folder`, p: [`Open the folder kestrel-next is in (the one with <code>${exe}</code>).`, "Open <code>native</code> there, then <code>data</code>.", `<span class="soft">You play Classic, or there is no <code>native</code> folder? Open <code>data</code> next to it instead. No <code>data</code> folder at all? Start the game in kestrel-next once, then look again.</span>`] };
-    if (!path) return { h: `Open ${name(k)}'s <code>data</code> folder`, p: [`Open the folder ${name(k)} is in (the one with <code>${exe}</code>).`, "Open <code>data</code> there.", `<span class="soft">No <code>data</code> folder? Start the game in ${name(k)} once, then look again.</span>`] };
+    if (!path) return { h: `Open ${name(k)}'s <code>${FOLDER(k)}</code> folder`, p: [`Open the folder ${name(k)} is in (the one with <code>${exe}</code>).`, `Open <code>${FOLDER(k)}</code> there.`, `<span class="soft">No <code>${FOLDER(k)}</code> folder? Start the game in ${name(k)} once, then look again.</span>`] };
     const lost = k === "tequila" ? "Windows can't find it? Open the folder TEQUILA is in (the one with <code>launch.exe</code>), then <code>runner</code>, then <code>data</code>."
       : k === "suspect" ? "You play Suspect Native? Go back to the Suspect folder and open <code>native</code>, <code>home</code>, then <code>data</code>. Windows can't find it? Start the game in Suspect once, then try again."
       : own ? `Windows can't find it? Open the folder ${name(k)} is in, then open <code>data</code> there.` : `Windows can't find it? Start the game in ${name(k)} once, then try again.`;
@@ -157,8 +158,8 @@
       { h: "Lock each save for your PS5", p: ['Open <a href="https://garlicsaves.com/encrypt" target="_blank" rel="noopener">garlicsaves.com</a> and press <b>Encrypt</b>.', "Pick your own PS5 profile.", "Put in <b>one</b> small zip.", "Press <b>Encrypt</b> and download it. Do the same for each small zip."], pic: PIC.garlicEncrypt() },
       { ...load, p: ["Put the saves on your PS5 the way garlicsaves.com shows you.", "Start the game and load your save."] }];
     return [{ h: `Close ${name(t)} and the game`, p: [], pic: PIC.close(name(t)) }, pathSteps(t),
-      { h: "Make a safety copy first", p: [`Click ${DRAG} once and press <kbd>Ctrl</kbd> + <kbd>C</kbd>.`, "Click your desktop and press <kbd>Ctrl</kbd> + <kbd>V</kbd>.", `<b>Went wrong later?</b> Delete ${DRAG} in <code>${t === "pengvin" ? "saves" : "data"}</code> and put this copy back.`], pic: PIC.backup() },
-      { h: "Put the new saves in", p: ["Double-click the zip you downloaded.", `Drag the ${DRAG} in it to the empty part of the <code>${t === "pengvin" ? "saves" : "data"}</code> folder.`, t === "pengvin" ? "If it asks, choose to merge the folders and replace the files. Your old saves and the new ones go together." : "If Windows asks, press <b>Yes</b>. Your old saves and the new ones go together."], pic: PIC.copyIn(file) }, load];
+      { h: "Make a safety copy first", p: [`Click ${DRAG} once and press <kbd>Ctrl</kbd> + <kbd>C</kbd>.`, "Click your desktop and press <kbd>Ctrl</kbd> + <kbd>V</kbd>.", `<b>Went wrong later?</b> Delete ${DRAG} in <code>${FOLDER(t)}</code> and put this copy back.`], pic: PIC.backup() },
+      { h: "Put the new saves in", p: ["Double-click the zip you downloaded.", `Drag the ${DRAG} in it to the empty part of the <code>${FOLDER(t)}</code> folder.`, t === "pengvin" ? "If it asks, choose to merge the folders and replace the files. Your old saves and the new ones go together." : "If Windows asks, press <b>Yes</b>. Your old saves and the new ones go together."], pic: PIC.copyIn(file) }, load];
   }
 
   const when = (t) => new Date(t * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });

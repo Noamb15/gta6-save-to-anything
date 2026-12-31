@@ -1,4 +1,4 @@
-// The confetti of the Save Card strip: once per visit and with the strip's button, and a little of it out of every
+// The confetti of the 50,000 downloads strip: once per visit and with the strip's button, and a little of it out of every
 // button that is pressed. Nothing moves by itself for people who asked their system for less motion. To end the
 // party, delete this file, the strip in index.html and its styles.
 (() => {
@@ -75,8 +75,8 @@
 
   let seen = false;
   try {
-    seen = sessionStorage.getItem("partycard") === "1";
-    sessionStorage.setItem("partycard", "1");
+    seen = sessionStorage.getItem("party50k") === "1";
+    sessionStorage.setItem("party50k", "1");
   } catch { /* storage is blocked: the confetti just comes each time */ }
   if (!seen && !calm.matches) rain();
 })();
