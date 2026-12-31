@@ -247,7 +247,7 @@ share their saves, and the app tells you so. (DelusionFix and bandaid aren't in 
 > **"Windows protected your PC"?** The app isn't code-signed (that costs money), so Windows warns about every new `.exe`.
 > Click **More info** ➜ **Run anyway**. All the code is in this repo, and you can build the `.exe` yourself (see [Build it yourself](#build-it-yourself)).
 > **VirusTotal checked v4.3.0, and no antivirus scanner found anything** (December 31, 2026):
-> [the app: 0 of 70](https://www.virustotal.com/gui/file/3fb822b931145427296de621392cbd57187cb87977e3908d372f00dc687b4858).
+> [the app: 0 of 70](https://www.virustotal.com/gui/file/3fb822b931145427296de621392cbd57187cb87977e3908d372f00dc687b4858), [`gta6save.exe`: 0 of 70](https://www.virustotal.com/gui/file/6cca114b700b7b8c3944ca5d5d533032f521124761a86f2c9ad25d31a8b2adfa).
 
 ### On Linux
 
@@ -601,8 +601,7 @@ The changed ID file was compared with the one in a real PPSA01547 save: it's ide
 
 `GTA6-Save-to-Anything.exe` takes these commands too: `GTA6-Save-to-Anything.exe <from> <to> ...` works without a window and writes a log next to the result.
 
-`gta6save.exe` does the same in a console window. It isn't in v4.3.0: Microsoft's scanner flags the new file, and I reported that as a false alarm.
-It comes back when that is cleared. Until then you can take it from [v4.2.0](https://github.com/Noamb15/gta6-save-to-anything/releases/tag/v4.2.0) (without WingVIn and SHADDER).
+`gta6save.exe` (on the [Releases](https://github.com/Noamb15/gta6-save-to-anything/releases) page) does the same in a console window.
 **Double-click it** and it asks you step by step (pick From and To from a list, drag your files into the window), then waits for Enter
 so you can read the result. Or give it everything at once:
 
