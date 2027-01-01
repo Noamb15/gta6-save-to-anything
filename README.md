@@ -157,7 +157,7 @@ An emulator joins once it has a save, so start the game in it and save once.
 | **Victory** (VIctory, VIctory-NVIDIA, foxhound) | a zip for the in-game **F1 ➜ IMPORT SAVE** | `%LOCALAPPDATA%\victory\data` | ✅ loaded in the game |
 | **Mandy** (Leonida launcher) | a zip for the launcher's **Saves ➜ Restore** | `%LOCALAPPDATA%\Leonida\d3d12\data` | ✅ loaded in the game |
 | **[VODKA](https://github.com/skuza-oss/vodka)** | straight into its save folder | `%APPDATA%\app.skuza.vodka\data` | ✅ loaded in the game |
-| **[vodka-continued](https://codefloe.com/ClemEsBot1/vodka-continued)** (Vodka Continued) | straight into its save folder | VODKA's folder, `%APPDATA%\app.skuza.vodka\data`, or the data folder you chose in its launcher | ✔ checked against its save code |
+| **[vodka-continued](https://git.gtahub.st/ClemEsBot1/vodka-continued)** (Vodka Continued) | straight into its save folder | VODKA's folder, `%APPDATA%\app.skuza.vodka\data`, or the data folder you chose in its launcher | ✔ checked against its save code |
 | **LarpCity** | straight into its save folder | the `data` folder in your `Larp` folder, or `%LOCALAPPDATA%\larp\data` | ✔ checked against its save code |
 | **MiniXS** | straight into its save folder | `%LOCALAPPDATA%\larp\data` (or a `data` folder next to it) | ✔ checked against its save code |
 | **larp-amd** | straight into its save folder | the `data` folder next to its `.exe`, or `%LOCALAPPDATA%\larp\data` | ✔ checked against its save code |
@@ -727,7 +727,7 @@ This was only possible thanks to:
 - **[earthonion](https://github.com/earthonion)** again: [GarlicTransfer](https://github.com/earthonion/GarlicTransfer), which showed how a normal PS5 hands over its saves, and
   [garlicsaves.com](https://garlicsaves.com/), which unlocks them. **Sync my PS5** wouldn't exist without them. (This app's own code for it was written from a description, not copied.)
 - **[ProjectLeonida](https://github.com/ProjectLeonida)**: Mandy, whose save notes and launcher (Saves › Back up / Restore) the Mandy support follows.
-- **[skuza-oss](https://github.com/skuza-oss)**: [VODKA](https://github.com/skuza-oss/vodka), **ClemEsBot1**: [vodka-continued](https://codefloe.com/ClemEsBot1/vodka-continued), **LarpCity**: larp,
+- **[skuza-oss](https://github.com/skuza-oss)**: [VODKA](https://github.com/skuza-oss/vodka), **ClemEsBot1**: [vodka-continued](https://git.gtahub.st/ClemEsBot1/vodka-continued), **LarpCity**: larp,
   **[Androtim](https://github.com/Androtim)**: MiniXS, **[iceboerg00](https://github.com/iceboerg00)**: larp-amd,
   **[ByBogdy](https://github.com/ByBogdy)**: victory-bogdy, **[JustNowaa](https://github.com/JustNowaa)**: [JustCity](https://github.com/JustNowaa/JustCity)
   **[lobomfz](https://github.com/lobomfz)**: VIctory-xmem,
