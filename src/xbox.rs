@@ -318,6 +318,95 @@ mod broker {
         root.join("System32").join("WindowsPowerShell").join("v1.0").join("powershell.exe")
     }
 
+    /// On a PC with an ARM processor: the kind of processor the Xbox app was built for (an IMAGE_FILE_MACHINE value).
+    /// This program is x64, and so is what it starts there, but Windows can't load an ARM Xbox app's sign-in into an
+    /// x64 PowerShell (BadImageFormatException, issue 54). None on other PCs, and outside the Xbox app's package.
+    fn other_machine() -> Option<u16> {
+        use windows_sys::Win32::Storage::Packaging::Appx::GetCurrentPackageFullName;
+        use windows_sys::Win32::System::SystemInformation::IMAGE_FILE_MACHINE_ARM64;
+        use windows_sys::Win32::System::Threading::{GetCurrentProcess, IsWow64Process2};
+        let (mut ours, mut pc) = (0u16, 0u16);
+        // SAFETY: both point to a u16 of this function.
+        if unsafe { IsWow64Process2(GetCurrentProcess(), &mut ours, &mut pc) } == 0 || pc != IMAGE_FILE_MACHINE_ARM64 {
+            return None;
+        }
+        let mut name = [0u16; 256];
+        let mut len = name.len() as u32;
+        // SAFETY: `len` is the length of `name`.
+        if unsafe { GetCurrentPackageFullName(&mut len, name.as_mut_ptr()) } != 0 {
+            return None;
+        }
+        package_machine(&String::from_utf16_lossy(&name[..(len as usize).saturating_sub(1).min(name.len())]))
+    }
+
+    /// The processor in a package's full name: "Microsoft.GamingApp_2701.1001.48.0_arm64__8wekyb3d8bbwe".
+    pub(super) fn package_machine(full_name: &str) -> Option<u16> {
+        use windows_sys::Win32::System::SystemInformation::{IMAGE_FILE_MACHINE_AMD64, IMAGE_FILE_MACHINE_ARM64};
+        match full_name.split('_').nth(2)?.to_lowercase().as_str() {
+            "arm64" => Some(IMAGE_FILE_MACHINE_ARM64),
+            "x64" => Some(IMAGE_FILE_MACHINE_AMD64),
+            _ => None,
+        }
+    }
+
+    /// PowerShell's command line for the helper script. (Neither path has a quote in it: `start` refuses those.)
+    pub(super) fn helper_line(script: &str, pipe: &str) -> String {
+        format!("\"{}\" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{script}\" -PipeName {pipe}", powershell().display())
+    }
+
+    /// Starts a command line as a program for this processor, without a window. False when Windows refuses.
+    pub(super) fn start_as(machine: u16, line: &str) -> bool {
+        use windows_sys::Win32::Foundation::CloseHandle;
+        use windows_sys::Win32::System::Threading::{
+            CreateProcessW, DeleteProcThreadAttributeList, InitializeProcThreadAttributeList, UpdateProcThreadAttribute, EXTENDED_STARTUPINFO_PRESENT,
+            PROCESS_INFORMATION, PROC_THREAD_ATTRIBUTE_MACHINE_TYPE, STARTUPINFOEXW,
+        };
+        let mut line: Vec<u16> = line.encode_utf16().chain([0]).collect();
+        let mut size = 0usize;
+        // SAFETY: the first call only gives the size; the list has that size (in usize, for its alignment) and lives,
+        // like `machine`, until after CreateProcessW; the structs are all zeros, which is valid for both.
+        unsafe {
+            InitializeProcThreadAttributeList(std::ptr::null_mut(), 1, 0, &mut size);
+            let mut list = vec![0usize; size.div_ceil(size_of::<usize>()).max(1)];
+            let attributes = list.as_mut_ptr().cast();
+            if InitializeProcThreadAttributeList(attributes, 1, 0, &mut size) == 0 {
+                return false;
+            }
+            let mut info: STARTUPINFOEXW = std::mem::zeroed();
+            info.StartupInfo.cb = size_of::<STARTUPINFOEXW>() as u32;
+            info.lpAttributeList = attributes;
+            let mut process: PROCESS_INFORMATION = std::mem::zeroed();
+            let set = UpdateProcThreadAttribute(
+                attributes,
+                0,
+                PROC_THREAD_ATTRIBUTE_MACHINE_TYPE as usize,
+                (&raw const machine).cast(),
+                size_of::<u16>(),
+                std::ptr::null_mut(),
+                std::ptr::null(),
+            );
+            let started = set != 0
+                && CreateProcessW(
+                    std::ptr::null(),
+                    line.as_mut_ptr(),
+                    std::ptr::null(),
+                    std::ptr::null(),
+                    0,
+                    CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT,
+                    std::ptr::null(),
+                    std::ptr::null(),
+                    &info.StartupInfo,
+                    &mut process,
+                ) != 0;
+            DeleteProcThreadAttributeList(attributes);
+            if started {
+                CloseHandle(process.hThread);
+                CloseHandle(process.hProcess);
+            }
+            started
+        }
+    }
+
     /// Starts the helper script without a window; this program does it when it was started inside the Xbox app's
     /// package with `HELPER_ARG`. PowerShell started there directly gets a window: with Windows Terminal as the
     /// default terminal, "-WindowStyle Hidden" leaves an empty one open for as long as the helper runs.
@@ -326,6 +415,12 @@ mod broker {
         let ours = pipe.strip_prefix(PIPE).is_some_and(|id| id.len() == 32 && id.bytes().all(|c| c.is_ascii_hexdigit()));
         if !ours || !std::path::Path::new(script).ends_with(SCRIPT_NAME) {
             return 2;
+        }
+        if let Some(machine) = other_machine() {
+            let line = helper_line(script, pipe);
+            if start_as(machine, &line) {
+                return 0;
+            }
         }
         let started = std::process::Command::new(powershell())
             .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-PipeName", pipe])
@@ -1375,6 +1470,30 @@ fn send_locked(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Issue 54: on an ARM PC the helper runs as the Xbox app's kind of program. (ARM itself can't be tried here.)
+    #[cfg(windows)]
+    #[test]
+    fn the_helper_can_start_as_the_xbox_apps_kind_of_program() {
+        assert_eq!(broker::package_machine("Microsoft.GamingApp_2701.1001.48.0_arm64__8wekyb3d8bbwe"), Some(0xAA64));
+        assert_eq!(broker::package_machine("Microsoft.GamingApp_2701.1001.48.0_x64__8wekyb3d8bbwe"), Some(0x8664));
+        assert_eq!(broker::package_machine("Microsoft.GamingApp_2701.1001.48.0_neutral_~_8wekyb3d8bbwe"), None);
+        assert_eq!(broker::package_machine(""), None);
+        let dir = std::env::temp_dir().join(format!("gta6save start as {}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (script, out) = (dir.join("it runs.ps1"), dir.join("out.txt"));
+        std::fs::write(&script, "param($PipeName)\n[IO.File]::WriteAllText(\"$PSScriptRoot\\out.txt\", $PipeName)").unwrap();
+        let line = broker::helper_line(&script.to_string_lossy(), "the-pipe");
+        assert!(broker::start_as(0x8664, &line));
+        let start = std::time::Instant::now();
+        while std::fs::read_to_string(&out).unwrap_or_default() != "the-pipe" {
+            assert!(start.elapsed().as_secs() < 30, "the script didn't run");
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        assert!(!broker::start_as(0xAA64, &line), "an x64 PC can't run ARM programs");
+        std::thread::sleep(std::time::Duration::from_secs(1));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     /// The whole write path with the code sign-in, over real HTTP to the fake cloud: lock, upload, update, read
     /// back, unlock.

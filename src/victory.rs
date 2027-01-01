@@ -537,7 +537,7 @@ pub fn victory_data_dirs() -> Vec<PathBuf> {
 
 /// The data folders of LarpCity's code (LarpCity, MiniXS, larp-amd), in order: a set LARP_DATA_DIR, the
 /// default %LOCALAPPDATA%\larp\data, then "<folder>\data" for the packaged builds in the usual places people
-/// unzip them (Desktop, Downloads, Documents, Games, C:\Games, the drive roots).
+/// unzip them (see [`unzip_parents`]).
 pub fn larp_data_dirs(folders: &[&str]) -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = env_dir("LARP_DATA_DIR").into_iter().collect();
     out.extend(env_dir("LARP_HOME").filter(|_| cfg!(unix)).map(|h| h.join("data")));
@@ -547,17 +547,61 @@ pub fn larp_data_dirs(folders: &[&str]) -> Vec<PathBuf> {
     out
 }
 
-/// The usual places people unzip things.
+/// The usual places people unzip things. On Windows also every main folder of every drive ("E:\gta 6 builds"), after
+/// the others. The list is kept for some seconds: each emulator asks for it.
 pub(crate) fn unzip_parents() -> Vec<PathBuf> {
+    #[cfg_attr(not(windows), allow(unused_mut))]
     let mut places = home_places();
-    if !cfg!(unix) {
-        places.extend(["C:\\Games", "D:\\Games", "E:\\Games", "C:\\", "D:\\", "E:\\"].map(PathBuf::from));
+    #[cfg(windows)]
+    {
+        type Kept = Option<(std::time::Instant, Vec<PathBuf>)>;
+        static KEPT: std::sync::Mutex<Kept> = std::sync::Mutex::new(None);
+        let mut kept = KEPT.lock().unwrap_or_else(|e| e.into_inner());
+        if kept.as_ref().is_none_or(|(at, _)| at.elapsed() > std::time::Duration::from_secs(10)) {
+            *kept = Some((std::time::Instant::now(), drive_places(&pc_drives())));
+        }
+        places.extend(kept.iter().flat_map(|(_, v)| v.iter().cloned()));
     }
     places
 }
 
-/// "<folder>\data" for a packaged build unzipped in the usual places (Desktop, Downloads, Documents, Games,
-/// C:\Games, the drive roots).
+/// C:\, D:\, ...: the drives in this PC, and USB ones. Network and disc drives can take long to answer, so they only
+/// count as D: and E:.
+#[cfg(windows)]
+fn pc_drives() -> Vec<PathBuf> {
+    use windows_sys::Win32::Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives};
+    const DRIVE_REMOVABLE: u32 = 2;
+    const DRIVE_FIXED: u32 = 3;
+    // SAFETY: no arguments; the path is a UTF-16 string that ends with 0.
+    let there = unsafe { GetLogicalDrives() };
+    (0..26u8)
+        .filter(|i| there & (1 << i) != 0)
+        .map(|i| format!("{}:\\", (b'A' + i) as char))
+        .filter(|d| {
+            let kind = unsafe { GetDriveTypeW(d.encode_utf16().chain([0]).collect::<Vec<u16>>().as_ptr()) };
+            kind == DRIVE_FIXED || kind == DRIVE_REMOVABLE || d.starts_with(['D', 'E'])
+        })
+        .map(PathBuf::from)
+        .collect()
+}
+
+/// "Games" in each of these drives, the drives, then their other main folders, without Windows' own.
+#[cfg(windows)]
+fn drive_places(drives: &[PathBuf]) -> Vec<PathBuf> {
+    use std::os::windows::fs::MetadataExt;
+    const HIDDEN_SYSTEM_OR_LINK: u32 = 0x2 | 0x4 | 0x400;
+    let mut out: Vec<PathBuf> = drives.iter().map(|d| d.join("Games")).chain(drives.iter().cloned()).collect();
+    for e in drives.iter().filter_map(|d| std::fs::read_dir(d).ok()).flatten().flatten() {
+        let name = e.file_name().to_string_lossy().to_lowercase();
+        let plain = e.metadata().is_ok_and(|m| m.is_dir() && m.file_attributes() & HIDDEN_SYSTEM_OR_LINK == 0);
+        if plain && !["games", "windows", "windows.old", "users", "programdata", "perflogs"].contains(&name.as_str()) {
+            out.push(e.path());
+        }
+    }
+    out
+}
+
+/// "<folder>\data" for a packaged build unzipped in the usual places.
 fn unzip_places(folders: &[&str]) -> Vec<PathBuf> {
     let mut out = Vec::new();
     for p in unzip_parents() {
@@ -1442,6 +1486,31 @@ mod tests {
             p("[paths]\ncache = \"/c\"\n\n[profile.old.paths]\nsaves = \"/old\"\n[profile.same.paths]\nsaves = \"/old\"\n[profile.new]\npaths.saves = \"/new\"\n"),
             [def, Path::new("/old"), Path::new("/new")]
         );
+    }
+
+    /// Issues 47 and 48: a build in a folder of its own on another drive ("E:\gta 6 builds\WingVIn-Download\WingVIn").
+    #[cfg(windows)]
+    #[test]
+    fn main_folders_of_a_drive_are_looked_in() {
+        let t = std::env::temp_dir().join(format!("gta6save-drive-{}", std::process::id()));
+        let wing = t.join("gta 6 builds").join("WingVIn-Download").join("WingVIn");
+        std::fs::create_dir_all(wing.join("saves")).unwrap();
+        std::fs::write(wing.join("WingVIn.exe"), "").unwrap();
+        let lmb = t.join("emulators").join("LarpMoreBetter").join("data");
+        std::fs::create_dir_all(&lmb).unwrap();
+        std::fs::create_dir_all(t.join("Windows").join("LarpMoreBetter").join("data")).unwrap();
+        let places = drive_places(std::slice::from_ref(&t));
+        assert_eq!(places[..2], [t.join("Games"), t.clone()]);
+        assert_eq!(places.len(), 4);
+        assert_eq!(wingvin_folders(&places), [wing.join("saves")]);
+        assert_eq!(folders_called("larpmorebetter", &places), [lmb]);
+        let start = std::time::Instant::now();
+        for e in Emu::ALL {
+            e.data_dirs();
+        }
+        println!("{} places, every emulator in {:?}", unzip_parents().len(), start.elapsed());
+        assert!(pc_drives().iter().any(|d| d.as_path() == Path::new("C:\\")));
+        std::fs::remove_dir_all(&t).unwrap();
     }
 
     #[test]
