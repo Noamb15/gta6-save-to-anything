@@ -26,6 +26,8 @@ mod ui;
 mod viewer;
 #[path = "../gui/save_card.rs"]
 mod save_card;
+#[path = "../gui/wrapped.rs"]
+mod wrapped;
 #[path = "../gui/pick.rs"]
 mod pick;
 #[path = "../gui/party.rs"]

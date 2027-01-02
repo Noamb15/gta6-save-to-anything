@@ -42,13 +42,8 @@ code { font: .9em/1.4 Consolas, ui-monospace, Menlo, monospace; background: var(
 .party .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .7rem 2rem; padding-block: .9rem; }
 .party .wrap > :first-child { flex: 1 1 20rem; }
 .party strong { font-size: 1.3rem; font-weight: 800; line-height: 1.3; }
-.party .road { flex: 0 1 14rem; font-weight: 700; }
-.party .road[hidden] { display: none; }
-@media (max-width: 40rem) { .party .road, .party .do { flex-basis: 100%; } }
-.party progress { appearance: none; display: block; width: 100%; height: .8rem; border: 0; border-radius: 99px; overflow: hidden; background: #2b13003d; }
-.party progress::-webkit-progress-bar { background: transparent; }
-.party progress::-webkit-progress-value { background: #2a0640; border-radius: 99px; }
-.party progress::-moz-progress-bar { background: #2a0640; border-radius: 99px; }
+@media (max-width: 40rem) { .party .do { flex-basis: 100%; } }
+.party .what a { color: inherit; font-weight: 700; }
 .party .do { display: flex; flex-wrap: wrap; gap: .6rem; }
 .party .btn, .party button { font: inherit; font-weight: 700; color: #fff; background: #2a0640; border: 0; border-radius: 10px; padding: .5rem 1.1rem; min-height: 44px; cursor: pointer; }
 .party .btn:hover, .party button:hover { background: #4a1170; }

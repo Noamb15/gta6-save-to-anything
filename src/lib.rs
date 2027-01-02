@@ -31,6 +31,8 @@ pub mod report;
 pub mod ps5_link;
 pub mod ps5_to_victory;
 #[cfg(not(target_family = "wasm"))]
+pub mod story;
+#[cfg(not(target_family = "wasm"))]
 pub mod time_machine;
 pub mod victory;
 pub mod victory_to_ps5;

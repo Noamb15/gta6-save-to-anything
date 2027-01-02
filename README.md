@@ -1,8 +1,8 @@
-![GTA 6 Save to Anything: 30,000 downloads, thank you!](docs/images/road-to-30k.png)
+![GTA 6 Save to Anything: 50,000 downloads, thank you!](docs/images/road-to-50k.png)
 
 # GTA 6 Save to Anything: GTA 6 save converter for PS5 ⇄ Xbox ⇄ PC emulators
 
-[![Latest version](https://img.shields.io/github/v/release/Noamb15/gta6-save-to-anything?label=version&color=orange)](https://github.com/Noamb15/gta6-save-to-anything/releases/latest) [![Downloads](https://img.shields.io/github/downloads/Noamb15/gta6-save-to-anything/total?label=downloads&color=brightgreen)](https://github.com/Noamb15/gta6-save-to-anything/releases) [![VirusTotal: 0 of 70 scanners found anything](https://img.shields.io/badge/VirusTotal-0%2F70%20detections-brightgreen?logo=virustotal)](https://www.virustotal.com/gui/file/3fb822b931145427296de621392cbd57187cb87977e3908d372f00dc687b4858) [![Stars](https://badgen.net/github/stars/Noamb15/gta6-save-to-anything?color=yellow&icon=github)](https://github.com/Noamb15/gta6-save-to-anything/stargazers) [![Website visits](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgta6save.goatcounter.com%2Fcounter%2FTOTAL.json%3Fno-events%3D1&query=%24.count&label=website%20visits&color=blue)](https://noamb15.github.io/gta6-save-to-anything/) [![Runs on Windows and Linux](https://img.shields.io/badge/runs%20on-Windows%20%2B%20Linux-0078D4)](https://github.com/Noamb15/gta6-save-to-anything/releases/latest) [![MIT license](https://img.shields.io/github/license/Noamb15/gta6-save-to-anything?label=license&color=8A2BE2)](LICENSE) [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-support%20me-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/noamb15)
+[![Latest version](https://img.shields.io/github/v/release/Noamb15/gta6-save-to-anything?label=version&color=orange)](https://github.com/Noamb15/gta6-save-to-anything/releases/latest) [![Downloads](https://img.shields.io/github/downloads/Noamb15/gta6-save-to-anything/total?label=downloads&color=brightgreen)](https://github.com/Noamb15/gta6-save-to-anything/releases) [![VirusTotal: 0 of 70 scanners found anything](https://img.shields.io/badge/VirusTotal-0%2F70%20detections-brightgreen?logo=virustotal)](https://www.virustotal.com/gui/file/8a8cc81eaa48120eb31ed24a0980b06cd3ae2b585807d4c6d0b31548be86e163) [![Stars](https://badgen.net/github/stars/Noamb15/gta6-save-to-anything?color=yellow&icon=github)](https://github.com/Noamb15/gta6-save-to-anything/stargazers) [![Website visits](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgta6save.goatcounter.com%2Fcounter%2FTOTAL.json%3Fno-events%3D1&query=%24.count&label=website%20visits&color=blue)](https://noamb15.github.io/gta6-save-to-anything/) [![Runs on Windows and Linux](https://img.shields.io/badge/runs%20on-Windows%20%2B%20Linux-0078D4)](https://github.com/Noamb15/gta6-save-to-anything/releases/latest) [![MIT license](https://img.shields.io/github/license/Noamb15/gta6-save-to-anything?label=license&color=8A2BE2)](LICENSE) [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-support%20me-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/noamb15)
 
 A free **GTA 6 save converter**: move your **GTA VI story saves** anywhere, with **one app**. Website with step-by-step guides: **[noamb15.github.io/gta6-save-to-anything](https://noamb15.github.io/gta6-save-to-anything/)**
 
@@ -73,6 +73,16 @@ with its name, story progress and date. The saves you don't pick stay as they ar
 From an Xbox the list can't be shown, because the app only sees those saves after downloading them. Use `--only=` in the
 [console](#command-line-optional), or pick From **Another emulator** and choose the Xbox backup zip the app made.
 
+## Story Wrapped: your story in one picture
+
+![Story Wrapped: 52% of the story, how it got there, and the missions on the way](docs/images/story-wrapped.png)
+
+New in v5.0.0, for 50,000 downloads: **Story Wrapped** turns your saves into one picture of your GTA VI story: how far you are, how you got there,
+your best day, and the missions on the way.
+Open the **Time Machine** page and press **Story Wrapped**. It reads the saves of every emulator on this PC and your Time Machine copies, or only the emulator you pick.
+For the saves of a PS5 or an Xbox, open them on the **Saves** page and press **Story Wrapped** there.
+It only knows the moments you still have a save or a copy from, so the more copies, the better the story. Your file names, folders and accounts are not on it.
+
 ## Save Card: share your progress
 
 ![A Save Card: the save's name, 37% of the story and the date](docs/images/save-card.png)
@@ -110,7 +120,7 @@ New in v4.1.0. You voted for it, and it won. Play in one place, close the game, 
 your PC emulators, a **jailbroken PS5** and an **Xbox (BETA)**. [Tutorial (pictures included)](https://noamb15.github.io/gta6-save-to-anything/faq.html#auto-sync).
 It is **off until you turn it on**, on the **Auto Sync** page (left side of the window):
 
-- **All of them**, or **only the ones I pick**. New in v4.3.0: an emulator that isn't shown? Press **Choose a folder**, pick it, and choose the folder it is in (also on the Time Machine page). [Picture](docs/images/choose-a-folder.png).
+- **All of them**, or **only the ones I pick**. An emulator that isn't shown? Press **Choose a folder**, pick it, and choose the folder it is in (also on the Time Machine page). [Picture](docs/images/choose-a-folder.png).
 - **It asks before it replaces something different.** When two places have different saves in the same slot, you choose which one to keep.
 - **It waits until your emulators are closed**, and it makes a copy before every change. The copies are on the Time Machine page
   (its newest 10 for each emulator, and every one you gave a name).
@@ -170,7 +180,7 @@ An emulator joins once it has a save, so start the game in it and save once.
 | **[kestrel-next](https://github.com/niansi12580/kestrel-next)** | straight into its save folder | `native\data` in your `kestrel-next` folder, or the `data` folder there if you play Classic (the one you played last), or `%LOCALAPPDATA%\kestrel-next\data` | ✔ checked against its save code |
 | **[victory-rx580](https://github.com/bymsec/victory-rx580)** | straight into its save folder | `%LOCALAPPDATA%\victory\data` | ✔ checked against its save code |
 | **[Leila](https://github.com/tshadofr/Leila)** | straight into its save folder | the `data` folder in Leila's install folder (`%LOCALAPPDATA%\Leila\data` unless you moved it) | ✔ checked against its save code |
-| **[ReVive](https://github.com/VictoryX-dev/Revive)** (formerly VictoryX) | straight into its save folder | `%LOCALAPPDATA%\VictoryX\game\data`, or the Data folder you chose in its launcher | ✔ checked with its own save code |
+| **[ReVive](https://github.com/VictoryX-dev/Revive)** (formerly VictoryX) | straight into its save folder | `%LOCALAPPDATA%\ReVIve\data` (builds before December 30, 2026: `%LOCALAPPDATA%\VictoryX\game\data`), or the Data folder you chose in its launcher | ✔ checked with its own save code |
 | **[vodka-rdna](https://github.com/VGLALALA/vodka-rdna)** | straight into its save folder | `%APPDATA%\app.vglalala.vodka-rdna\data`, or the data folder you chose in its launcher | ✔ checked with its own save code |
 | **[DarlingLucia](https://github.com/Praisser/DarlingLucia)** | straight into its save folder | `%LOCALAPPDATA%\DarlingLucia\data`, or the saves folder you chose in its launcher | ✔ checked with its own save code |
 | **Gimmzy** (GIMZZY larp) | straight into its save folder | `%LOCALAPPDATA%\larp\data` (or a `data` folder next to it) | ✔ checked with the save code of its [public V4 source](https://github.com/atox07/GimmzyLARP-3.0-out-preload) |
@@ -181,7 +191,7 @@ An emulator joins once it has a save, so start the game in it and save once.
 | **[WingVIn](https://radicle.network/nodes/oak.radicle.garden/rad%3Az3LpR11DDTA6XyYrPfBAXGt4DGCho)** (PengVIn for Windows, AMD cards) | straight into its save folder | the `saves` folder next to `WingVIn.exe` (also per profile) | ✔ checked against its save code |
 | **[larp-more-better](https://github.com/larp-more-better/larp-more-better)** | straight into its save folder | the `data` folder next to `larp-launcher.exe` | ✔ checked with its own save code |
 | **[Palmline](https://github.com/DismalWraps/Palmline)** | straight into its save folder | `%LOCALAPPDATA%\palmline\data`, or the save you chose in its launcher | ✔ checked with its own save code |
-| **[TEQUILA](https://github.com/recompdev/tequila)** | straight into its save folder | `runner\data` in your TEQUILA folder (usually `C:\Games\TEQUILA`), or `%LOCALAPPDATA%\tequila\data` | ✔ checked with its own save code |
+| **[TEQUILA](https://github.com/recompdev/tequila)** | straight into its save folder | the data folder in its launcher (usually `%APPDATA%\app.tequila.launcher\data`) | ✔ checked with its own save code |
 | **[Suspect](https://github.com/DKSus17/Suspect)** (VIctory Suspect before 3.0.0) | straight into its save folder | `%LOCALAPPDATA%\Suspect\data`, or `%LOCALAPPDATA%\Suspect\native\home\data` when Suspect Native is chosen in its launcher (before 3.0.0: `%LOCALAPPDATA%\VIctorySuspect\data`) | ✔ checked with its own save code |
 | **coroq** | straight into its save folder | `%LOCALAPPDATA%\Coroq\data`, or the folder or player profile you chose in its launcher | ✔ checked with its own save code |
 | **[vcrr](https://github.com/sh4rron/vcrr)** | straight into its save folder | the `data` folder in your `VCRR` folder (next to `vcrr-launcher.exe`), or the `data_dir` in its `options.ini` | ✔ checked with its own save code |
@@ -246,8 +256,8 @@ share their saves, and the app tells you so. (DelusionFix and bandaid aren't in 
 
 > **"Windows protected your PC"?** The app isn't code-signed (that costs money), so Windows warns about every new `.exe`.
 > Click **More info** ➜ **Run anyway**. All the code is in this repo, and you can build the `.exe` yourself (see [Build it yourself](#build-it-yourself)).
-> **VirusTotal checked v4.3.0, and no antivirus scanner found anything** (December 31, 2026):
-> [the app: 0 of 70](https://www.virustotal.com/gui/file/3fb822b931145427296de621392cbd57187cb87977e3908d372f00dc687b4858), [`gta6save.exe`: 0 of 70](https://www.virustotal.com/gui/file/6cca114b700b7b8c3944ca5d5d533032f521124761a86f2c9ad25d31a8b2adfa).
+> **VirusTotal checked v5.0.0, and no antivirus scanner found anything** (January 2, 2027):
+> [the app: 0 of 70](https://www.virustotal.com/gui/file/8a8cc81eaa48120eb31ed24a0980b06cd3ae2b585807d4c6d0b31548be86e163), [`gta6save.exe`: 0 of 69](https://www.virustotal.com/gui/file/c9947958a3b25cb7320dd1e195f2835b4f19443325feae73a1518998a32c2e3a).
 > **[Code signing policy and privacy](CODE_SIGNING.md)**
 
 ### On Linux
@@ -299,10 +309,10 @@ so the app puts your saves **straight into the emulator's save folder**, careful
 
 **Where's my emulator's data folder?** The app looks in the places in the [table above](#which-emulators-work), in the emulator's own
 setting (`LARP_DATA_DIR`, `VICTORY_DATA_DIR`, `DARNER_DATA_DIR`, `LEONIDA_DATA_DIR`, `KN_DATA_DIR`, `LEILA_DATA_DIR`, `VICTORYX_DATA_DIR`, `KELVAROQ_DATA_DIR`, `YOTIKZ_DATA_DIR`, `CLANCY_DATA_DIR`, `PALMLINE_DATA_DIR`, `TEQUILA_DATA_DIR`, `SUSPECT_DATA_DIR`, `SUSPECT_HOME`, `COROQ_DATA_DIR`, `VCRR_DATA_DIR`) if you set one,
-in the folder chosen in VODKA's, vodka-continued's, Leila's, ReVive's, vodka-rdna's, DarlingLucia's, Kelvaroq's, clancy-larp's, Palmline's, Suspect's, coroq's or SHADDER's launcher, in vcrr's `options.ini`, and for LarpCity, MiniXS, larp-amd, ReVictory-RDNA3, kestrel-next and Gimmzy
-also in a `Larp`, `MiniXS` or `larp-amd` folder on your Desktop, Downloads, Documents, `C:\Games`, `D:\Games`, `C:\` or `D:\`.
+in the folder chosen in VODKA's, vodka-continued's, TEQUILA's, Leila's, ReVive's, vodka-rdna's, DarlingLucia's, Kelvaroq's, clancy-larp's, Palmline's, Suspect's, coroq's or SHADDER's launcher, in vcrr's `options.ini`, and for LarpCity, MiniXS, larp-amd, ReVictory-RDNA3, kestrel-next and Gimmzy
+also in a `Larp`, `MiniXS` or `larp-amd` folder on your Desktop, in Downloads, Documents or Games, on any drive, or in one of a drive's main folders (like `E:\My emulators`).
 For yotikz, clancy-larp, WingVIn, larp-more-better, TEQUILA, vcrr and SHADDER it looks there for any folder that starts with `yotikz`, `clancy`, `wingvin`, `larp-more-better`, `tequila`, `vcrr` or `shadder` (each version has its own), and takes the one you played last.
-TEQUILA keeps its saves in `runner\data` inside its folder.
+A portable TEQUILA keeps its saves in `data` inside its folder, and the first TEQUILA (by neon-agi) in `runner\data`.
 PengVIn and WingVIn can keep more than one playthrough and more than one page of saves. The app reads and writes the first playthrough, page 1, and tells you if another one is chosen there.
 JustCity can also keep its files in another folder, named in a file `ev-klasoru.txt` next to `JustCity.exe`: then choose that folder's `data` folder yourself.
 If it can't find it, press **Choose…** and pick the folder that has `7952987A` in it (start the game in the emulator once if it has never run).

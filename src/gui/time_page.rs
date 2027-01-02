@@ -5,6 +5,7 @@ use crate::folder::{Change, Chooser};
 use crate::m3::{self, icon, ButtonKind, CardKind, IconButtonKind, Tone};
 use crate::ui::{self, Settings};
 use crate::viewer;
+use crate::wrapped::Wrapped;
 use eframe::egui::{self, Align, Layout, RichText, Stroke, Vec2};
 use gta6save::inspect::SaveInfo;
 use gta6save::time_machine::{self as time, Moment, Place, Why};
@@ -53,6 +54,8 @@ pub struct TimePage {
     /// copies that show all their saves
     open: HashSet<PathBuf>,
     folder: Chooser,
+    /// the open Story Wrapped window
+    story: Option<Wrapped>,
 }
 
 impl Default for TimePage {
@@ -72,6 +75,7 @@ impl Default for TimePage {
             typing: HashMap::new(),
             open: HashSet::new(),
             folder: Chooser::default(),
+            story: None,
         }
     }
 }
@@ -228,6 +232,9 @@ impl TimePage {
             });
             ui.horizontal_wrapped(|ui| {
                 keep = m3::button(ui, ButtonKind::Filled, Some(icon::SAVE), "Save a copy now", !self.busy()).clicked();
+                if m3::button(ui, ButtonKind::Tonal, Some(icon::STAR), "Story Wrapped", !self.busy()).on_hover_text("Your story so far as one picture to share, made from your saves and copies").clicked() {
+                    self.open_story(&ctx);
+                }
                 let copies = places.get(self.chosen).map(|p| p.copies_folder()).filter(|d| d.is_dir());
                 if m3::button(ui, ButtonKind::Text, Some(icon::FOLDER_OPEN), "Open the copies folder", copies.is_some()).clicked() {
                     if let Some(d) = copies {
@@ -269,6 +276,14 @@ impl TimePage {
             self.timeline.get_or_insert(t);
         }
         self.question(&ctx);
+        if self.story.as_mut().is_some_and(|w| !w.show(&ctx, dialogs)) {
+            self.story = None;
+        }
+    }
+
+    /// Opens Story Wrapped with everything on this PC.
+    pub fn open_story(&mut self, ctx: &egui::Context) {
+        self.story = Some(Wrapped::everywhere(ctx));
     }
 
     fn timeline_ui(&mut self, ui: &mut egui::Ui, t: &Timeline) {
