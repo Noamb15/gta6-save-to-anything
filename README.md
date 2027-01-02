@@ -191,7 +191,7 @@ An emulator joins once it has a save, so start the game in it and save once.
 | **[WingVIn](https://radicle.network/nodes/oak.radicle.garden/rad%3Az3LpR11DDTA6XyYrPfBAXGt4DGCho)** (PengVIn for Windows, AMD cards) | straight into its save folder | the `saves` folder next to `WingVIn.exe` (also per profile) | ✔ checked against its save code |
 | **[larp-more-better](https://github.com/larp-more-better/larp-more-better)** | straight into its save folder | the `data` folder next to `larp-launcher.exe` | ✔ checked with its own save code |
 | **[Palmline](https://github.com/DismalWraps/Palmline)** | straight into its save folder | `%LOCALAPPDATA%\palmline\data`, or the save you chose in its launcher | ✔ checked with its own save code |
-| **[TEQUILA](https://github.com/recompdev/tequila)** | straight into its save folder | `runner\data` in your TEQUILA folder (usually `C:\Games\TEQUILA`), or `%LOCALAPPDATA%\tequila\data` | ✔ checked with its own save code |
+| **[TEQUILA](https://github.com/recompdev/tequila)** | straight into its save folder | the data folder in its launcher (usually `%APPDATA%\app.tequila.launcher\data`) | ✔ checked with its own save code |
 | **[Suspect](https://github.com/DKSus17/Suspect)** (VIctory Suspect before 3.0.0) | straight into its save folder | `%LOCALAPPDATA%\Suspect\data`, or `%LOCALAPPDATA%\Suspect\native\home\data` when Suspect Native is chosen in its launcher (before 3.0.0: `%LOCALAPPDATA%\VIctorySuspect\data`) | ✔ checked with its own save code |
 | **coroq** | straight into its save folder | `%LOCALAPPDATA%\Coroq\data`, or the folder or player profile you chose in its launcher | ✔ checked with its own save code |
 | **[vcrr](https://github.com/sh4rron/vcrr)** | straight into its save folder | the `data` folder in your `VCRR` folder (next to `vcrr-launcher.exe`), or the `data_dir` in its `options.ini` | ✔ checked with its own save code |
@@ -308,10 +308,10 @@ so the app puts your saves **straight into the emulator's save folder**, careful
 
 **Where's my emulator's data folder?** The app looks in the places in the [table above](#which-emulators-work), in the emulator's own
 setting (`LARP_DATA_DIR`, `VICTORY_DATA_DIR`, `DARNER_DATA_DIR`, `LEONIDA_DATA_DIR`, `KN_DATA_DIR`, `LEILA_DATA_DIR`, `VICTORYX_DATA_DIR`, `KELVAROQ_DATA_DIR`, `YOTIKZ_DATA_DIR`, `CLANCY_DATA_DIR`, `PALMLINE_DATA_DIR`, `TEQUILA_DATA_DIR`, `SUSPECT_DATA_DIR`, `SUSPECT_HOME`, `COROQ_DATA_DIR`, `VCRR_DATA_DIR`) if you set one,
-in the folder chosen in VODKA's, vodka-continued's, Leila's, ReVive's, vodka-rdna's, DarlingLucia's, Kelvaroq's, clancy-larp's, Palmline's, Suspect's, coroq's or SHADDER's launcher, in vcrr's `options.ini`, and for LarpCity, MiniXS, larp-amd, ReVictory-RDNA3, kestrel-next and Gimmzy
+in the folder chosen in VODKA's, vodka-continued's, TEQUILA's, Leila's, ReVive's, vodka-rdna's, DarlingLucia's, Kelvaroq's, clancy-larp's, Palmline's, Suspect's, coroq's or SHADDER's launcher, in vcrr's `options.ini`, and for LarpCity, MiniXS, larp-amd, ReVictory-RDNA3, kestrel-next and Gimmzy
 also in a `Larp`, `MiniXS` or `larp-amd` folder on your Desktop, in Downloads, Documents or Games, on any drive, or in one of a drive's main folders (like `E:\My emulators`).
 For yotikz, clancy-larp, WingVIn, larp-more-better, TEQUILA, vcrr and SHADDER it looks there for any folder that starts with `yotikz`, `clancy`, `wingvin`, `larp-more-better`, `tequila`, `vcrr` or `shadder` (each version has its own), and takes the one you played last.
-TEQUILA keeps its saves in `runner\data` inside its folder.
+A portable TEQUILA keeps its saves in `data` inside its folder, and the first TEQUILA (by neon-agi) in `runner\data`.
 PengVIn and WingVIn can keep more than one playthrough and more than one page of saves. The app reads and writes the first playthrough, page 1, and tells you if another one is chosen there.
 JustCity can also keep its files in another folder, named in a file `ev-klasoru.txt` next to `JustCity.exe`: then choose that folder's `data` folder yourself.
 If it can't find it, press **Choose…** and pick the folder that has `7952987A` in it (start the game in the emulator once if it has never run).

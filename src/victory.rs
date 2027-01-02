@@ -135,8 +135,8 @@ pub enum Emu {
     /// Palmline (DismalWraps/Palmline): a LarpCity fork with the "blobs" file and a data folder of its own,
     /// %LOCALAPPDATA%\palmline\data
     Palmline,
-    /// TEQUILA (neon-agi/tequila): VODKA's save layout; its launch.exe keeps the data folder in runner\data of its
-    /// install folder (C:\Games\TEQUILA by default), tequila.exe on its own in %LOCALAPPDATA%\tequila\data
+    /// TEQUILA (recompdev/tequila): VODKA's save layout; its launcher keeps the data folder in
+    /// %APPDATA%\app.tequila.launcher, or where its settings say. neon-agi's first TEQUILA: runner\data in its folder
     Tequila,
     /// Suspect (DKSus17/Suspect, "VIctory Suspect" before 3.0.0): VODKA's save layout; its launcher keeps everything in
     /// %LOCALAPPDATA%\Suspect (VIctorySuspect before 3.0.0), and its two engines keep their saves apart there
@@ -373,7 +373,7 @@ impl Emu {
                 Emu::PengVin => "usually ~/.local/share/PengVIn/saves",
                 Emu::WingVin => "the saves folder next to WingVIn.exe",
                 Emu::Palmline => "usually ~/.local/share/palmline/data",
-                Emu::Tequila => "runner/data in your TEQUILA folder, or AppData/Local in its Wine folder",
+                Emu::Tequila => "usually AppData/Roaming/app.tequila.launcher in its Wine folder",
                 Emu::Suspect => "usually ~/.local/share/Suspect/data",
                 Emu::Vcrr => "usually ~/.local/share/vcrr/data",
                 Emu::Shadder => "the data folder next to Shadder.exe",
@@ -401,7 +401,7 @@ impl Emu {
             Emu::WingVin => "the saves folder next to WingVIn.exe",
             Emu::LarpMoreBetter => "the data folder next to larp-launcher.exe",
             Emu::Palmline => "usually %LOCALAPPDATA%\\palmline\\data",
-            Emu::Tequila => "runner\\data in your TEQUILA folder, usually C:\\Games\\TEQUILA\\runner\\data",
+            Emu::Tequila => "the data folder in its launcher, usually %APPDATA%\\app.tequila.launcher\\data",
             Emu::Suspect => "usually %LOCALAPPDATA%\\Suspect\\data, or Suspect\\native\\home\\data for Suspect Native",
             Emu::Coroq => "the saves folder in coroq's launcher, usually %LOCALAPPDATA%\\Coroq\\data",
             Emu::Vcrr => "the data folder in your VCRR folder, next to vcrr-launcher.exe",
@@ -816,13 +816,23 @@ fn clancy_chosen(ini: &str) -> Option<PathBuf> {
     })
 }
 
-/// TEQUILA's data folders: a set TEQUILA_DATA_DIR, then runner\data in each "tequila..." folder in the usual
-/// places (its installer's default is C:\Games\TEQUILA, its portable zip is TEQUILA-v<version>-portable-...), the
-/// one saved in last first. Last, tequila.exe's own default when started without launch.exe,
+/// TEQUILA's data folders: a set TEQUILA_DATA_DIR, then, the one saved in last first: the folder chosen in its
+/// launcher (%APPDATA%\app.tequila.launcher\launcher-config.json) or the launcher's default beside that file, those
+/// of its portable copies in the usual places, and runner\data in each "tequila..." folder there (neon-agi's first
+/// TEQUILA, by default in C:\Games\TEQUILA). Last, that one's tequila.exe without its launcher,
 /// %LOCALAPPDATA%\tequila\data.
 pub fn tequila_data_dirs() -> Vec<PathBuf> {
+    let parents = unzip_parents();
+    let mut found: Vec<PathBuf> = Vec::new();
+    for a in places::app_data() {
+        let Some(base) = a.roaming.as_ref().map(|r| r.join("app.tequila.launcher")) else { continue };
+        found.push(launcher_config_dir(&base).map(|d| a.real(&d)).unwrap_or_else(|| base.join("data")));
+    }
+    found.extend(portable_launchers("tequila", &["tequila-portable.txt", "vodka-portable.txt"], &parents));
+    found.extend(folders_called_with("tequila", &parents, &["runner", "data"]));
+    found.sort_by_cached_key(|d| std::cmp::Reverse(last_saved(d)));
     let mut out: Vec<PathBuf> = env_dir("TEQUILA_DATA_DIR").into_iter().collect();
-    out.extend(folders_called_with("tequila", &unzip_parents(), &["runner", "data"]));
+    out.extend(found);
     out.extend(local(&["tequila", "data"]));
     out
 }
@@ -1120,21 +1130,21 @@ pub fn vodka_data_dirs() -> Vec<PathBuf> {
 /// then VODKA's, because it uses VODKA's launcher settings and data folder.
 pub fn vodka_continued_data_dirs() -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = env_dir("LARP_DATA_DIR").into_iter().collect();
-    out.extend(vodka_continued_portable(&unzip_parents()));
+    out.extend(portable_launchers("vodkacontinued", &["vodka-portable.txt"], &unzip_parents()));
     out.extend(vodka_data_dirs());
     out
 }
 
-/// The data folders of the portable copies of vodka-continued in these places, the one saved in last first: folders
-/// called "vodka-continued..." with launcher-config.json or vodka-portable.txt in them. Without one of those, its
-/// launcher uses the settings in %APPDATA%, also for a "data" folder beside it.
-fn vodka_continued_portable(parents: &[PathBuf]) -> Vec<PathBuf> {
+/// The data folders of the portable copies of an emulator with VODKA's launcher in these places, the one saved in last
+/// first: folders whose name starts with `start` (like in [`folders_called`]) with launcher-config.json or one of these
+/// `markers` in them. Without one of those, the launcher uses the settings in %APPDATA%, also for a "data" folder beside it.
+fn portable_launchers(start: &str, markers: &[&str], parents: &[PathBuf]) -> Vec<PathBuf> {
     let mut found: Vec<(Option<std::time::SystemTime>, PathBuf)> = Vec::new();
     for e in parents.iter().filter_map(|p| std::fs::read_dir(p).ok()).flatten().flatten() {
         let dir = e.path();
         let name = e.file_name().to_string_lossy().to_lowercase().replace(['-', '_', ' '], "");
-        let portable = dir.join("launcher-config.json").is_file() || dir.join("vodka-portable.txt").is_file();
-        if !name.starts_with("vodkacontinued") || !portable {
+        let portable = dir.join("launcher-config.json").is_file() || markers.iter().any(|m| dir.join(m).is_file());
+        if !name.starts_with(start) || !portable {
             continue;
         }
         // (on Linux the path in it is one inside some Wine folder)
@@ -1449,6 +1459,26 @@ mod tests {
     }
 
     #[test]
+    fn tequilas_portable_copies_are_found_with_the_chosen_data_folder() {
+        let root = std::env::temp_dir().join(format!("gta6save-tequila-portable-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let put = |f: PathBuf, text: &str| {
+            std::fs::create_dir_all(f.parent().unwrap()).unwrap();
+            std::fs::write(f, text).unwrap();
+        };
+        put(root.join("tequila-win64").join("tequila-portable.txt"), "");
+        let chosen = root.join("my saves");
+        let config = serde_json::json!({ "paths": { "dataDir": chosen } }).to_string();
+        put(root.join("Tequila 2").join("launcher-config.json"), &config);
+        std::fs::create_dir_all(root.join("tequila-plain").join("data")).unwrap(); // its launcher uses %APPDATA%
+        let found = portable_launchers("tequila", &["tequila-portable.txt", "vodka-portable.txt"], &[root.clone()]);
+        let _ = std::fs::remove_dir_all(&root);
+        let second = if cfg!(unix) { root.join("Tequila 2").join("data") } else { chosen };
+        assert_eq!(found.len(), 2, "{found:?}");
+        assert!(found.contains(&root.join("tequila-win64").join("data")) && found.contains(&second), "{found:?}");
+    }
+
+    #[test]
     fn vcrrs_folders_are_found_with_the_chosen_data_folder() {
         let root = std::env::temp_dir().join(format!("gta6save-vcrr-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
@@ -1620,15 +1650,15 @@ mod tests {
         // a normal copy: its settings are in %APPDATA%, so its folder isn't looked in
         std::fs::create_dir_all(make("vodka-continued-win64", &[]).join("data")).unwrap();
         make("vodka-1.0", &[("vodka-portable.txt", "")]);
-        assert!(vodka_continued_portable(std::slice::from_ref(&t)).is_empty());
+        assert!(portable_launchers("vodkacontinued", &["vodka-portable.txt"], std::slice::from_ref(&t)).is_empty());
         let marked = make("Vodka Continued 1.1.2", &[("vodka-portable.txt", "")]);
-        assert_eq!(vodka_continued_portable(std::slice::from_ref(&t)), [marked.join("data")]);
+        assert_eq!(portable_launchers("vodkacontinued", &["vodka-portable.txt"], std::slice::from_ref(&t)), [marked.join("data")]);
         let chosen = make("chosen", &[]);
         let text = serde_json::json!({ "paths": { "dataDir": chosen } }).to_string();
         let set = make("Vodka Continued 1.1.2", &[("launcher-config.json", &text)]);
         assert_eq!(launcher_config_dir(&set), Some(chosen.clone()));
         if cfg!(windows) {
-            assert_eq!(vodka_continued_portable(std::slice::from_ref(&t)), [chosen]);
+            assert_eq!(portable_launchers("vodkacontinued", &["vodka-portable.txt"], std::slice::from_ref(&t)), [chosen]);
         }
         assert_eq!(launcher_config_dir(&make("empty", &[("launcher-config.json", r#"{"paths":{"dataDir":""}}"#)])), None);
         let _ = std::fs::remove_dir_all(&t);

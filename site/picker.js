@@ -93,7 +93,7 @@
     vodkardna: ["%APPDATA%\\app.vglalala.vodka-rdna\\data"], darlinglucia: ["%LOCALAPPDATA%\\DarlingLucia\\data"], gimmzy: ["%LOCALAPPDATA%\\larp\\data", "own"],
     kelvaroq: ["%LOCALAPPDATA%\\Kelvaroq\\data"], yotikz: ["", "own", "Yotikz.exe"], clancy: ["", "own", "Clancy Launcher.exe"],   // "": only beside its .exe
     pengvin: ["~/.local/share/PengVIn/saves"], wingvin: ["", "own", "WingVIn.exe"], lmb: ["", "own", "larp-launcher.exe"], palmline: ["%LOCALAPPDATA%\\palmline\\data"],
-    tequila: ["C:\\Games\\TEQUILA\\runner\\data", "own"], suspect: ["%LOCALAPPDATA%\\Suspect\\data"], coroq: ["%LOCALAPPDATA%\\Coroq\\data"], vcrr: ["", "own", "vcrr-launcher.exe"], shadder: ["", "own", "Shadder.exe"],
+    tequila: ["%APPDATA%\\app.tequila.launcher\\data", "own"], suspect: ["%LOCALAPPDATA%\\Suspect\\data"], coroq: ["%LOCALAPPDATA%\\Coroq\\data"], vcrr: ["", "own", "vcrr-launcher.exe"], shadder: ["", "own", "Shadder.exe"],
   };
   const FOLDER = (k) => k === "pengvin" || k === "wingvin" ? "saves" : "data";   // what the folder with 7952987A in it is called
   const DRAG = "<code>7952987A</code>";
@@ -123,7 +123,7 @@
     // its Native engine (the default since 0.40.0) has saves of its own
     if (k === "kestrel") return { h: `Open kestrel-next's <code>data</code> folder`, p: [`Open the folder kestrel-next is in (the one with <code>${exe}</code>).`, "Open <code>native</code> there, then <code>data</code>.", `<span class="soft">You play Classic, or there is no <code>native</code> folder? Open <code>data</code> next to it instead. No <code>data</code> folder at all? Start the game in kestrel-next once, then look again.</span>`] };
     if (!path) return { h: `Open ${name(k)}'s <code>${FOLDER(k)}</code> folder`, p: [`Open the folder ${name(k)} is in (the one with <code>${exe}</code>).`, `Open <code>${FOLDER(k)}</code> there.`, `<span class="soft">No <code>${FOLDER(k)}</code> folder? Start the game in ${name(k)} once, then look again.</span>`] };
-    const lost = k === "tequila" ? "Windows can't find it? Open the folder TEQUILA is in (the one with <code>launch.exe</code>), then <code>runner</code>, then <code>data</code>."
+    const lost = k === "tequila" ? "Windows can't find it? Start the game in TEQUILA once, then try again. You chose another data folder in TEQUILA's launcher? Open that one. A portable TEQUILA keeps <code>data</code> in its own folder."
       : k === "suspect" ? "You play Suspect Native? Go back to the Suspect folder and open <code>native</code>, <code>home</code>, then <code>data</code>. Windows can't find it? Start the game in Suspect once, then try again."
       : own ? `Windows can't find it? Open the folder ${name(k)} is in, then open <code>data</code> there.` : `Windows can't find it? Start the game in ${name(k)} once, then try again.`;
     return { h: `Open ${name(k)}'s <code>data</code> folder`, p: [`Hold the <kbd>Windows</kbd> key and press <kbd>R</kbd>. A small window opens.`, `Copy this and paste it there:<span class="path"><code>${esc(path)}</code><button type="button" class="small" data-copy="${esc(path)}">Copy</button></span>`, "Press <b>OK</b>. A folder opens.", `<span class="soft">${lost}</span>`], pic: PIC.run(path) };
