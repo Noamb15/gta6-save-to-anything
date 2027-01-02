@@ -248,6 +248,7 @@ share their saves, and the app tells you so. (DelusionFix and bandaid aren't in 
 > Click **More info** ➜ **Run anyway**. All the code is in this repo, and you can build the `.exe` yourself (see [Build it yourself](#build-it-yourself)).
 > **VirusTotal checked v4.3.0, and no antivirus scanner found anything** (December 31, 2026):
 > [the app: 0 of 70](https://www.virustotal.com/gui/file/3fb822b931145427296de621392cbd57187cb87977e3908d372f00dc687b4858), [`gta6save.exe`: 0 of 70](https://www.virustotal.com/gui/file/6cca114b700b7b8c3944ca5d5d533032f521124761a86f2c9ad25d31a8b2adfa).
+> **[Code signing policy and privacy](CODE_SIGNING.md)**
 
 ### On Linux
 
