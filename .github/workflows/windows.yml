@@ -1,0 +1,26 @@
+# Builds the Windows files on GitHub, which SignPath needs before it can sign them.
+# The signing step is added after they accept: it needs the IDs from our SignPath account.
+name: Windows app
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: cargo build --profile dist --locked --bins
+      - name: SHA-256
+        run: Get-FileHash target/dist/GTA6-Save-to-Anything.exe, target/dist/gta6save.exe | Format-List
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-app
+          path: |
+            target/dist/GTA6-Save-to-Anything.exe
+            target/dist/gta6save.exe
+          if-no-files-found: error
